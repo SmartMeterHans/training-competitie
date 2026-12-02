@@ -1,0 +1,62 @@
+# Wintercompetities-app (Golfparc Sandur)
+
+Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellingen, uitslagen per duo, poulestand, finales en startlijst. Greensome over 9 holes, 3 duo's per wedstrijd. Eigenaar en organisator: Hans (communicatie in het Nederlands, je-vorm; de club tutoyeert).
+
+## Architectuur
+- **Website:** GitHub Pages vanuit `main` / root. Live: https://smartmeterhans.github.io/training-competitie/ (per competitie `?c=<id>`).
+- **`index.html`:** de hele app (HTML, CSS en vanilla JS in één bestand, geen build). Excel-import laadt SheetJS 0.18.5 van cdnjs, alleen bij gebruik.
+- **`config.js`:** Supabase-URL en publishable key. Die zijn openbaar bedoeld. **Niet overschrijven of committen met placeholders**, anders ligt de app plat.
+- **Database:** Supabase-project `training-competitie` (Frankfurt), gratis abonnement. Alle data staat in schema `tc_private` (RLS aan, geen policies, niet via de API bereikbaar). De app praat alleen met SECURITY DEFINER-functies:
+  - `tc_list(p_code)`: competities, plus `admin` en `adminSet`
+  - `tc_state(p_comp, p_code, p_since)`: alle docs van een competitie, `canEdit` en `admin`; polling elke 3 seconden met versienummer
+  - `tc_put(p_comp, p_code, p_path, p_data)` en `tc_import(p_comp, p_code, p_docs)`
+  - `tc_admin(p_code, action, args)`: whoami, create, codes, delete
+  - Fouten komen terug als JSON `{error: ...}`: `toegang_geweigerd`, `onbekende_competitie`, `ongeldige_gegevens`, `invoercode_te_kort` enzovoort.
+- **Codes:** per competitie een invoercode (minstens 8 tekens) en een optionele kijkcode (minstens 6). Daarnaast één beheercode (minstens 10). Alles bcrypt via pgcrypto. Foute pogingen worden gelogd en afgeremd met pg_sleep. Beheercode zetten: `select tc_private.set_admin_code('…');` in de SQL Editor.
+- **Document-paden (`valid_doc`):**
+  - `config/main`
+  - `rosters/t1..t10`
+  - `lineups/t{1..10}r{1..12}`
+  - `results/m{1..60}d{1..3}` en `results/m{n}sd`
+  - `archive/r{1..99}`
+  - maximaal 64 KB per document
+- **SQL:** `supabase/1_database.sql`, dan `3_meerdere_competities.sql`, dan `4_archief.sql`. Script 2 bestond alleen voor de eerste installatie en bevatte namen; het staat bewust niet in de repo.
+- **Keep-alive:** `.github/workflows/supabase-wakker.yml` roept elke 3 dagen `tc_list` aan. Supabase Free pauzeert na 7 dagen zonder gebruik; dat is op 29 november 2026 gebeurd. GitHub schakelt geplande workflows uit na 60 dagen zonder repo-activiteit.
+
+## Spelregels in de app
+- **Rondsysteem** (`buildPlan`): team 1 staat vast, de rest roteert. Bij een oneven aantal teams is per ronde één team vrij. Het schema voor 4 teams moet identiek blijven (m1 1-4, m2 2-3, m3 1-3, m4 2-4, m5 1-2, m6 3-4, m7 troostfinale, m8 grote finale), want bestaande uitslagen hangen aan de wedstrijdnummers.
+- **Finales:** `beide` (vanaf 4 teams), `groot` of `geen`. Teams toevoegen of verwijderen kan alleen zonder uitslagen; de finale-instelling wijzigen alleen zonder finale-uitslagen.
+- **Punten per duo:** winst 1, gelijk 0,5, verlies 0. Een lege kant telt als 0.
+- **Rangorde:** punten, dan gewonnen holes, dan onderling resultaat, dan sudden-death (`cfg.playoff`).
+- **Opstellingsregels:**
+  - `vrij`: per speler duo 1, 2 of 3 (opgeslagen als A, B, C); de volgorde is de letter.
+  - `laag2`: letters A, B, C; het duonummer volgt uit de gezamenlijke handicap; de twee laagste handicaps mogen niet in duo 3.
+  - `auto`: 1+2, 3+4, 5+6 op handicap.
+- **Speeldagen** (`cfg.sessions[i]`: `{label, date, start, end}`): starten vult de datum in. Een afgeronde speeldag (`end`) is vergrendeld. Heropenen kan.
+- **Nieuwe competitieronde:** archiveert stand en uitslagen in `archive/r<n>`, wist uitslagen en opstellingen, en verhoogt `cfg.round`. Kan met de invoer- of beheercode.
+
+## Privacy (hard)
+- In de database staan alleen verkorte namen ("Rob H.", bij dubbelen "Jan Ko."). Volledige namen uit plakken of Excel-import worden alleen in de browser omgezet (`anonNames`, `parseTeams`).
+- De repository is **openbaar** (vereist voor gratis Pages). Daarom nooit spelersnamen, codes, Excel-bestanden, exports of de secret key of het database-wachtwoord committen.
+
+## Werkwijze
+- Test vóór elke push: `node tests/unit.js`, en bij logica- of UI-wijzigingen `bash tests/setup-db.sh && node tests/e2e-speeldag.js` (zie `tests/README.md`).
+- Een databasewijziging gaat via een nieuw genummerd script in `supabase/` (bijvoorbeeld `5_….sql`), idempotent (`create or replace`, `if not exists`). Hans voert het uit in de Supabase SQL Editor; Claude kan Supabase niet rechtstreeks bereiken. Zet het script live vóórdat de app die het nodig heeft online komt.
+- Na een push staat GitHub Pages binnen ongeveer een minuut live. Controleer de live versie, bijvoorbeeld door een nieuwe functienaam op te zoeken in de opgehaalde `index.html`.
+- Stijl: zakelijk en rustig (navy en goud), alles van een competitie op één scherm, onnodige info verborgen. Hans wil een professionele, SAP-achtige uitstraling en hergebruik van functies.
+- Handleidingen (Word, .docx) staan buiten de repo: H:\My Drive\- NGF Golf Competitie\z-ideeen\Appje\handleidingen. Werk ze bij als de functionaliteit verandert (hoofdstukken: Uitslagen, Opstelling, Stand, Startlijst, Instellingen, Beheer, Nieuwe competitieronde, Bijlage techniek).
+
+## Voorgeschiedenis (kort)
+- **Okt 2026:** Excel-planner (.xlsm) voor de NGF-competitie, daarna een 9-holes Training Competitie met 4 teams, eerst als claude.ai-artifact.
+- **7 nov 2026:**
+  - overgezet naar GitHub Pages en Supabase;
+  - meerdere competities met codes per competitie en een beheercode;
+  - 2 tot 10 teams;
+  - import uit Excel en CSV;
+  - speeldag starten en afronden;
+  - nieuwe competitieronde;
+  - regel `vrij` met duo 1, 2 en 3.
+
+  Competities: Winter Heren Zondag (`?c=training`, 4 teams) en Winter Heren Vrijdag (3 teams).
+- **29 nov 2026:** project gepauzeerd en hersteld, keep-alive-workflow toegevoegd.
+- **2 dec 2026:** ontwikkeling verhuisd naar Claude Code. Openstaand: bevindingen van een externe tester.
