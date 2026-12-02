@@ -73,17 +73,40 @@ test('3 teams, alleen grote finale: nummer 3 uit de poulestand',()=>{
   assert.strictEqual(app.finalRanking(st)[2][2],'Poulestand'); assert.ok(app.finalRanking(st)[2][1]);
 });
 
-// ---- Bevindingen (tester): verwacht gedrag dat de app nu niet levert ----
-test('BEVINDING 1: onopgeloste gelijke stand mag de finale-indeling niet op teamnummer beslissen',()=>{
+test('gelijke stand op plaats 2-3: grote en troostfinale nog onbekend, daarna beslist door sudden-death',()=>{
+  // team 2 en 3 volledig gelijk (ook onderling), team 1 duidelijk eerste, team 4 laatste
+  const r=Object.assign(allDraw([2]),match(1,'L','L','L'),match(3,'L','L','L'),match(5,'L','L','L'),match(4,'L','L','L'),match(6,'L','L','L'));
+  app.set({teams:4},r);
+  let st=app.standings(); const P=app.plan(), gf=P.matches.find(x=>x.fase==='Grote finale');
+  assert.deepStrictEqual(order(st),[1,2,3,4]); assert.strictEqual(st.tie,true);
+  assert.deepStrictEqual(app.teamsOf(gf,st),[null,null]);
+  assert.deepStrictEqual(app.finalRanking(st).slice(4),[]);
+  app.set({teams:4,playoff:{3:1,2:2}},r); st=app.standings();
+  assert.strictEqual(st.tie,false); assert.deepStrictEqual(app.teamsOf(gf,st),[1,3]);
+});
+test('gelijke stand op plaats 3-4 raakt de grote finale niet',()=>{
+  const r=Object.assign(allDraw([6]),match(1,'L','L','L'),match(4,'L','L','L'),match(2,'L','L','L'),match(3,'L','L','L'),match(5,'L','L','L'));
+  app.set({teams:4},r);
+  const st=app.standings(), P=app.plan();
+  assert.deepStrictEqual(app.teamsOf(P.matches.find(x=>x.fase==='Grote finale'),st),[1,2]);
+  assert.deepStrictEqual(app.teamsOf(P.matches.find(x=>x.fase==='Troostfinale'),st),[null,null]);
+});
+test('geen finales: gedeelde plaats in eindrangschikking nog niet bekend',()=>{
+  app.set({teams:2,finals:'geen'},match(1,'=','=','='));
+  assert.deepStrictEqual(app.finalRanking(app.standings()).map(x=>x[1]),[null,null]);
+});
+
+// ---- Regressie: bevindingen van de tester (2 dec 2026) ----
+test('regressie (bevinding 1): onopgeloste gelijke stand mag de finale-indeling niet op teamnummer beslissen',()=>{
   app.set({teams:4},allDraw([1,2,3,4,5,6]));
   const st=app.standings(), gf=app.plan().matches.find(x=>x.fase==='Grote finale');
   assert.deepStrictEqual(app.teamsOf(gf,st),[null,null],'grote finale is al ingevuld met '+JSON.stringify(app.teamsOf(gf,st)));
 });
-test('BEVINDING 2: half ingevulde sudden-death (alleen winnaar) zet de winnaar onderaan',()=>{
+test('regressie (bevinding 2): half ingevulde sudden-death (alleen winnaar) zet de winnaar onderaan',()=>{
   app.set({teams:4,playoff:{2:1}},allDraw([1,2,3,4,5,6]));
   assert.strictEqual(order(app.standings())[0],2,'volgorde '+JSON.stringify(order(app.standings())));
 });
-test('BEVINDING 3: zonder uitslagen is er geen "gelijke stand" (sudden-death-blok verschijnt al vóór de eerste partij)',()=>{
+test('regressie (bevinding 3): zonder uitslagen is er geen "gelijke stand" (sudden-death-blok verschijnt al vóór de eerste partij)',()=>{
   app.set({teams:4},{});
   assert.strictEqual(app.standings().tie,false);
 });

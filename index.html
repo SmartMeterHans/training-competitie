@@ -143,7 +143,9 @@ code{font-size:.85em;background:var(--surface2);padding:1px 4px;border-radius:4p
 "use strict";
 const RULES={vrij:"Vrij (koppels en volgorde vrij)",laag2:"Laagste twee niet in duo 3",auto:"Automatisch op handicap"};
 const FINALS={beide:"Grote finale en troostfinale",groot:"Alleen grote finale",geen:"Geen finales"};
-const MAXT=10, MAXP=8;
+const MAXT=10, MAXP=8, MAXDOC=65536;
+// Bovengrens van de grootte zoals de database meet (bytes van de jsonb-tekst, met een spatie na elke : en ,).
+const jsonbSize=o=>{const j=JSON.stringify(o);return new TextEncoder().encode(j).length+(j.match(/[:,]/g)||[]).length;};
 const BASETABS=[["uitslagen","Uitslagen"],["opstelling","Opstelling"],["stand","Stand"],["startlijst","Startlijst"],["instellingen","Instellingen"]];
 
 const $=s=>document.querySelector(s);
@@ -302,7 +304,7 @@ try{const j=JSON.parse(localStorage.getItem("tc.store")||"null"); if(j){store.ad
   else{const old=localStorage.getItem("tc.code"); if(old) store.view.training=old;}}catch(e){}
 function persist(){try{localStorage.setItem("tc.store",JSON.stringify(store));localStorage.removeItem("tc.code");}catch(e){}}
 const authCode=()=>store.admin||store.edit[compId]||store.view[compId]||"";
-const chains={},timers={},pending=new Set();
+const chains={},timers={},queued={},pending=new Set();
 let needCode=false, version=-1, lastDocs={};
 async function rpc(fn,args){
   const r=await fetch(CONF.supabaseUrl.replace(/\/+$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",cache:"no-store",
@@ -316,15 +318,22 @@ function save(path,data,delay){
   if(!canWrite) return;
   const c=compId, code=authCode(), key=c+"|"+path;
   clearTimeout(timers[key]); pending.add(key);
-  timers[key]=setTimeout(()=>{
+  queued[key]=()=>{ delete queued[key];
     chains[key]=(chains[key]||Promise.resolve()).then(()=>rpc("tc_put",{p_comp:c,p_code:code,p_path:path,p_data:data})).then(()=>pending.delete(key)).catch(err=>{
       pending.delete(key);
       if(err&&err.code==="toegang_geweigerd"){canWrite=false;render();toast("Opslaan geweigerd: je invoercode is niet (meer) geldig.");}
       else if(err&&err.code==="ongeldige_gegevens") toast("Opslaan geweigerd: ongeldige gegevens.");
+      else if(err&&err.code==="verouderd") toast("Niet opgeslagen: er is intussen een nieuwe competitieronde gestart. Het scherm is bijgewerkt.");
       else toast("Opslaan mislukt. Controleer je internetverbinding en probeer het opnieuw.");
       poll();
     });
-  },delay||0);
+  };
+  timers[key]=setTimeout(queued[key],delay||0);
+}
+// Wachtende opslagen van competitie c meteen versturen en wachten tot alle opslagen binnen zijn.
+async function flushSaves(c){
+  for(const key of Object.keys(queued)) if(key.startsWith(c+"|")){clearTimeout(timers[key]);queued[key]();}
+  await Promise.all(Object.keys(chains).filter(k=>k.startsWith(c+"|")).map(k=>chains[k]));
 }
 const saveCfg=()=>save("config/main",S.cfg,300);
 const saveRoster=t=>save("rosters/t"+t,{players:S.rosters[t]||[]},300);
@@ -379,18 +388,23 @@ function standings(){
   }
   const total=PLAN.poule*3, complete=entered===total, po=cfg().playoff||{};
   const arr=Object.values(st);
-  for(const a of arr){a.h2h=arr.filter(b=>b.t!==a.t&&b.pts===a.pts&&b.holes===a.holes).reduce((s,b)=>s+(a.vs[b.t]||0),0);
-    a.po=num(po[a.t]); a.key=a.pts*1e6+a.holes*1e3+a.h2h*10-(a.po||0)*0.1;}
-  for(const a of arr){a.rank=1+arr.filter(b=>b.key>a.key+1e-6).length;}
-  const tie=arr.some(a=>arr.filter(b=>b.rank===a.rank).length>1);
+  for(const a of arr){a.h2h=arr.filter(b=>b.t!==a.t&&b.pts===a.pts&&b.holes===a.holes).reduce((s,b)=>s+(a.vs[b.t]||0),0); a.po=num(po[a.t]);}
+  // Negatief = a staat hoger. Sudden-death: 1 = winnaar; een leeg veld telt als nog niet beslist (achter elke ingevulde plaats).
+  const PO=x=>x.po==null?Infinity:x.po;
+  const cmp=(a,b)=>(b.pts-a.pts)||(b.holes-a.holes)||(b.h2h-a.h2h)||(PO(a)===PO(b)?0:PO(a)<PO(b)?-1:1);
+  for(const a of arr){a.rank=1+arr.filter(b=>cmp(b,a)<0).length;}
+  for(const a of arr){a.tied=arr.some(b=>b!==a&&b.rank===a.rank);}
+  const tie=complete&&arr.some(a=>a.tied);
   arr.sort((a,b)=>a.rank-b.rank||a.t-b.t); arr.forEach((a,i)=>a.seed=i+1);
   return {rows:arr,complete,entered,total,tie};
 }
 function teamsOf(mt,stand){
   if(mt.L) return [mt.L,mt.R];
-  if(!stand.complete) return [null,null];
-  return mt.seeds.map(sd=>stand.rows.find(r=>r.seed===sd).t);
+  const ts=mt.seeds.map(sd=>seedTeam(stand,sd));
+  return ts.every(Boolean)?ts:[null,null];
 }
+// Team op plaats sd van de poule, alleen als de poule compleet is en die plaats niet gedeeld wordt (geen onbesliste gelijke stand).
+function seedTeam(stand,sd){const r=stand.complete&&stand.rows.find(x=>x.seed===sd);return r&&!r.tied?r.t:null;}
 function winner(mt,stand){const [a,b]=teamsOf(mt,stand);if(!a)return null;const x=tot(mt.m);if(x.n<3)return null;
   if(x.pl>x.pr)return a; if(x.pr>x.pl)return b; const w=(S.results[`m${mt.m}sd`]||{}).w; return w==="L"?a:w==="R"?b:null;}
 function startTime(mt,d){const sc=cfg().sched[mt.m-1]||{};return addMin(sc.t||"09:00",(d-1)*(num(cfg().interval)||10));}
@@ -460,7 +474,7 @@ function vUitslagen(){
     const ta=a?esc(tname(a)):`Nr ${mt.seeds[0]} poule`, tb=b?esc(tname(b)):`Nr ${mt.seeds[1]} poule`;
     const sc=cfg().sched[mt.m-1]||{};
     h+=`<section class="card"><div class="card-h${fin?" final":""}"><div><div class="lbl">${fin?mt.fase:"Wedstrijd "+mt.m} · ${startTime(mt,1)} · tee ${esc(sc.tee||1)}</div><div class="teams">${ta} – ${tb}</div></div><div class="score">${x.n?nl(x.pl)+" – "+nl(x.pr):"–"}</div></div>`;
-    if(fin&&!a){h+=`<div class="empty">De teams worden bekend zodra alle ${stand.total} poulepartijen zijn ingevuld (${stand.entered} van ${stand.total}).</div></section>`;continue;}
+    if(fin&&!a){h+=`<div class="empty">${stand.complete?"De teams worden bekend zodra de gelijke stand is beslist (sudden-death bij Stand).":`De teams worden bekend zodra alle ${stand.total} poulepartijen zijn ingevuld (${stand.entered} van ${stand.total}).`}</div></section>`;continue;}
     for(let d=1;d<=3;d++){
       const r=duoRes(mt.m,d);
       h+=`<div class="duo"><div class="side">${namesHtml(la,d)}${stepper(mt.m,d,"l",r.l,r.done&&r.pl===1,lk)}</div>
@@ -509,26 +523,26 @@ function vOpstelling(){
 }
 function finalRanking(st){
   const N=NT(), f=cfg().finals, rows=[];
-  if(f==="geen"){ for(const r of st.rows) rows.push([r.seed,st.complete?r.t:null,"Poulestand"]); return rows; }
+  if(f==="geen"){ for(const r of st.rows) rows.push([r.seed,seedTeam(st,r.seed),"Poulestand"]); return rows; }
   const gf=finalMatch("Grote finale"),[g1,g2]=teamsOf(gf,st),wg=winner(gf,st);
   rows.push([1,wg,"Winnaar grote finale: kampioen"],[2,wg?(wg===g1?g2:g1):null,"Verliezer grote finale"]);
   let from=3;
   if(f==="beide"){const tf=finalMatch("Troostfinale"),[t1,t2]=teamsOf(tf,st),wt=winner(tf,st);
     rows.push([3,wt,"Winnaar troostfinale"],[4,wt?(wt===t1?t2:t1):null,"Verliezer troostfinale"]);from=5;}
-  for(let p=from;p<=N;p++){const r=st.rows.find(x=>x.seed===p);rows.push([p,st.complete&&r?r.t:null,"Poulestand"]);}
+  for(let p=from;p<=N;p++) rows.push([p,seedTeam(st,p),"Poulestand"]);
   return rows;
 }
 function vStand(){
   const st=standings(), N=NT(), f=cfg().finals;
-  const naar=r=>!st.complete||f==="geen"?"":r.seed<=2?"Grote finale":(f==="beide"&&r.seed<=4)?"Troostfinale":"";
+  const naar=r=>!seedTeam(st,r.seed)||f==="geen"?"":r.seed<=2?"Grote finale":(f==="beide"&&r.seed<=4)?"Troostfinale":"";
   let h=banner()+`<h2>Poulestand</h2><div class="card tbl-wrap"><table><thead><tr><th>#</th><th>Team</th><th class="num">Gesp.</th><th class="num">W</th><th class="num">G</th><th class="num">V</th><th class="num">Punten</th><th class="num">Holes</th><th class="num">Onderl.</th>${f!=="geen"?"<th>Naar</th>":""}</tr></thead><tbody>`;
   for(const r of st.rows) h+=`<tr><td class="rank">${r.rank}</td><td><b>${esc(tname(r.t))}</b></td><td class="num">${r.played}</td><td class="num">${r.W}</td><td class="num">${r.G}</td><td class="num">${r.V}</td><td class="num"><b>${nl(r.pts)}</b></td><td class="num">${r.holes}</td><td class="num">${nl(r.h2h)}</td>${f!=="geen"?`<td>${naar(r)}</td>`:""}</tr>`;
   h+=`</tbody></table></div>`;
-  h+=`<p class="note" style="margin-top:8px">${st.entered===0?"De poulefase is nog niet begonnen.":!st.complete?`Poulefase lopend: ${st.entered} van ${st.total} partijen binnen.`:st.tie?"Volledig gelijke stand. Speel een sudden-death en vul hieronder de plaatsen in.":"Poulestand definitief."} Volgorde: punten, gewonnen holes, onderling resultaat, sudden-death. Afgeronde speeldagen: ${cfg().sessions.filter(x=>x.end).length} van ${PLAN.nSess}.</p>`;
+  h+=`<p class="note" style="margin-top:8px">${st.entered===0?"De poulefase is nog niet begonnen.":!st.complete?`Poulefase lopend: ${st.entered} van ${st.total} partijen binnen.`:st.tie?"Gelijke stand. Speel een sudden-death en vul hieronder bij de gelijke teams de plaats in (1 = winnaar).":"Poulestand definitief."} Volgorde: punten, gewonnen holes, onderling resultaat, sudden-death. Afgeronde speeldagen: ${cfg().sessions.filter(x=>x.end).length} van ${PLAN.nSess}.</p>`;
   const po=cfg().playoff||{}, dis=!canWrite?"disabled":"";
   if(st.tie||Object.values(po).some(v=>v)){
     const opts=[];for(let n=1;n<=N;n++)opts.push(n);
-    h+=`<h2>Sudden-death</h2><section class="card"><div class="form"><p class="note" style="margin:0">Alleen invullen bij een volledig gelijke stand: 1 = winnaar.</p><div class="row">${cfg().teams.map((_,i)=>{const t=i+1;return `<label class="f">${esc(tname(t))}<select id="po${t}" data-po="${t}" ${dis}><option value="">–</option>${opts.map(n=>`<option ${String(po[t]||"")===String(n)?"selected":""}>${n}</option>`).join("")}</select></label>`;}).join("")}</div></div></section>`;
+    h+=`<h2>Sudden-death</h2><section class="card"><div class="form"><p class="note" style="margin:0">Alleen invullen bij een gelijke stand: 1 = winnaar. Een leeg veld telt als nog niet beslist.</p><div class="row">${cfg().teams.map((_,i)=>{const t=i+1;return `<label class="f">${esc(tname(t))}<select id="po${t}" data-po="${t}" ${dis}><option value="">–</option>${opts.map(n=>`<option ${String(po[t]||"")===String(n)?"selected":""}>${n}</option>`).join("")}</select></label>`;}).join("")}</div></div></section>`;
   }
   h+=`<h2>Eindrangschikking</h2><div class="card tbl-wrap"><table><tbody>`;
   for(const [p,t,lab] of finalRanking(st)) h+=`<tr><td class="rank">${p}</td><td><b>${t?esc(tname(t)):"<span class='cap'>nog niet bekend</span>"}</b></td><td class="cap">${lab}</td></tr>`;
@@ -549,7 +563,10 @@ function vStand(){
   return h;
 }
 async function newRound(){
-  if(!canWrite||!S.cfg) return;
+  if(!canWrite||!S.cfg||ui.busy) return;
+  ui.busy=true;render();
+  // Eerst alles opslaan wat nog onderweg is; anders komt het ná het archiveren binnen en zet het de oude ronde terug.
+  await flushSaves(compId);
   const st=standings(), c=normCfg(S.cfg), n=c.round||1;
   const ds=[...new Set(c.sessions.map(x=>x.date).filter(Boolean))].sort();
   const arch={round:n,name:c.name,archivedAt:new Date().toISOString(),period:ds.length?(ds.length>1?fmtDate(ds[0])+" t/m "+fmtDate(ds[ds.length-1]):fmtDate(ds[0])):"",
@@ -557,13 +574,13 @@ async function newRound(){
     poule:st.rows.map(r=>({team:tname(r.t),pts:r.pts,holes:r.holes,W:r.W,G:r.G,V:r.V})),
     sessions:c.sessions.map(x=>({label:x.label,date:x.date})),results:S.results,
     teams:c.teams.map((t,i)=>({name:t.name,players:(S.rosters[i+1]||[]).map(p=>({id:p.id,name:p.name}))}))};
-  if(JSON.stringify(arch).length>60000){delete arch.results;}
+  if(jsonbSize(arch)>MAXDOC){delete arch.results;}
   const docs={};
-  for(const [p,v] of Object.entries(lastDocs)) if(p.startsWith("archive/")||p.startsWith("rosters/")) docs[p]=v;
+  for(const [p,v] of Object.entries(lastDocs)) if(p.startsWith("archive/")) docs[p]=v;
+  for(const [t,players] of Object.entries(S.rosters)) docs["rosters/t"+t]={players};
   docs["archive/r"+n]=arch;
   c.round=n+1; c.playoff={}; c.sessions=c.sessions.map(x=>({label:x.label,date:"",start:"",end:""}));
   docs["config/main"]=c;
-  ui.busy=true;render();
   try{await rpc("tc_import",{p_comp:compId,p_code:authCode(),p_docs:docs});ui.busy=false;ui.newRound=false;ui.sess=null;version=-1;await poll();toast(`Competitieronde ${n+1} gestart. Ronde ${n} is bewaard bij Stand.`);}
   catch(err){ui.busy=false;render();toast(err&&err.code==="ongeldige_gegevens"?"Mislukt: de database moet eerst worden bijgewerkt (archief).":codeErr(err));}
 }

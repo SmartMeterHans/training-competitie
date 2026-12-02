@@ -1,10 +1,10 @@
 // End-to-end test nieuwe competitieronde (eerst: bash tests/setup-db.sh).
 // Controleert: archief r<n> met stand en uitslagen, uitslagen en opstellingen gewist, spelers en teams behouden,
 // cfg.round verhoogd, sudden-death en speeldagen leeg, oudere archieven blijven, en een uitslag die nog
-// onderweg is (debounce) mag niet in de nieuwe ronde terechtkomen.
+// onderweg is (debounce) mag niet in de nieuwe ronde terechtkomen, en een verouderde config wordt geweigerd.
 // Gebruik: node tests/e2e-competitieronde.js
 const assert=require('assert');
-const {reset,BASE_CFG,open,login,state,fail,done}=require('./browser');
+const {reset,BASE_CFG,open,login,state,put,fail,done}=require('./browser');
 const docsOf=(st,pre)=>Object.keys(st.docs).filter(p=>p.startsWith(pre)).sort();
 function check(name,fn){try{fn();}catch(e){fail(`${name}: ${e.message}`);}}
 
@@ -53,8 +53,16 @@ await newRound(pg,3);
 await pg.waitForTimeout(2500);   // ruim na alle debounce-timers
 st=state(); c=st.docs['config/main'];
 check('oudere archieven blijven bewaard',()=>assert.deepStrictEqual(docsOf(st,'archive/'),['archive/r1','archive/r2']));
-check('BEVINDING: config na snelle nieuwe ronde staat op ronde 3',()=>assert.strictEqual(c.round,3,'round='+c.round));
-check('BEVINDING: uitslag van vlak vóór de nieuwe ronde lekt niet in de nieuwe ronde',()=>assert.deepStrictEqual(docsOf(st,'results/'),[]));
-check('BEVINDING: die uitslag staat wel in het archief van ronde 2',()=>assert.deepStrictEqual(((st.docs['archive/r2']||{}).results||{}).m1d1,{l:1,r:0}));
+check('regressie: config na snelle nieuwe ronde staat op ronde 3',()=>assert.strictEqual(c.round,3,'round='+c.round));
+check('regressie: uitslag van vlak vóór de nieuwe ronde lekt niet in de nieuwe ronde',()=>assert.deepStrictEqual(docsOf(st,'results/'),[]));
+check('regressie: die uitslag staat wel in het archief van ronde 2',()=>assert.deepStrictEqual(((st.docs['archive/r2']||{}).results||{}).m1d1,{l:1,r:0}));
+
+// Servercontrole (supabase/5_ronde_bewaken.sql): een verouderde app mag de ronde niet terugzetten.
+check('verouderde config (lagere ronde) wordt geweigerd',()=>{
+  assert.deepStrictEqual(put('config/main',Object.assign({},c,{round:2})),{error:'verouderd'});
+  assert.deepStrictEqual(put('config/main',Object.assign({},c,{round:undefined})),{error:'verouderd'});
+  assert.strictEqual(state().docs['config/main'].round,3);
+});
+check('config van dezelfde ronde mag gewoon',()=>{assert.ok(put('config/main',Object.assign({},c,{baan:'Testbaan'})).version);});
 
 await done(t,'E2E nieuwe competitieronde geslaagd.');})();

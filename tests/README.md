@@ -6,12 +6,12 @@ De app (`index.html`) heeft geen build-stap. Deze tests draaien lokaal; er gaan 
 |---|---|---|
 | `lib.js` | Herbruikbaar: haalt functies uit `index.html` (`pick`), rekenkern van de stand met nagebootste toestand (`loadLogic`), uitslag-helper `match` | Node |
 | `unit.js` | Speelschema (rondsysteem 2–10 teams, 4-teams-schema ongewijzigd), namen verkorten, teams plakken | Node |
-| `stand.js` | Rangorde (punten, holes, onderling, sudden-death), finale-indeling, eindrangschikking. Tests met `BEVINDING` beschrijven gewenst gedrag dat nog ontbreekt | Node |
+| `stand.js` | Rangorde (punten, holes, onderling, sudden-death), finale-indeling, eindrangschikking. | Node |
 | `setup-db.sh` | Lokale PostgreSQL met de scripts uit `supabase/`, beheercode `beheer-geheim`, testcompetitie `test` (invoercode `invoer-test-1`, fictieve spelers) | PostgreSQL 15+ |
 | `srv.js` | Nagebootste Supabase-API: voert `public.tc_*` uit als rol `anon` via `psql` | psql |
 | `browser.js` | Herbruikbaar voor e2e: `open`, `login`, `state`, `put`, `importDocs`, `reset` (beginstand testcompetitie) | Playwright |
 | `e2e-speeldag.js` | Chromium-test: inloggen, uitslag invoeren, speeldag starten/afronden/heropenen | Playwright + `setup-db.sh` |
-| `e2e-competitieronde.js` | Nieuwe competitieronde: archief, wissen, behouden, oudere archieven, uitslag die nog onderweg is | Playwright + `setup-db.sh` |
+| `e2e-competitieronde.js` | Nieuwe competitieronde: archief, wissen, behouden, oudere archieven, uitslag die nog onderweg is, servercontrole op verouderde config | Playwright + `setup-db.sh` |
 
 ```bash
 node tests/unit.js && node tests/stand.js
