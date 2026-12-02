@@ -1,0 +1,60 @@
+// End-to-end test nieuwe competitieronde (eerst: bash tests/setup-db.sh).
+// Controleert: archief r<n> met stand en uitslagen, uitslagen en opstellingen gewist, spelers en teams behouden,
+// cfg.round verhoogd, sudden-death en speeldagen leeg, oudere archieven blijven, en een uitslag die nog
+// onderweg is (debounce) mag niet in de nieuwe ronde terechtkomen.
+// Gebruik: node tests/e2e-competitieronde.js
+const assert=require('assert');
+const {reset,BASE_CFG,open,login,state,fail,done}=require('./browser');
+const docsOf=(st,pre)=>Object.keys(st.docs).filter(p=>p.startsWith(pre)).sort();
+function check(name,fn){try{fn();}catch(e){fail(`${name}: ${e.message}`);}}
+
+async function newRound(pg,n){
+  await pg.click('[data-tab=stand]');await pg.click('[data-nrgo]');await pg.click('[data-nrok]');
+  await pg.waitForFunction(n=>document.querySelector('#toast').textContent.includes(`Competitieronde ${n} gestart`),n,{timeout:5000})
+    .catch(()=>fail(`geen bevestiging voor competitieronde ${n}`));
+}
+
+(async()=>{
+// Beginstand: competitie zonder archief, met uitslagen, opstelling, sudden-death en speeldagen.
+const cfg0=Object.assign({},BASE_CFG,{playoff:{1:1},
+  sessions:[{label:'Dag 1',date:'2026-11-01',start:'2026-11-01T09:00:00Z',end:'2026-11-01T13:00:00Z'},{label:'Dag 2',date:'2026-11-08'},{label:'Dag 3'},{label:'Finales'}]});
+const rosters=reset({'results/m1d1':{l:3,r:1},'results/m1d2':{l:2,r:2},'results/m1d3':{l:0,r:4},'results/m5d1':{l:5,r:0},
+  'lineups/t1r1':{assign:{t1p1:'A',t1p2:'A'}}},cfg0);
+
+const t=await open();const pg=t.pg;
+await login(pg);
+await newRound(pg,2);
+let st=state(), c=st.docs['config/main'], a=st.docs['archive/r1']||{};
+
+check('archief r1 bestaat',()=>assert.ok(st.docs['archive/r1']));
+check('archief bevat ronde, uitslagen, stand en spelers',()=>{
+  assert.strictEqual(a.round,1);
+  assert.deepStrictEqual(a.results&&a.results.m1d1,{l:3,r:1});
+  assert.strictEqual((a.poule||[]).length,4);
+  assert.strictEqual((a.teams||[])[0].players.length,6);
+  assert.strictEqual(a.period,'1-11-2026 t/m 8-11-2026');
+});
+check('uitslagen en opstellingen gewist',()=>{assert.deepStrictEqual(docsOf(st,'results/'),[]);assert.deepStrictEqual(docsOf(st,'lineups/'),[]);});
+check('spelers behouden',()=>{for(const p in rosters) assert.deepStrictEqual(st.docs[p],rosters[p],p);});
+check('config: ronde 2, teams behouden, sudden-death en speeldagen leeg',()=>{
+  assert.strictEqual(c.round,2);
+  assert.deepStrictEqual(c.teams.map(x=>x.name),['Team A','Team B','Team C','Team D']);
+  assert.deepStrictEqual(c.playoff,{});
+  assert.deepStrictEqual(c.sessions.map(s=>s.label),['Dag 1','Dag 2','Dag 3','Finales']);
+  assert.ok(c.sessions.every(s=>!s.date&&!s.start&&!s.end),JSON.stringify(c.sessions));
+});
+if(!(await pg.innerText('#subtitle')).includes('Competitieronde 2')) fail('ondertitel toont geen Competitieronde 2');
+if(!(await pg.innerText('#view')).includes('Eerdere competitierondes')) fail('archief niet zichtbaar bij Stand');
+
+// Ronde 2 -> 3, met een uitslag die net is ingevoerd en nog niet is opgeslagen (opslaan wacht 450 ms).
+await pg.click('[data-tab=uitslagen]');
+await pg.click('[data-step="1|1|l|1"]');
+await newRound(pg,3);
+await pg.waitForTimeout(2500);   // ruim na alle debounce-timers
+st=state(); c=st.docs['config/main'];
+check('oudere archieven blijven bewaard',()=>assert.deepStrictEqual(docsOf(st,'archive/'),['archive/r1','archive/r2']));
+check('BEVINDING: config na snelle nieuwe ronde staat op ronde 3',()=>assert.strictEqual(c.round,3,'round='+c.round));
+check('BEVINDING: uitslag van vlak vóór de nieuwe ronde lekt niet in de nieuwe ronde',()=>assert.deepStrictEqual(docsOf(st,'results/'),[]));
+check('BEVINDING: die uitslag staat wel in het archief van ronde 2',()=>assert.deepStrictEqual(((st.docs['archive/r2']||{}).results||{}).m1d1,{l:1,r:0}));
+
+await done(t,'E2E nieuwe competitieronde geslaagd.');})();

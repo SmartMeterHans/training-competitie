@@ -1,11 +1,9 @@
 // Unit-tests zonder database: speelschema, namen verkorten en teams plakken.
 // Gebruik: node tests/unit.js   (vanuit de hoofdmap van de repository)
-const fs=require('fs'),path=require('path'),assert=require('assert');
-const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
-const src=html.slice(html.indexOf('<script>\n(function(){'),html.indexOf('</script>',html.indexOf('<script>\n(function(){')));
-const num=v=>{if(v===""||v==null)return null;const n=Number(String(v).replace(",","."));return isFinite(n)?n:null;};
-const buildPlan=new Function(src.match(/function buildPlan[\s\S]*?\n}\n/)[0]+'return buildPlan;')();
-const lib=new Function('num',src.slice(src.indexOf('const TV='),src.indexOf('function previewHtml'))+';return {anonNames,parseTeams};')(num);
+const assert=require('assert');
+const {pick}=require('./lib');
+const lib=pick(['buildPlan','anonNames','parseTeams','TV','SUFRE','baseName','capW','splitName','toHcp']);
+const buildPlan=lib.buildPlan;
 
 // 1. Rondsysteem: elk paar precies één keer, elk team één keer per ronde
 for(let N=2;N<=10;N++){
