@@ -1,0 +1,30 @@
+// Unit-tests zonder database: speelschema, namen verkorten en teams plakken.
+// Gebruik: node tests/unit.js   (vanuit de hoofdmap van de repository)
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const src=html.slice(html.indexOf('<script>\n(function(){'),html.indexOf('</script>',html.indexOf('<script>\n(function(){')));
+const num=v=>{if(v===""||v==null)return null;const n=Number(String(v).replace(",","."));return isFinite(n)?n:null;};
+const buildPlan=new Function(src.match(/function buildPlan[\s\S]*?\n}\n/)[0]+'return buildPlan;')();
+const lib=new Function('num',src.slice(src.indexOf('const TV='),src.indexOf('function previewHtml'))+';return {anonNames,parseTeams};')(num);
+
+// 1. Rondsysteem: elk paar precies één keer, elk team één keer per ronde
+for(let N=2;N<=10;N++){
+  const P=buildPlan(N,N>=4?'beide':'groot'), pairs=new Set();
+  for(let r=1;r<=P.R;r++){const seen=new Set();
+    for(const m of P.matches.filter(x=>x.s===r)){assert(!seen.has(m.L)&&!seen.has(m.R),`N=${N} ronde ${r}: team dubbel`);seen.add(m.L);seen.add(m.R);pairs.add(m.L+'-'+m.R);}
+    if(P.byes[r])seen.add(P.byes[r]); assert.strictEqual(seen.size,N,`N=${N} ronde ${r}: niet alle teams`);}
+  assert.strictEqual(pairs.size,N*(N-1)/2,`N=${N}: paren`);
+}
+// Bij 4 teams moet het schema gelijk blijven aan het oorspronkelijke (bestaande uitslagen!)
+assert.deepStrictEqual(buildPlan(4,'beide').matches.map(m=>m.fase||`${m.L}-${m.R}`),['1-4','2-3','1-3','2-4','1-2','3-4','Troostfinale','Grote finale']);
+
+// 2. Namen verkorten
+assert.deepStrictEqual(lib.anonNames(['Rob Hendriks','Jan Willem de Vries','Bakker, Piet','Andre van der Kuip (c)','Rob H.']),
+  ['Rob He.','Jan Willem V.','Piet B.','Andre K. ©','Rob H.']);
+assert.deepStrictEqual(lib.anonNames(['Jan Kok','Jan Kramer']),['Jan Ko.','Jan Kr.']);
+
+// 3. Teams plakken
+const t=lib.parseTeams('Heren 1\nHeren 2\nHeren 3',true); assert.deepStrictEqual(t.map(x=>x.name),['Heren 1','Heren 2','Heren 3']);
+const t2=lib.parseTeams('Heren 1:\nRob Hendriks 2,1\nPiet Jansen\t18,3\n\nHeren 2:\nKees Bakker +1,2 (c)',true);
+assert.strictEqual(t2.length,2); assert.strictEqual(t2[0].players[1].hcp,18.3); assert.strictEqual(t2[1].players[0].hcp,-1.2);
+console.log('Alle unit-tests geslaagd.');

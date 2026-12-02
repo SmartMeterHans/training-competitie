@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Maakt een lokale testdatabase met dezelfde opzet als Supabase (zonder echte gegevens).
+# Vereist PostgreSQL 15+ (initdb, pg_ctl, psql). Gebruik: bash tests/setup-db.sh
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+D="${PGTEST_DIR:-/var/tmp/pgt}"; PORT="${PGPORT:-5499}"
+BIN="$(dirname "$(ls /usr/lib/postgresql/*/bin/initdb 2>/dev/null | tail -1 || command -v initdb)")"
+RUN=""; [ "$(id -u)" = "0" ] && RUN="su postgres -c"
+rm -rf "$D"; mkdir -p "$D"; [ -n "$RUN" ] && chown postgres "$D"
+$RUN "$BIN/initdb -D $D/data -A trust >/dev/null && $BIN/pg_ctl -D $D/data -o '-k $D -p $PORT -c listen_addresses=' -l $D/log -w start >/dev/null"
+P="psql -h $D -p $PORT -U postgres -q -v ON_ERROR_STOP=1"
+$P -c "create role anon; create role authenticated;"
+for f in 1_database.sql 3_meerdere_competities.sql 4_archief.sql; do $P -f "$ROOT/supabase/$f" 2>&1 | grep -v NOTICE || true; done
+$P -c "select tc_private.set_admin_code('beheer-geheim');" >/dev/null
+# testcompetitie 'test' met 4 teams en fictieve spelers
+$P -At -c "insert into tc_private.competitions(id,edit_hash,sort) values ('test',extensions.crypt('invoer-test-1',extensions.gen_salt('bf',4)),1);" 
+DOCS='{"config/main":{"name":"Testcompetitie","teams":[{"name":"Team A"},{"name":"Team B"},{"name":"Team C"},{"name":"Team D"}]}'
+for t in 1 2 3 4; do DOCS="$DOCS,\"rosters/t$t\":{\"players\":[";for p in 1 2 3 4 5 6; do [ $p -gt 1 ] && DOCS="$DOCS,"; DOCS="$DOCS{\"id\":\"t${t}p$p\",\"name\":\"Speler$t$p T.\",\"hcp\":$((t+p*3))}"; done; DOCS="$DOCS]}"; done; DOCS="$DOCS}"
+$P -c "insert into tc_private.cdocs(comp_id,path,data) select 'test',key,value from jsonb_each('$DOCS'::jsonb);"
+echo "Testdatabase klaar: host $D, poort $PORT. Beheercode: beheer-geheim, invoercode competitie 'test': invoer-test-1"
