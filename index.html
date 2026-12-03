@@ -144,6 +144,9 @@ code{font-size:.85em;background:var(--surface2);padding:1px 4px;border-radius:4p
 const RULES={vrij:"Vrij (koppels en volgorde vrij)",laag2:"Laagste twee niet in duo 3",auto:"Automatisch op handicap"};
 const FINALS={beide:"Grote finale en troostfinale",groot:"Alleen grote finale",geen:"Geen finales"};
 const MAXT=10, MAXP=8, MAXDOC=65536;
+// Nieuwe competitieronde: eerst alle apparaten vergrendelen (cfg.closing), LOCKWAIT ms wachten (verversen elke 3 s,
+// plus opslagvertraging en netwerk), dan archiveren. Een achtergebleven vergrendeling vervalt na LOCKMAX ms.
+const LOCKWAIT=5000, LOCKMAX=120000;
 // Bovengrens van de grootte zoals de database meet (bytes van de jsonb-tekst, met een spatie na elke : en ,).
 const jsonbSize=o=>{const j=JSON.stringify(o);return new TextEncoder().encode(j).length+(j.match(/[:,]/g)||[]).length;};
 const BASETABS=[["uitslagen","Uitslagen"],["opstelling","Opstelling"],["stand","Stand"],["startlijst","Startlijst"],["instellingen","Instellingen"]];
@@ -292,6 +295,7 @@ try{const t=localStorage.getItem("tc.tab"); if(t) ui.tab=t;}catch(e){}
 if(location.hash) ui.tab=location.hash.slice(1);
 
 const cfg=()=>S.cfg||normCfg(null);
+const closingActive=()=>{const t=Date.parse(cfg().closing||"");return !isNaN(t)&&Math.abs(Date.now()-t)<LOCKMAX;};
 const NT=()=>cfg().teams.length;
 const tname=t=>(cfg().teams[t-1]||{}).name||("Team "+t);
 function setCfg(c){S.cfg=normCfg(c);PLAN=buildPlan(S.cfg.teams.length,S.cfg.finals);}
@@ -315,7 +319,7 @@ async function rpc(fn,args){
   return j;
 }
 function save(path,data,delay){
-  if(!canWrite) return;
+  if(!canWrite||(closingActive()&&!ui.closingSelf)) return;
   const c=compId, code=authCode(), key=c+"|"+path;
   clearTimeout(timers[key]); pending.add(key);
   queued[key]=()=>{ delete queued[key];
@@ -562,11 +566,34 @@ function vStand(){
   }
   return h;
 }
+function vClosing(){
+  const n=cfg().round||1;
+  return `<section class="card" id="closing" style="max-width:560px;margin:24px auto"><div class="form"><b>Competitieronde ${n} wordt afgesloten.</b><p class="note" style="margin:0">${ui.closingSelf
+    ?`Alle apparaten stoppen met invoeren en de laatste uitslagen komen binnen. Nog ${ui.closingLeft||0} seconden; daarna wordt ronde ${n} bewaard en start ronde ${n+1}.`
+    :`De organisator start een nieuwe competitieronde. Invoeren is even niet mogelijk; dit scherm verdwijnt vanzelf binnen enkele seconden.`}</p></div></section>`;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function newRound(){
   if(!canWrite||!S.cfg||ui.busy) return;
-  ui.busy=true;render();
-  // Eerst alles opslaan wat nog onderweg is; anders komt het ná het archiveren binnen en zet het de oude ronde terug.
+  const comp=compId; ui.busy=true; ui.closingSelf=true;
+  // 1. Vergrendelen: andere apparaten tonen bij hun volgende verversing een wachtscherm en slaan niets nieuws meer op.
+  const lock=()=>{S.cfg.closing=new Date().toISOString();save("config/main",S.cfg,0);return Date.now();};
+  const t0=Date.now(); let lockAt=lock();
+  // 2. Eigen opslagen versturen en wachten tot de laatste opslagen van andere apparaten binnen zijn.
+  //    De wachttijd telt vanaf de laatste keer dat de vergrendeling is gezet: overschrijft een ander apparaat
+  //    de config (bijvoorbeeld speeldag starten), dan wordt opnieuw vergrendeld en opnieuw gewacht (maximaal 60 s).
   await flushSaves(compId);
+  for(;;){
+    const left=LOCKWAIT-(Date.now()-lockAt); if(left<=0||Date.now()-t0>60000) break;
+    ui.closingLeft=Math.ceil(left/1000); render(); await sleep(Math.min(1000,left));
+    await poll();
+    if(compId===comp&&S.cfg&&!S.cfg.closing) lockAt=lock();
+  }
+  await flushSaves(compId);
+  // 3. Verse stand ophalen (met late uitslagen van anderen) en daarmee archiveren.
+  version=-1; await poll();
+  // Intussen naar een andere competitie gegaan: stoppen. De vergrendeling van de oude competitie vervalt vanzelf.
+  if(compId!==comp||!S.cfg){ui.busy=false;ui.closingSelf=false;render();return;}
   const st=standings(), c=normCfg(S.cfg), n=c.round||1;
   const ds=[...new Set(c.sessions.map(x=>x.date).filter(Boolean))].sort();
   const arch={round:n,name:c.name,archivedAt:new Date().toISOString(),period:ds.length?(ds.length>1?fmtDate(ds[0])+" t/m "+fmtDate(ds[ds.length-1]):fmtDate(ds[0])):"",
@@ -579,10 +606,10 @@ async function newRound(){
   for(const [p,v] of Object.entries(lastDocs)) if(p.startsWith("archive/")) docs[p]=v;
   for(const [t,players] of Object.entries(S.rosters)) docs["rosters/t"+t]={players};
   docs["archive/r"+n]=arch;
-  c.round=n+1; c.playoff={}; c.sessions=c.sessions.map(x=>({label:x.label,date:"",start:"",end:""}));
+  delete c.closing; c.round=n+1; c.playoff={}; c.sessions=c.sessions.map(x=>({label:x.label,date:"",start:"",end:""}));
   docs["config/main"]=c;
-  try{await rpc("tc_import",{p_comp:compId,p_code:authCode(),p_docs:docs});ui.busy=false;ui.newRound=false;ui.sess=null;version=-1;await poll();toast(`Competitieronde ${n+1} gestart. Ronde ${n} is bewaard bij Stand.`);}
-  catch(err){ui.busy=false;render();toast(err&&err.code==="ongeldige_gegevens"?"Mislukt: de database moet eerst worden bijgewerkt (archief).":codeErr(err));}
+  try{await rpc("tc_import",{p_comp:compId,p_code:authCode(),p_docs:docs});ui.busy=false;ui.closingSelf=false;ui.newRound=false;ui.sess=null;version=-1;await poll();toast(`Competitieronde ${n+1} gestart. Ronde ${n} is bewaard bij Stand.`);}
+  catch(err){ui.busy=false;if(S.cfg){delete S.cfg.closing;save("config/main",S.cfg,0);}ui.closingSelf=false;render();toast(err&&err.code==="ongeldige_gegevens"?"Mislukt: de database moet eerst worden bijgewerkt (archief).":codeErr(err));}
 }
 function vStartlijst(){
   const st=standings(); let h=banner();
@@ -718,6 +745,7 @@ function render(){
     v.innerHTML=`<section class="card" style="max-width:560px;margin:24px auto"><div class="form"><b>Er zijn nog geen competities.</b><p class="note" style="margin:0">${adminSet?"De organisator maakt ze aan via <b>Beheer</b> (knop bovenaan, met de beheercode).":"Stel eerst de beheercode in: voer in Supabase (SQL Editor) <code>select tc_private.set_admin_code('…');</code> uit en ververs deze pagina."}</p></div></section>`;return;}
   if(ui.tab==="beheer"&&isAdmin){v.innerHTML=vBeheer();return;}
   if(!S.loaded){v.innerHTML=`<div class="empty">De competitie wordt geladen…</div>`;return;}
+  if(closingActive()){v.innerHTML=vClosing();return;}
   const y=window.scrollY;
   v.innerHTML={uitslagen:vUitslagen,opstelling:vOpstelling,stand:vStand,startlijst:vStartlijst,instellingen:vInstellingen}[ui.tab]();
   window.scrollTo(0,y);

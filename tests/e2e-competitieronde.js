@@ -1,7 +1,8 @@
 // End-to-end test nieuwe competitieronde (eerst: bash tests/setup-db.sh).
 // Controleert: archief r<n> met stand en uitslagen, uitslagen en opstellingen gewist, spelers en teams behouden,
 // cfg.round verhoogd, sudden-death en speeldagen leeg, oudere archieven blijven, en een uitslag die nog
-// onderweg is (debounce) mag niet in de nieuwe ronde terechtkomen, en een verouderde config wordt geweigerd.
+// onderweg is (debounce) mag niet in de nieuwe ronde terechtkomen (ook niet van een tweede apparaat, dat
+// tijdens het afsluiten een wachtscherm ziet), en een verouderde config wordt geweigerd.
 // Gebruik: node tests/e2e-competitieronde.js
 const assert=require('assert');
 const {reset,BASE_CFG,open,login,state,put,fail,done}=require('./browser');
@@ -10,7 +11,7 @@ function check(name,fn){try{fn();}catch(e){fail(`${name}: ${e.message}`);}}
 
 async function newRound(pg,n){
   await pg.click('[data-tab=stand]');await pg.click('[data-nrgo]');await pg.click('[data-nrok]');
-  await pg.waitForFunction(n=>document.querySelector('#toast').textContent.includes(`Competitieronde ${n} gestart`),n,{timeout:5000})
+  await pg.waitForFunction(n=>document.querySelector('#toast').textContent.includes(`Competitieronde ${n} gestart`),n,{timeout:20000})
     .catch(()=>fail(`geen bevestiging voor competitieronde ${n}`));
 }
 
@@ -57,11 +58,33 @@ check('regressie: config na snelle nieuwe ronde staat op ronde 3',()=>assert.str
 check('regressie: uitslag van vlak vóór de nieuwe ronde lekt niet in de nieuwe ronde',()=>assert.deepStrictEqual(docsOf(st,'results/'),[]));
 check('regressie: die uitslag staat wel in het archief van ronde 2',()=>assert.deepStrictEqual(((st.docs['archive/r2']||{}).results||{}).m1d1,{l:1,r:0}));
 
+// Twee apparaten: captain (t2) voert een uitslag in vlak voordat de organisator een nieuwe ronde start.
+// Verwacht: t2 ziet binnen enkele seconden het wachtscherm, de uitslag komt in het archief en niet in de nieuwe ronde,
+// en daarna kan t2 weer invoeren.
+const t2=await open();const pg2=t2.pg;await login(pg2);
+await pg2.click('[data-tab=uitslagen]');
+await pg.click('[data-tab=stand]');await pg.click('[data-nrgo]');
+await pg2.click('[data-step="1|1|l|1"]');
+await pg.click('[data-nrok]');
+const locked=await pg2.waitForSelector('#closing',{timeout:6000}).then(()=>true,()=>false);
+if(!locked) fail('tweede apparaat toont geen wachtscherm binnen 6 s');
+else if(await pg2.$('[data-step]')) fail('tweede apparaat kan tijdens het wachten nog invoeren');
+await pg.waitForFunction(()=>document.querySelector('#toast').textContent.includes('Competitieronde 4 gestart'),null,{timeout:20000}).catch(()=>fail('geen bevestiging voor competitieronde 4'));
+await pg2.waitForSelector('[data-step]',{timeout:5000}).catch(()=>fail('tweede apparaat komt niet terug in het invulscherm'));
+st=state(); c=st.docs['config/main'];
+check('twee apparaten: ronde 4, uitslag captain in archief r3, niet in ronde 4',()=>{
+  assert.strictEqual(c.round,4); assert.ok(!c.closing,'vergrendeling niet opgeheven');
+  assert.deepStrictEqual(docsOf(st,'results/'),[]);
+  assert.deepStrictEqual(((st.docs['archive/r3']||{}).results||{}).m1d1,{l:1,r:0});
+});
+if(t2.errs.length) fail('JS-fouten tweede apparaat: '+t2.errs.join('; '));
+await t2.browser.close();
+
 // Servercontrole (supabase/5_ronde_bewaken.sql): een verouderde app mag de ronde niet terugzetten.
 check('verouderde config (lagere ronde) wordt geweigerd',()=>{
-  assert.deepStrictEqual(put('config/main',Object.assign({},c,{round:2})),{error:'verouderd'});
+  assert.deepStrictEqual(put('config/main',Object.assign({},c,{round:3})),{error:'verouderd'});
   assert.deepStrictEqual(put('config/main',Object.assign({},c,{round:undefined})),{error:'verouderd'});
-  assert.strictEqual(state().docs['config/main'].round,3);
+  assert.strictEqual(state().docs['config/main'].round,4);
 });
 check('config van dezelfde ronde mag gewoon',()=>{assert.ok(put('config/main',Object.assign({},c,{baan:'Testbaan'})).version);});
 
