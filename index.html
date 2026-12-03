@@ -381,23 +381,42 @@ function lineup(t,s){
 }
 function duoRes(m,d){const r=S.results[`m${m}d${d}`]||{};let l=num(r.l),rr=num(r.r);if(l!=null&&rr==null)rr=0;if(rr!=null&&l==null)l=0;
   return {l,r:rr,done:l!=null&&rr!=null,pl:l!=null&&rr!=null?(l>rr?1:l===rr?.5:0):null};}
-function tot(m){let pl=0,pr=0,hl=0,hr=0,n=0;for(let d=1;d<=3;d++){const x=duoRes(m,d);if(x.done){n++;pl+=x.pl;pr+=1-x.pl;hl+=x.l;hr+=x.r;}}return {pl,pr,hl,hr,n};}
+// Stand van één wedstrijd (NGF-reglement art. 7.12, omgerekend naar duopunten): per duo winst 1, gelijk 0,5, verlies 0;
+// zijn alle 3 duo's binnen, dan krijgt het team met de meeste gewonnen holes 1 bonuspunt (gelijk aantal holes: elk 0,5).
+// pl/pr = punten inclusief bonus, dl/dr = alleen duopunten, bl/br = bonus.
+function tot(m){let dl=0,dr=0,hl=0,hr=0,n=0;for(let d=1;d<=3;d++){const x=duoRes(m,d);if(x.done){n++;dl+=x.pl;dr+=1-x.pl;hl+=x.l;hr+=x.r;}}
+  const bl=n===3?(hl>hr?1:hl<hr?0:.5):0, br=n===3?1-bl:0;
+  return {pl:dl+bl,pr:dr+br,dl,dr,bl,br,hl,hr,n};}
+// Rangorde volgens NGF-reglement art. 7.13: wedstrijdpunten, punten (matchpunten), onderlinge uitslag, totaal gewonnen holes,
+// saldo gewonnen en verloren holes, gewonnen holes in het onderlinge resultaat, saldo daarvan, ten slotte het lot (po: 1 = hoogste).
+// "Onderling" telt alleen tegen de teams die op alle voorgaande criteria gelijk staan. Een leeg lot telt als nog niet beslist.
+// teams: [{t,wp,pts,holes,against,vs:{[tegenstander]:{wp,hl,hr}}}]; vult saldo, h2h, h2hHoles, h2hSaldo, po, rank, tied.
+function rankTeams(teams,po){
+  const same=(a,keys)=>teams.filter(b=>b!==a&&keys.every(k=>b[k]===a[k]));
+  const vsSum=(a,grp,f)=>grp.reduce((s,b)=>s+(a.vs[b.t]?f(a.vs[b.t]):0),0);
+  for(const a of teams){a.saldo=a.holes-a.against; a.po=num((po||{})[a.t]);}
+  for(const a of teams) a.h2h=vsSum(a,same(a,["wp","pts"]),v=>v.wp);
+  for(const a of teams){const g=same(a,["wp","pts","h2h","holes","saldo"]); a.h2hHoles=vsSum(a,g,v=>v.hl); a.h2hSaldo=vsSum(a,g,v=>v.hl-v.hr);}
+  const PO=x=>x.po==null?Infinity:x.po;
+  const cmp=(a,b)=>(b.wp-a.wp)||(b.pts-a.pts)||(b.h2h-a.h2h)||(b.holes-a.holes)||(b.saldo-a.saldo)||(b.h2hHoles-a.h2hHoles)||(b.h2hSaldo-a.h2hSaldo)||(PO(a)===PO(b)?0:PO(a)<PO(b)?-1:1);
+  for(const a of teams) a.rank=1+teams.filter(b=>cmp(b,a)<0).length;
+  for(const a of teams) a.tied=teams.some(b=>b!==a&&b.rank===a.rank);
+  return teams;
+}
+// Wedstrijdpunten uit een volledige wedstrijd: winst 2, gelijk 1, verlies 0.
+const wpOf=(a,b)=>a>b?2:a===b?1:0;
 function standings(){
-  const N=NT(), st={};for(let t=1;t<=N;t++)st[t]={t,pts:0,holes:0,W:0,G:0,V:0,played:0,vs:{}};
+  const N=NT(), st={};for(let t=1;t<=N;t++)st[t]={t,wp:0,pts:0,holes:0,against:0,W:0,G:0,V:0,played:0,vs:{}};
   let entered=0;
   for(const mt of PLAN.matches.filter(x=>!x.fase)){
     const x=tot(mt.m); entered+=x.n; const A=st[mt.L],B=st[mt.R];
-    A.pts+=x.pl;B.pts+=x.pr;A.holes+=x.hl;B.holes+=x.hr;A.vs[mt.R]=x.pl;B.vs[mt.L]=x.pr;
-    if(x.n===3){A.played++;B.played++; if(x.pl>x.pr){A.W++;B.V++;}else if(x.pl<x.pr){A.V++;B.W++;}else{A.G++;B.G++;}}
+    A.pts+=x.pl;B.pts+=x.pr;A.holes+=x.hl;B.holes+=x.hr;A.against+=x.hr;B.against+=x.hl;
+    const full=x.n===3, wa=full?wpOf(x.pl,x.pr):0, wb=full?wpOf(x.pr,x.pl):0;
+    A.vs[mt.R]={wp:wa,hl:x.hl,hr:x.hr};B.vs[mt.L]={wp:wb,hl:x.hr,hr:x.hl};
+    if(full){A.played++;B.played++;A.wp+=wa;B.wp+=wb; if(wa===2){A.W++;B.V++;}else if(wb===2){A.V++;B.W++;}else{A.G++;B.G++;}}
   }
-  const total=PLAN.poule*3, complete=entered===total, po=cfg().playoff||{};
-  const arr=Object.values(st);
-  for(const a of arr){a.h2h=arr.filter(b=>b.t!==a.t&&b.pts===a.pts&&b.holes===a.holes).reduce((s,b)=>s+(a.vs[b.t]||0),0); a.po=num(po[a.t]);}
-  // Negatief = a staat hoger. Sudden-death: 1 = winnaar; een leeg veld telt als nog niet beslist (achter elke ingevulde plaats).
-  const PO=x=>x.po==null?Infinity:x.po;
-  const cmp=(a,b)=>(b.pts-a.pts)||(b.holes-a.holes)||(b.h2h-a.h2h)||(PO(a)===PO(b)?0:PO(a)<PO(b)?-1:1);
-  for(const a of arr){a.rank=1+arr.filter(b=>cmp(b,a)<0).length;}
-  for(const a of arr){a.tied=arr.some(b=>b!==a&&b.rank===a.rank);}
+  const total=PLAN.poule*3, complete=entered===total;
+  const arr=rankTeams(Object.values(st),cfg().playoff||{});
   const tie=complete&&arr.some(a=>a.tied);
   arr.sort((a,b)=>a.rank-b.rank||a.t-b.t); arr.forEach((a,i)=>a.seed=i+1);
   return {rows:arr,complete,entered,total,tie};
@@ -471,14 +490,14 @@ function vUitslagen(){
   let h=banner()+`<div class="chips">${ss.map(s=>{const st=sessionState(s);return `<button class="chip" data-sess="${s}" aria-pressed="${ui.sess===s}">${esc(sessLabel(s))}<span class="dot ${st}"></span></button>`;}).join("")}</div>`;
   h+=sessBar(ui.sess);
   const date=fmtDate(sessDate(ui.sess)), bye=PLAN.byes[ui.sess], lk=locked(ui.sess);
-  h+=`<p class="note">Tik op + of − voor het aantal gewonnen holes per duo. Winst 1 punt, gelijk 0,5, verlies 0.${date?" Speeldatum: "+date+".":""}${bye?` <b>${esc(tname(bye))}</b> is deze ronde vrij.`:""}</p><div class="grid2">`;
+  h+=`<p class="note">Tik op + of − voor het aantal gewonnen holes per duo. Per duo: winst 1 punt, gelijk 0,5, verlies 0. Na 3 duo's: 1 bonuspunt voor het team met de meeste gewonnen holes (gelijk: 0,5 elk).${date?" Speeldatum: "+date+".":""}${bye?` <b>${esc(tname(bye))}</b> is deze ronde vrij.`:""}</p><div class="grid2">`;
   for(const mt of PLAN.matches.filter(x=>x.s===ui.sess)){
     const [a,b]=teamsOf(mt,stand), x=tot(mt.m), fin=!!mt.fase;
     const la=a?lineup(a,mt.s):null, lb=b?lineup(b,mt.s):null;
     const ta=a?esc(tname(a)):`Nr ${mt.seeds[0]} poule`, tb=b?esc(tname(b)):`Nr ${mt.seeds[1]} poule`;
     const sc=cfg().sched[mt.m-1]||{};
     h+=`<section class="card"><div class="card-h${fin?" final":""}"><div><div class="lbl">${fin?mt.fase:"Wedstrijd "+mt.m} · ${startTime(mt,1)} · tee ${esc(sc.tee||1)}</div><div class="teams">${ta} – ${tb}</div></div><div class="score">${x.n?nl(x.pl)+" – "+nl(x.pr):"–"}</div></div>`;
-    if(fin&&!a){h+=`<div class="empty">${stand.complete?"De teams worden bekend zodra de gelijke stand is beslist (sudden-death bij Stand).":`De teams worden bekend zodra alle ${stand.total} poulepartijen zijn ingevuld (${stand.entered} van ${stand.total}).`}</div></section>`;continue;}
+    if(fin&&!a){h+=`<div class="empty">${stand.complete?"De teams worden bekend zodra de gelijke stand is beslist (loting bij Stand).":`De teams worden bekend zodra alle ${stand.total} poulepartijen zijn ingevuld (${stand.entered} van ${stand.total}).`}</div></section>`;continue;}
     for(let d=1;d<=3;d++){
       const r=duoRes(mt.m,d);
       h+=`<div class="duo"><div class="side">${namesHtml(la,d)}${stepper(mt.m,d,"l",r.l,r.done&&r.pl===1,lk)}</div>
@@ -489,10 +508,11 @@ function vUitslagen(){
     if(x.n===0) foot=`<span class="pill wait">Nog niet begonnen</span>`;
     else if(x.n<3) foot=`<span class="pill gold">Lopend: ${x.n} van 3 duo's binnen</span>`;
     else if(x.pl!==x.pr) foot=`<span class="pill ok">${esc(tname(x.pl>x.pr?a:b))} wint ${nl(Math.max(x.pl,x.pr))} – ${nl(Math.min(x.pl,x.pr))}</span>`;
-    else if(!fin) foot=`<span class="pill gold">Gelijk 1,5 – 1,5</span>`;
+    else if(!fin) foot=`<span class="pill gold">Gelijk ${nl(x.pl)} – ${nl(x.pr)}</span>`;
     else { const w=(S.results[`m${mt.m}sd`]||{}).w||""; const dis=!canWrite||lk?"disabled":"";
-      foot=`<span>1,5 – 1,5: winnaar sudden-death</span><span class="seg wide"><button data-sd="${mt.m}|L" aria-pressed="${w==="L"}" ${dis}>${ta}</button><button data-sd="${mt.m}|R" aria-pressed="${w==="R"}" ${dis}>${tb}</button></span>`; }
-    h+=`<div class="foot">${foot}<span class="cap">holes ${x.hl} – ${x.hr}</span></div></section>`;
+      foot=`<span>${nl(x.pl)} – ${nl(x.pr)}: winnaar sudden-death</span><span class="seg wide"><button data-sd="${mt.m}|L" aria-pressed="${w==="L"}" ${dis}>${ta}</button><button data-sd="${mt.m}|R" aria-pressed="${w==="R"}" ${dis}>${tb}</button></span>`; }
+    const bonus=x.n<3?"":x.bl===x.br?" · bonus 0,5 – 0,5":` · bonuspunt ${esc(tname(x.bl>x.br?a:b)||"")}`;
+    h+=`<div class="foot">${foot}<span class="cap">holes ${x.hl} – ${x.hr}${a?bonus:""}</span></div></section>`;
   }
   return h+`</div>`;
 }
@@ -538,15 +558,16 @@ function finalRanking(st){
 }
 function vStand(){
   const st=standings(), N=NT(), f=cfg().finals;
+  const h2hCol=st.rows.some(r=>st.rows.some(b=>b!==r&&b.wp===r.wp&&b.pts===r.pts));
   const naar=r=>!seedTeam(st,r.seed)||f==="geen"?"":r.seed<=2?"Grote finale":(f==="beide"&&r.seed<=4)?"Troostfinale":"";
-  let h=banner()+`<h2>Poulestand</h2><div class="card tbl-wrap"><table><thead><tr><th>#</th><th>Team</th><th class="num">Gesp.</th><th class="num">W</th><th class="num">G</th><th class="num">V</th><th class="num">Punten</th><th class="num">Holes</th><th class="num">Onderl.</th>${f!=="geen"?"<th>Naar</th>":""}</tr></thead><tbody>`;
-  for(const r of st.rows) h+=`<tr><td class="rank">${r.rank}</td><td><b>${esc(tname(r.t))}</b></td><td class="num">${r.played}</td><td class="num">${r.W}</td><td class="num">${r.G}</td><td class="num">${r.V}</td><td class="num"><b>${nl(r.pts)}</b></td><td class="num">${r.holes}</td><td class="num">${nl(r.h2h)}</td>${f!=="geen"?`<td>${naar(r)}</td>`:""}</tr>`;
+  let h=banner()+`<h2>Poulestand</h2><div class="card tbl-wrap"><table><thead><tr><th>#</th><th>Team</th><th class="num">Gesp.</th><th class="num">W</th><th class="num">G</th><th class="num">V</th><th class="num" title="Wedstrijdpunten: winst 2, gelijk 1, verlies 0">Wedstr.</th><th class="num" title="Duopunten plus bonuspunt holes">Punten</th><th class="num">Holes</th><th class="num" title="Gewonnen min verloren holes">Saldo</th>${h2hCol?`<th class="num" title="Onderlinge wedstrijdpunten tussen gelijk staande teams">Onderl.</th>`:""}${f!=="geen"?"<th>Naar</th>":""}</tr></thead><tbody>`;
+  for(const r of st.rows) h+=`<tr><td class="rank">${r.rank}</td><td><b>${esc(tname(r.t))}</b></td><td class="num">${r.played}</td><td class="num">${r.W}</td><td class="num">${r.G}</td><td class="num">${r.V}</td><td class="num"><b>${r.wp}</b></td><td class="num">${nl(r.pts)}</td><td class="num">${r.holes}</td><td class="num">${r.saldo>0?"+":""}${r.saldo}</td>${h2hCol?`<td class="num">${r.h2h}</td>`:""}${f!=="geen"?`<td>${naar(r)}</td>`:""}</tr>`;
   h+=`</tbody></table></div>`;
-  h+=`<p class="note" style="margin-top:8px">${st.entered===0?"De poulefase is nog niet begonnen.":!st.complete?`Poulefase lopend: ${st.entered} van ${st.total} partijen binnen.`:st.tie?"Gelijke stand. Speel een sudden-death en vul hieronder bij de gelijke teams de plaats in (1 = winnaar).":"Poulestand definitief."} Volgorde: punten, gewonnen holes, onderling resultaat, sudden-death. Afgeronde speeldagen: ${cfg().sessions.filter(x=>x.end).length} van ${PLAN.nSess}.</p>`;
+  h+=`<p class="note" style="margin-top:8px">${st.entered===0?"De poulefase is nog niet begonnen.":!st.complete?`Poulefase lopend: ${st.entered} van ${st.total} partijen binnen.`:st.tie?"Gelijke stand die met de criteria niet te beslissen is. Laat het lot beslissen en vul hieronder bij de gelijke teams de uitkomst in (1 = hoogste).":"Poulestand definitief."} Volgorde (NGF-reglement art. 7.13): wedstrijdpunten, punten, onderlinge uitslag, gewonnen holes, saldo holes, gewonnen holes en saldo onderling, lot. Afgeronde speeldagen: ${cfg().sessions.filter(x=>x.end).length} van ${PLAN.nSess}.</p>`;
   const po=cfg().playoff||{}, dis=!canWrite?"disabled":"";
   if(st.tie||Object.values(po).some(v=>v)){
     const opts=[];for(let n=1;n<=N;n++)opts.push(n);
-    h+=`<h2>Sudden-death</h2><section class="card"><div class="form"><p class="note" style="margin:0">Alleen invullen bij een gelijke stand: 1 = winnaar. Een leeg veld telt als nog niet beslist.</p><div class="row">${cfg().teams.map((_,i)=>{const t=i+1;return `<label class="f">${esc(tname(t))}<select id="po${t}" data-po="${t}" ${dis}><option value="">–</option>${opts.map(n=>`<option ${String(po[t]||"")===String(n)?"selected":""}>${n}</option>`).join("")}</select></label>`;}).join("")}</div></div></section>`;
+    h+=`<h2>Loting</h2><section class="card"><div class="form"><p class="note" style="margin:0">Alleen invullen bij een gelijke stand die met de criteria niet te beslissen is: het lot beslist (NGF art. 7.13). 1 = hoogste. Een leeg veld telt als nog niet beslist.</p><div class="row">${cfg().teams.map((_,i)=>{const t=i+1;return `<label class="f">${esc(tname(t))}<select id="po${t}" data-po="${t}" ${dis}><option value="">–</option>${opts.map(n=>`<option ${String(po[t]||"")===String(n)?"selected":""}>${n}</option>`).join("")}</select></label>`;}).join("")}</div></div></section>`;
   }
   h+=`<h2>Eindrangschikking</h2><div class="card tbl-wrap"><table><tbody>`;
   for(const [p,t,lab] of finalRanking(st)) h+=`<tr><td class="rank">${p}</td><td><b>${t?esc(tname(t)):"<span class='cap'>nog niet bekend</span>"}</b></td><td class="cap">${lab}</td></tr>`;
@@ -561,7 +582,7 @@ function vStand(){
     h+=`<h2>Eerdere competitierondes</h2>`;
     for(const a of S.archives){
       h+=`<details class="card arch"><summary><b>Competitieronde ${a.round}</b> <span class="cap">${esc(a.period||"")}</span>${a.ranking&&a.ranking[0]&&a.ranking[0][1]?` · kampioen: <b>${esc(a.ranking[0][1])}</b>`:""}</summary>
-        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Team</th><th class="num">Punten</th><th class="num">Holes</th><th></th></tr></thead><tbody>${(a.ranking||[]).map(r=>{const pr=(a.poule||[]).find(x=>x.team===r[1])||{};return `<tr><td class="rank">${r[0]}</td><td><b>${esc(r[1]||"–")}</b></td><td class="num">${pr.pts!=null?nl(pr.pts):""}</td><td class="num">${pr.holes!=null?pr.holes:""}</td><td class="cap">${esc(r[2]||"")}</td></tr>`;}).join("")}</tbody></table></div></details>`;
+        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Team</th><th class="num">Wedstr.</th><th class="num">Punten</th><th class="num">Holes</th><th></th></tr></thead><tbody>${(a.ranking||[]).map(r=>{const pr=(a.poule||[]).find(x=>x.team===r[1])||{};return `<tr><td class="rank">${r[0]}</td><td><b>${esc(r[1]||"–")}</b></td><td class="num">${pr.wp!=null?pr.wp:""}</td><td class="num">${pr.pts!=null?nl(pr.pts):""}</td><td class="num">${pr.holes!=null?pr.holes:""}</td><td class="cap">${esc(r[2]||"")}</td></tr>`;}).join("")}</tbody></table></div></details>`;
     }
   }
   return h;
@@ -598,7 +619,7 @@ async function newRound(){
   const ds=[...new Set(c.sessions.map(x=>x.date).filter(Boolean))].sort();
   const arch={round:n,name:c.name,archivedAt:new Date().toISOString(),period:ds.length?(ds.length>1?fmtDate(ds[0])+" t/m "+fmtDate(ds[ds.length-1]):fmtDate(ds[0])):"",
     ranking:finalRanking(st).map(([p,t,lab])=>[p,t?tname(t):"",lab]),
-    poule:st.rows.map(r=>({team:tname(r.t),pts:r.pts,holes:r.holes,W:r.W,G:r.G,V:r.V})),
+    poule:st.rows.map(r=>({team:tname(r.t),wp:r.wp,pts:r.pts,holes:r.holes,saldo:r.saldo,W:r.W,G:r.G,V:r.V})),
     sessions:c.sessions.map(x=>({label:x.label,date:x.date})),results:S.results,
     teams:c.teams.map((t,i)=>({name:t.name,players:(S.rosters[i+1]||[]).map(p=>({id:p.id,name:p.name}))}))};
   if(jsonbSize(arch)>MAXDOC){delete arch.results;}

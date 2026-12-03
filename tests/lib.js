@@ -29,7 +29,7 @@ function pick(names,extra=''){
 // Rekenkern van de stand met een eigen, nagebootste toestand S.
 // set(cfg, results): cfg is een (gedeeltelijke) config/main, results is {"m1d1":{l,r}, "m7sd":{w:"L"}}.
 // Teams mag ook een getal zijn: teams:4 wordt Team 1..4.
-const LOGIC=['finalsFor','normCfg','buildPlan','duoRes','tot','standings','teamsOf','seedTeam','winner','finalMatch','finalRanking'];
+const LOGIC=['finalsFor','normCfg','buildPlan','duoRes','tot','rankTeams','wpOf','standings','teamsOf','seedTeam','winner','finalMatch','finalRanking'];
 function loadLogic(){
   const pre=`const S={cfg:null,rosters:{},lineups:{},results:{}};let PLAN;
     const cfg=()=>S.cfg||normCfg(null);const NT=()=>cfg().teams.length;const tname=t=>(cfg().teams[t-1]||{}).name||("Team "+t);

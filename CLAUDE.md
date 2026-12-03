@@ -20,27 +20,28 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
   - `results/m{1..60}d{1..3}` en `results/m{n}sd`
   - `archive/r{1..99}`
   - maximaal 64 KB per document
-- **SQL:** `supabase/1_database.sql`, dan `3_meerdere_competities.sql`, dan `4_archief.sql`. Script 2 bestond alleen voor de eerste installatie en bevatte namen; het staat bewust niet in de repo.
+- **SQL:** `supabase/1_database.sql`, dan `3_meerdere_competities.sql`, dan `4_archief.sql`, dan `5_ronde_bewaken.sql`. Script 2 bestond alleen voor de eerste installatie en bevatte namen; het staat bewust niet in de repo.
 - **Keep-alive:** `.github/workflows/supabase-wakker.yml` roept elke 3 dagen `tc_list` aan. Supabase Free pauzeert na 7 dagen zonder gebruik; dat is op 29 november 2026 gebeurd. GitHub schakelt geplande workflows uit na 60 dagen zonder repo-activiteit.
 
 ## Spelregels in de app
 - **Rondsysteem** (`buildPlan`): team 1 staat vast, de rest roteert. Bij een oneven aantal teams is per ronde één team vrij. Het schema voor 4 teams moet identiek blijven (m1 1-4, m2 2-3, m3 1-3, m4 2-4, m5 1-2, m6 3-4, m7 troostfinale, m8 grote finale), want bestaande uitslagen hangen aan de wedstrijdnummers.
 - **Finales:** `beide` (vanaf 4 teams), `groot` of `geen`. Teams toevoegen of verwijderen kan alleen zonder uitslagen; de finale-instelling wijzigen alleen zonder finale-uitslagen.
-- **Punten per duo:** winst 1, gelijk 0,5, verlies 0. Een lege kant telt als 0.
-- **Rangorde:** punten, dan gewonnen holes, dan onderling resultaat, dan sudden-death (`cfg.playoff`).
+- **Telling** (NGF Competitiereglement 2026, art. 7.12, in duopunten; functie `tot`): per duo winst 1, gelijk 0,5, verlies 0. Een lege kant telt als 0. Zijn alle 3 duo's binnen, dan krijgt het team met de meeste gewonnen holes 1 bonuspunt (gelijk aantal holes: 0,5 elk; dat laatste is een eigen keuze, het reglement zegt er niets over). Wedstrijdpunten: wedstrijd gewonnen 2, gelijk 1, verloren 0.
+- **Rangorde** (art. 7.13; functie `rankTeams`): wedstrijdpunten, punten, onderlinge uitslag, totaal gewonnen holes, saldo holes, gewonnen holes onderling, saldo onderling, lot (`cfg.playoff`, 1 = hoogste; leeg = nog niet beslist). "Onderling" telt alleen tegen teams die op alle voorgaande criteria gelijk staan.
+- **Onbesliste gelijke stand:** finale-teams en eindrangschikking blijven "nog niet bekend" (`seedTeam`). Gelijk in een finale: sudden-death (art. 7.14, `results/m{n}sd`).
 - **Opstellingsregels:**
   - `vrij`: per speler duo 1, 2 of 3 (opgeslagen als A, B, C); de volgorde is de letter.
   - `laag2`: letters A, B, C; het duonummer volgt uit de gezamenlijke handicap; de twee laagste handicaps mogen niet in duo 3.
   - `auto`: 1+2, 3+4, 5+6 op handicap.
 - **Speeldagen** (`cfg.sessions[i]`: `{label, date, start, end}`): starten vult de datum in. Een afgeronde speeldag (`end`) is vergrendeld. Heropenen kan.
-- **Nieuwe competitieronde:** archiveert stand en uitslagen in `archive/r<n>`, wist uitslagen en opstellingen, en verhoogt `cfg.round`. Kan met de invoer- of beheercode.
+- **Nieuwe competitieronde:** vergrendelt eerst alle apparaten (`cfg.closing`, wachtscherm, vervalt na 2 minuten), wacht 5 seconden na de laatste vergrendeling, haalt de verse stand op en archiveert dan stand en uitslagen in `archive/r<n>`. Wist uitslagen en opstellingen en verhoogt `cfg.round`. Kan met de invoer- of beheercode. `tc_put` weigert een config met een lagere ronde (`verouderd`, script 5).
 
 ## Privacy (hard)
 - In de database staan alleen verkorte namen ("Rob H.", bij dubbelen "Jan Ko."). Volledige namen uit plakken of Excel-import worden alleen in de browser omgezet (`anonNames`, `parseTeams`).
 - De repository is **openbaar** (vereist voor gratis Pages). Daarom nooit spelersnamen, codes, Excel-bestanden, exports of de secret key of het database-wachtwoord committen.
 
 ## Werkwijze
-- Test vóór elke push: `node tests/unit.js`, en bij logica- of UI-wijzigingen `bash tests/setup-db.sh && node tests/e2e-speeldag.js` (zie `tests/README.md`).
+- Test vóór elke push: `node tests/unit.js && node tests/stand.js`, en bij logica- of UI-wijzigingen `bash tests/setup-db.sh && node tests/e2e-speeldag.js && node tests/e2e-competitieronde.js` (zie `tests/README.md`). Herbruikbare testhulpen: `tests/lib.js` en `tests/browser.js`.
 - Een databasewijziging gaat via een nieuw genummerd script in `supabase/` (bijvoorbeeld `5_….sql`), idempotent (`create or replace`, `if not exists`). Hans voert het uit in de Supabase SQL Editor; Claude kan Supabase niet rechtstreeks bereiken. Zet het script live vóórdat de app die het nodig heeft online komt.
 - Na een push staat GitHub Pages binnen ongeveer een minuut live. Controleer de live versie, bijvoorbeeld door een nieuwe functienaam op te zoeken in de opgehaalde `index.html`.
 - Stijl: zakelijk en rustig (navy en goud), alles van een competitie op één scherm, onnodige info verborgen. Hans wil een professionele, SAP-achtige uitstraling en hergebruik van functies.
