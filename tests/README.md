@@ -22,3 +22,6 @@ Omgevingsvariabelen (optioneel): `PGTEST_DIR` (standaard `/var/tmp/pgt`), `PGPOR
 Gebruik nooit echte spelersnamen of codes in tests of fixtures: de repository is openbaar.
 
 Elke e2e-test zet de testcompetitie eerst terug met `reset()`, zodat de volgorde niet uitmaakt.
+
+## Schermafdrukken
+`node tests/schermafdrukken.js [map]` maakt na `bash tests/setup-db.sh` van elk tabblad een schermafdruk (breed en telefoon) met fictieve gegevens. Standaardmap `schermafdrukken/` (in `.gitignore`). Handig voor de handleidingen en om een ontwerpwijziging te bekijken.
