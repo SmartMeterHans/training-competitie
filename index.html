@@ -9,39 +9,24 @@
 <title>Competities</title>
 <link rel="stylesheet" href="kit/ui.css">
 <style>
-/* App-stijl bovenop kit/ui.css (hans-kit v0.10, SAP Fiori-stijl; kopie, niet daar wijzigen).
+/* App-stijl bovenop kit/ui.css (hans-kit v0.11, SAP Fiori-stijl; kopie, niet daar wijzigen).
    Hier alleen wat de kit niet heeft: kop met tabbladen, wedstrijdpanelen, stappers, stand.
    Kleuren alleen via tokens. Afwijkingen van Fiori zijn bewust, voor herkenbaarheid op de baan:
    donkere wedstrijdkoppen, duidelijke sectietitels, tabelkoppen met achtergrond. */
 :root{
-  --shell-sub:#d1e8ff;            /* = .shell .context in de kit */
-  --kop-final:var(--brand-hover); /* finales: donkerblauw, onderscheidt zich van gewone wedstrijden */
-  --th-bg:var(--brand-soft);    /* tabelkop lichtblauw: duidelijker dan Fiori-grijs */
   color-scheme:light;
 }
 @media (pointer:coarse){:root{--row:var(--row-touch)}}
 button,input,select{font:inherit;color:inherit}
-h2{font-size:18px;color:var(--text-sterk);margin:24px 0 10px;padding-left:10px;border-left:4px solid var(--brand);line-height:1.2}
-h2:first-child{margin-top:0}
 
-/* Kop: kit-shell (mag op de telefoon twee regels worden) + tabbladen */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10}
-.top .shell{position:static;height:auto;min-height:44px;padding:0}
+/* Kop: kit .kop met .shell en .tabbar (sectie 18) */
+.kop .shell{padding-block:0;padding-inline:0}
 .top-in{max-width:1100px;margin:0 auto;padding:0 var(--pad);width:100%}
 .brand{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;padding-block:6px}
 .brand h1{font-size:var(--fs-l);font-weight:600;margin:0}
 .brand .sub{font-size:var(--fs-s);color:var(--shell-sub)}
 .brand-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.hbtn{height:28px;padding:0 10px;border:1px solid rgba(255,255,255,.45);border-radius:var(--radius);background:transparent;color:var(--shell-text);font-weight:600;font-size:var(--fs-s);cursor:pointer}
-.hbtn:hover{background:rgba(255,255,255,.12)}
-.hbtn.on{background:var(--pos);border-color:var(--pos)}
 .csel{width:auto;max-width:260px;height:28px;padding:0 6px;border:1px solid rgba(255,255,255,.45);border-radius:var(--radius);background:var(--shell);color:var(--shell-text);font-weight:600;font-size:var(--fs-s)}
-.tabbar{background:var(--field);border-bottom:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab{background:none;border:0;height:44px;padding:0 12px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
-.tab:hover{color:var(--brand)}
-.tab[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
 
 main{max-width:1100px;margin:0 auto;padding:var(--pad) var(--pad) 48px}
 @media (max-width:700px){main{padding:8px 8px 48px}.top-in{padding:0 8px}}
@@ -62,8 +47,8 @@ code{font-size:.9em;background:var(--surface-alt);padding:1px 4px;border-radius:
 /* Wedstrijdpanelen: kit-paneel met donkere kop */
 .grid2{display:grid;gap:var(--pad);grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}
 .card{background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow);overflow:hidden;min-width:0}
-.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px var(--pad);background:var(--shell);color:var(--shell-text)}
-.card-h.final{background:var(--kop-final)}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px var(--pad);background:var(--kop-donker);color:var(--shell-text)}
+.card-h.final{background:var(--kop-accent)}
 .card-h .lbl{font-size:var(--fs-s);font-weight:600;color:var(--shell-sub);text-transform:uppercase;letter-spacing:.04em}
 .card-h .teams{font-size:var(--fs-l);font-weight:600}
 .score{font-size:var(--fs-kpi);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -73,7 +58,6 @@ code{font-size:.9em;background:var(--surface-alt);padding:1px 4px;border-radius:
 .side.r{align-items:flex-end;text-align:right}
 .names{line-height:1.3;overflow-wrap:anywhere;color:var(--text-sterk)}
 .names .h{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:400}
-.names.win{font-weight:600;color:var(--pos)}
 .lu-miss{padding:6px var(--pad);background:var(--crit-soft);border-bottom:1px solid var(--border)}
 .mid{text-align:center;min-width:64px}
 .mid .n{font-size:var(--fs-s);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
@@ -106,13 +90,6 @@ th{background:var(--th-bg);font-weight:600;font-size:var(--fs-s);color:var(--tex
 tbody tr:hover{background:var(--surface-alt)}
 td.num,th.num{text-align:right}
 .rank{font-weight:600;font-size:var(--fs-l);color:var(--text-sterk)}
-/* Finaleplaatsen in de poulestand: kleurband + streep links (kleur van de finalekop) */
-tr.zone-groot td{background:var(--info-soft)} tr.zone-groot td:first-child{box-shadow:inset 4px 0 0 var(--kop-final)}
-tr.zone-troost td{background:var(--surface-alt)} tr.zone-troost td:first-child{box-shadow:inset 4px 0 0 var(--border-strong)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:0 0 12px;font-size:var(--fs-s)}
-.legend .zone-groot,.legend .zone-troost{padding:2px 8px;border-radius:4px}
-.legend .zone-groot{background:var(--info-soft);box-shadow:inset 4px 0 0 var(--kop-final);padding-left:12px}
-.legend .zone-troost{background:var(--surface-alt);box-shadow:inset 4px 0 0 var(--border-strong);padding-left:12px}
 .check-grid td{font-size:var(--fs-s)}
 .sl-time{font-weight:600;font-size:var(--fs-l)}
 
@@ -146,11 +123,11 @@ details.arch summary{cursor:pointer;font-weight:600}
 details.arch .tbl-wrap{margin-top:8px}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--shell);color:var(--shell-text);padding:10px 16px;border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,.25);max-width:calc(100% - 32px);z-index:20}
 @media (max-width:420px){ .step button{width:36px;height:40px} .mid{min-width:54px} .duo{padding:10px 8px;gap:6px} }
-@media print{ .top,.actions{display:none!important} .card{box-shadow:none;border:1px solid var(--border)} }
+@media print{ .actions{display:none!important} .card{box-shadow:none;border:1px solid var(--border)} }
 </style>
 </head>
 <body>
-<header class="top">
+<header class="kop">
   <div class="shell"><div class="top-in brand"><h1 id="title">Competities</h1><span class="brand-r"><span class="sub" id="subtitle"></span><select id="compsel" class="csel" aria-label="Kies competitie" hidden></select><span id="authbtn"></span></span></div></div>
   <div class="tabbar"><nav class="top-in tabs" role="tablist" id="tabs"></nav></div>
 </header>
@@ -464,7 +441,7 @@ const finalMatch=f=>PLAN.matches.find(x=>x.fase===f);
 /* ---------- weergave ---------- */
 function renderHead(){
   const ab=$("#authbtn"), loginable=configured&&listLoaded&&!needCode&&(compId||adminSet);
-  if(ab) ab.innerHTML=!loginable?"":(canWrite||(!compId&&isAdmin)?`<button class="hbtn on" data-logout="1" title="Stoppen met invoeren">${isAdmin?"Beheer aan":"Invoer aan"} · stoppen</button>`:`<button class="hbtn" data-login="1">${compId?"Invoeren":"Beheer"}</button>`);
+  if(ab) ab.innerHTML=!loginable?"":(canWrite||(!compId&&isAdmin)?`<button class="knop-kop aan" data-logout="1" title="Stoppen met invoeren">${isAdmin?"Beheer aan":"Invoer aan"} · stoppen</button>`:`<button class="knop-kop" data-login="1">${compId?"Invoeren":"Beheer"}</button>`);
   const cs=$("#compsel");
   if(cs){ if(comps.length>1||(isAdmin&&comps.length)){cs.hidden=false;cs.innerHTML=comps.map(c=>`<option value="${esc(c.id)}" ${c.id===compId?"selected":""}>${esc(c.id===compId&&S.cfg?S.cfg.name:c.name)}</option>`).join("");} else cs.hidden=true; }
   const tb=tabs(); if(!tb.some(x=>x[0]===ui.tab)) ui.tab="uitslagen";
@@ -483,7 +460,7 @@ const luDone=lu=>!!lu&&lu.duos.length===3;
 // Namen van een duo; win = dit duo won zijn partij (vet). Een onvolledige opstelling staat één keer in de wedstrijdkop.
 function namesHtml(lu,d,win){
   if(!luDone(lu)) return `<div class="names"><span class="h">–</span></div>`;
-  const du=lu.duos[d-1]; return `<div class="names${win?" win":""}">${du.players.map(p=>esc(p.name)).join("<br>")}<br><span class="h">gez. hcp ${nl(du.sum)}</span></div>`;
+  const du=lu.duos[d-1]; return `<div class="names${win?" winst":""}">${du.players.map(p=>esc(p.name)).join("<br>")}<br><span class="h">gez. hcp ${nl(du.sum)}</span></div>`;
 }
 function lineupNote(mt,a,b,la,lb){
   const miss=[[a,la],[b,lb]].filter(([t,lu])=>t&&!luDone(lu)).map(([t])=>esc(tname(t)));
@@ -588,11 +565,11 @@ function vStand(){
   const h2hCol=st.rows.some(r=>st.rows.some(b=>b!==r&&b.wp===r.wp&&b.pts===r.pts));
   const naar=r=>!seedTeam(st,r.seed)||f==="geen"?"":r.seed<=2?"Grote finale":(f==="beide"&&r.seed<=4)?"Troostfinale":"";
   let h=banner()+`<h2>Poulestand</h2><div class="card tbl-wrap"><table><thead><tr><th>#</th><th>Team</th><th class="num">Gesp.</th><th class="num">W</th><th class="num">G</th><th class="num">V</th><th class="num" title="Wedstrijdpunten: winst 2, gelijk 1, verlies 0">Wedstr.</th><th class="num" title="Duopunten plus bonuspunt holes">Punten</th><th class="num">Holes</th><th class="num" title="Gewonnen min verloren holes">Saldo</th>${h2hCol?`<th class="num" title="Onderlinge wedstrijdpunten tussen gelijk staande teams">Onderl.</th>`:""}${f!=="geen"?"<th>Naar</th>":""}</tr></thead><tbody>`;
-  const zone=r=>f==="geen"?"":r.seed<=2?' class="zone-groot"':(f==="beide"&&r.seed<=4)?' class="zone-troost"':"";
+  const zone=r=>f==="geen"?"":r.seed<=2?' class="band-a"':(f==="beide"&&r.seed<=4)?' class="band-b"':"";
   for(const r of st.rows) h+=`<tr${zone(r)}><td class="rank">${r.rank}</td><td><b>${esc(tname(r.t))}</b></td><td class="num">${r.played}</td><td class="num">${r.W}</td><td class="num">${r.G}</td><td class="num">${r.V}</td><td class="num"><b>${r.wp}</b></td><td class="num">${nl(r.pts)}</td><td class="num">${r.holes}</td><td class="num">${r.saldo>0?"+":""}${r.saldo}</td>${h2hCol?`<td class="num">${r.h2h}</td>`:""}${f!=="geen"?`<td>${naar(r)}</td>`:""}</tr>`;
   h+=`</tbody></table></div>`;
   h+=`<p class="note" style="margin-top:8px">${st.entered===0?"De poulefase is nog niet begonnen.":!st.complete?`Poulefase lopend: ${st.entered} van ${st.total} partijen binnen.`:st.tie?"Gelijke stand die met de criteria niet te beslissen is. Laat het lot beslissen en vul hieronder bij de gelijke teams de uitkomst in (1 = hoogste).":"Poulestand definitief."} Volgorde (NGF-reglement art. 7.13): wedstrijdpunten, punten, onderlinge uitslag, gewonnen holes, saldo holes, gewonnen holes en saldo onderling, lot. Afgeronde speeldagen: ${cfg().sessions.filter(x=>x.end).length} van ${PLAN.nSess}.</p>`;
-  if(f!=="geen") h+=`<p class="legend"><span class="zone-groot">Plaats grote finale</span>${f==="beide"?`<span class="zone-troost">Plaats troostfinale</span>`:""}${st.complete?"":`<span class="cap">voorlopig, tot de poule compleet is</span>`}</p>`;
+  if(f!=="geen") h+=`<p class="legenda"><span class="band-a">Plaats grote finale</span>${f==="beide"?`<span class="band-b">Plaats troostfinale</span>`:""}${st.complete?"":`<span class="cap">voorlopig, tot de poule compleet is</span>`}</p>`;
   const po=cfg().playoff||{}, dis=!canWrite?"disabled":"";
   if(st.tie||Object.values(po).some(v=>v)){
     const opts=[];for(let n=1;n<=N;n++)opts.push(n);

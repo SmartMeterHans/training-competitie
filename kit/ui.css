@@ -1,5 +1,5 @@
 /* =====================================================================
-   hans-kit · ui.css · v0.10
+   hans-kit · ui.css · v0.11
    Zakelijke huisstijl in SAP Fiori-stijl voor alle apps van Hans.
    Gebruik:  <link rel="stylesheet" href="../_kit/ui.css">
    Apps Script: plak de inhoud in een <style>-blok (relatieve paden werken
@@ -31,6 +31,11 @@
   --keuze:#dcf3e4; --keuze-hover:#c4ead2; --keuze-rand:#2e8b57; --keuze-gekozen:#1e6b3e;   /* groen: antwoorden om te kiezen / gekozen */
   --accent:#6a3fb5; --accent-hover:#56329a; --accent-soft:#eee8f8;   /* paars: hulpfuncties (bijv. diagnosehulp) */
   --neutral:#6a6d70;
+  /* v0.11 contrast: donkere paneelkoppen, lichtblauwe tabelkop (bewust sterker dan Fiori, voor herkenbaarheid op telefoon en buiten) */
+  --shell-sub:#d1e8ff;                 /* tweede tekst op donker (kopbalk, paneelkop) */
+  --kop-donker:var(--shell);           /* paneelkop */
+  --kop-accent:var(--brand-hover);     /* uitgelichte paneelkop, bijv. finale of hoofdpaneel */
+  --th-bg:var(--brand-soft);           /* tabelkop */
 
   --radius:6px; --radius-l:10px; --gap:8px; --pad:16px;   /* licht afgerond: knoppen/velden 6px, panelen/dialogen 10px */
   --row:32px;            /* compact: muis/toetsenbord */
@@ -62,7 +67,7 @@ a{color:var(--brand);text-decoration:none} a:hover{text-decoration:underline}
 .shell{height:44px;background:var(--shell);color:var(--shell-text);display:flex;align-items:center;
   gap:16px;padding:0 var(--pad);position:sticky;top:0;z-index:10}
 .shell .app-name{font-weight:600;font-size:var(--fs)}
-.shell .context{color:#d1e8ff;font-size:var(--fs-s)}
+.shell .context{color:var(--shell-sub);font-size:var(--fs-s)}
 .shell .spacer{flex:1}
 .shell .btn{color:#fff;border-color:transparent;background:transparent}
 .shell .btn:hover{background:rgba(255,255,255,.12)}
@@ -77,7 +82,16 @@ a{color:var(--brand);text-decoration:none} a:hover{text-decoration:underline}
 @media (max-width:700px){.hide-s{display:none!important}.page{padding:8px}}
 .nowrap{white-space:nowrap}
 .panel{background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow)}
-.panel-head{display:flex;align-items:center;gap:var(--gap);padding:12px var(--pad);border-bottom:1px solid var(--border)}
+.panel-head{display:flex;align-items:center;gap:var(--gap);padding:12px var(--pad);background:var(--kop-donker);color:var(--shell-text);
+  border-radius:var(--radius-l) var(--radius-l) 0 0}
+.panel-head.accent{background:var(--kop-accent)}
+.panel-head.licht{background:transparent;color:var(--text);border-bottom:1px solid var(--border)}   /* oude, lichte kop (v0.10) */
+.panel-head .muted,.panel-head .label{color:var(--shell-sub)}
+.panel-head.licht .muted,.panel-head.licht .label{color:var(--muted)}
+/* Sectietitel op de pagina (tussen panelen): groter, met blauwe streep */
+.sectie,.page>h2,.app-main>h2,main>h2{font-size:18px;color:var(--text-sterk);margin:24px 0 10px;padding-left:10px;border-left:4px solid var(--brand);line-height:1.2}
+.page>h2,.app-main>h2{margin:8px 0 0}
+main>h2:first-child,.sectie:first-child{margin-top:0}
 .panel-head .spacer{flex:1}
 .panel-body{padding:var(--pad)}
 .toolbar{display:flex;align-items:center;gap:var(--gap);flex-wrap:wrap}
@@ -136,7 +150,7 @@ select,.select,select option{font-size:var(--fs-l)}   /* keuzelijsten en hun opt
 /* ---------- 8. Tabel (lijstrapport) ---------- */
 .table-wrap{overflow:auto}
 .table{width:100%;border-collapse:collapse}
-.table th{position:sticky;top:0;background:var(--surface);height:var(--row);padding:0 8px;text-align:left;
+.table th{position:sticky;top:0;background:var(--th-bg);color:var(--text-sterk)!important;border-bottom-color:var(--border-strong)!important;height:var(--row);padding:0 8px;text-align:left;
   font-weight:600;font-size:var(--fs-s);color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
 .table td{height:var(--row);padding:4px 8px;border-bottom:1px solid var(--row-line);vertical-align:middle}
 .table tbody tr{cursor:pointer}
@@ -234,8 +248,34 @@ dialog.dialog::backdrop{background:rgba(0,0,0,.35)}
   .sidenav.open{position:fixed;left:0;top:44px;bottom:0;height:auto;width:min(260px,85vw);box-shadow:0 8px 32px rgba(0,0,0,.25);z-index:20}
 }
 
+/* ---------- 18. Tabbladen (telefoon eerst, tot ±6 vaste schermen) ---------- */
+/* Opbouw: <header class="kop"><div class="shell">…</div><div class="tabbar"><nav class="tabs" role="tablist">
+             <button class="tab" role="tab" aria-selected="true">Uitslagen</button>…</nav></div></header>
+   Zie voorbeeld/tabbladen.html. Zijmenu (sectie 17) voor apps met veel functies op een groot scherm. */
+.kop{position:sticky;top:env(safe-area-inset-top,0px);z-index:10}
+.kop .shell{position:static;height:auto;min-height:44px;flex-wrap:wrap;row-gap:4px;padding-block:6px}
+.tabbar{background:var(--field);border-bottom:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 var(--pad)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;height:44px;padding:0 12px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--brand)}
+.tab[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
+.shell .knop-kop{height:28px;padding:0 10px;border:1px solid rgba(255,255,255,.45);border-radius:var(--radius);background:transparent;color:var(--shell-text);font:inherit;font-weight:600;font-size:var(--fs-s);cursor:pointer}
+.shell .knop-kop:hover{background:rgba(255,255,255,.12)}
+.shell .knop-kop.aan{background:var(--pos);border-color:var(--pos)}   /* aan/actief, bijv. "Invoer aan" */
+
+/* ---------- 19. Rijbanden + legenda (bijv. promotie, finaleplaatsen) ---------- */
+/* <tr class="band-a">: sterk (blauw), <tr class="band-b">: zacht (grijs). Altijd met een .legenda erbij. */
+tr.band-a td{background:var(--info-soft)} tr.band-a td:first-child{box-shadow:inset 4px 0 0 var(--kop-accent)}
+tr.band-b td{background:var(--surface-alt)} tr.band-b td:first-child{box-shadow:inset 4px 0 0 var(--border-strong)}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:0 0 12px;font-size:var(--fs-s)}
+.legenda .band-a,.legenda .band-b{padding:2px 8px 2px 12px;border-radius:4px}
+.legenda .band-a{background:var(--info-soft);box-shadow:inset 4px 0 0 var(--kop-accent)}
+.legenda .band-b{background:var(--surface-alt);box-shadow:inset 4px 0 0 var(--border-strong)}
+.winst{font-weight:600;color:var(--pos)}   /* winnaar in een uitslag: vet + groen, naast de groene status */
+
 /* ---------- 16. Afdrukken ---------- */
 @media print{
-  .shell,.sidenav,.filterbar,.footer-bar,.toolbar,.btn{display:none!important}
+  .shell,.tabbar,.sidenav,.filterbar,.footer-bar,.toolbar,.btn{display:none!important}
   body{background:#fff} .panel{box-shadow:none}
 }

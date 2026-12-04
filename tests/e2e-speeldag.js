@@ -13,10 +13,10 @@ if(!st.docs['config/main'].sessions[0].start) fail('speeldag niet automatisch ge
 const kaart=pg.locator('section.card',{has:pg.locator('[data-step="1|1|l|1"]')});
 const miss=await kaart.locator('.lu-miss').allInnerTexts();
 if(miss.length!==1||!miss[0].includes('Team D')||miss[0].includes('Team A')) fail('melding opstelling: '+JSON.stringify(miss));
-if(await kaart.locator('.duo').first().locator('.names.win').count()!==1) fail('winnend duo niet vet');
+if(await kaart.locator('.duo').first().locator('.names.winst').count()!==1) fail('winnend duo niet vet');
 if(await pg.locator('text=Opstelling nog niet compleet').count()!==2) fail('melding opstelling niet één keer per wedstrijd');
 await pg.click('[data-tab=stand]');
-if(await pg.locator('tr.zone-groot').count()!==2||await pg.locator('tr.zone-troost').count()!==2) fail('finaleplaatsen in de stand');
+if(await pg.locator('tr.band-a').count()!==2||await pg.locator('tr.band-b').count()!==2) fail('finaleplaatsen in de stand');
 await pg.click('[data-tab=uitslagen]');
 await pg.click('[data-sendask="1"]');await pg.click('[data-send="1"]');await pg.waitForTimeout(1200);
 await pg.click('[data-sess="1"]'); if(!(await pg.isDisabled('[data-step="1|1|l|1"]'))) fail('afgeronde speeldag niet vergrendeld');
