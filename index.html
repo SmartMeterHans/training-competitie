@@ -72,7 +72,9 @@ code{font-size:.9em;background:var(--surface-alt);padding:1px 4px;border-radius:
 .side{min-width:0;display:flex;flex-direction:column;gap:6px}
 .side.r{align-items:flex-end;text-align:right}
 .names{line-height:1.3;overflow-wrap:anywhere;color:var(--text-sterk)}
-.names .h{color:var(--muted);font-variant-numeric:tabular-nums}
+.names .h{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:400}
+.names.win{font-weight:600;color:var(--pos)}
+.lu-miss{padding:6px var(--pad);background:var(--crit-soft);border-bottom:1px solid var(--border)}
 .mid{text-align:center;min-width:64px}
 .mid .n{font-size:var(--fs-s);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .mid .t{font-variant-numeric:tabular-nums;font-size:var(--fs-s);color:var(--muted)}
@@ -104,6 +106,13 @@ th{background:var(--th-bg);font-weight:600;font-size:var(--fs-s);color:var(--tex
 tbody tr:hover{background:var(--surface-alt)}
 td.num,th.num{text-align:right}
 .rank{font-weight:600;font-size:var(--fs-l);color:var(--text-sterk)}
+/* Finaleplaatsen in de poulestand: kleurband + streep links (kleur van de finalekop) */
+tr.zone-groot td{background:var(--info-soft)} tr.zone-groot td:first-child{box-shadow:inset 4px 0 0 var(--kop-final)}
+tr.zone-troost td{background:var(--surface-alt)} tr.zone-troost td:first-child{box-shadow:inset 4px 0 0 var(--border-strong)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:0 0 12px;font-size:var(--fs-s)}
+.legend .zone-groot,.legend .zone-troost{padding:2px 8px;border-radius:4px}
+.legend .zone-groot{background:var(--info-soft);box-shadow:inset 4px 0 0 var(--kop-final);padding-left:12px}
+.legend .zone-troost{background:var(--surface-alt);box-shadow:inset 4px 0 0 var(--border-strong);padding-left:12px}
 .check-grid td{font-size:var(--fs-s)}
 .sl-time{font-weight:600;font-size:var(--fs-l)}
 
@@ -470,9 +479,15 @@ function banner(){
   if(!canWrite&&ui.tab!=="stand"&&ui.tab!=="startlijst") return `<div class="strip">Je kijkt mee. Om uitslagen of opstellingen in te voeren: tik bovenaan op <b>Invoeren</b> en vul de invoercode van deze competitie in.</div>`;
   return "";
 }
-function namesHtml(lu,d){
-  if(!lu||lu.duos.length!==3) return `<div class="names"><span class="h">Opstelling nog niet compleet</span></div>`;
-  const du=lu.duos[d-1]; return `<div class="names">${du.players.map(p=>esc(p.name)).join("<br>")}<br><span class="h">gez. hcp ${nl(du.sum)}</span></div>`;
+const luDone=lu=>!!lu&&lu.duos.length===3;
+// Namen van een duo; win = dit duo won zijn partij (vet). Een onvolledige opstelling staat één keer in de wedstrijdkop.
+function namesHtml(lu,d,win){
+  if(!luDone(lu)) return `<div class="names"><span class="h">–</span></div>`;
+  const du=lu.duos[d-1]; return `<div class="names${win?" win":""}">${du.players.map(p=>esc(p.name)).join("<br>")}<br><span class="h">gez. hcp ${nl(du.sum)}</span></div>`;
+}
+function lineupNote(mt,a,b,la,lb){
+  const miss=[[a,la],[b,lb]].filter(([t,lu])=>t&&!luDone(lu)).map(([t])=>esc(tname(t)));
+  return miss.length?`<div class="lu-miss"><span class="status crit">Opstelling nog niet compleet: ${miss.join(" en ")}</span></div>`:"";
 }
 function stepper(m,d,side,val,win,lock){
   const dis=!canWrite||lock?"disabled":"";
@@ -509,11 +524,12 @@ function vUitslagen(){
     const sc=cfg().sched[mt.m-1]||{};
     h+=`<section class="card"><div class="card-h${fin?" final":""}"><div><div class="lbl">${fin?mt.fase:"Wedstrijd "+mt.m} · ${startTime(mt,1)} · tee ${esc(sc.tee||1)}</div><div class="teams">${ta} – ${tb}</div></div><div class="score">${x.n?nl(x.pl)+" – "+nl(x.pr):"–"}</div></div>`;
     if(fin&&!a){h+=`<div class="empty">${stand.complete?"De teams worden bekend zodra de gelijke stand is beslist (loting bij Stand).":`De teams worden bekend zodra alle ${stand.total} poulepartijen zijn ingevuld (${stand.entered} van ${stand.total}).`}</div></section>`;continue;}
+    h+=lineupNote(mt,a,b,la,lb);
     for(let d=1;d<=3;d++){
       const r=duoRes(mt.m,d);
-      h+=`<div class="duo"><div class="side">${namesHtml(la,d)}${stepper(mt.m,d,"l",r.l,r.done&&r.pl===1,lk)}</div>
+      h+=`<div class="duo"><div class="side">${namesHtml(la,d,r.done&&r.pl===1)}${stepper(mt.m,d,"l",r.l,r.done&&r.pl===1,lk)}</div>
         <div class="mid"><div class="n">Duo ${d}</div><div class="t">${startTime(mt,d)}</div><div class="p">${r.done?nl(r.pl)+" – "+nl(1-r.pl):"&nbsp;"}</div>${(r.l!=null||r.r!=null)&&canWrite&&!offline&&!lk?`<button class="linkbtn" data-clear="${mt.m}|${d}">wis</button>`:""}</div>
-        <div class="side r">${namesHtml(lb,d)}${stepper(mt.m,d,"r",r.r,r.done&&r.pl===0,lk)}</div></div>`;
+        <div class="side r">${namesHtml(lb,d,r.done&&r.pl===0)}${stepper(mt.m,d,"r",r.r,r.done&&r.pl===0,lk)}</div></div>`;
     }
     let foot;
     if(x.n===0) foot=`<span class="status neutral">Nog niet begonnen</span>`;
@@ -572,9 +588,11 @@ function vStand(){
   const h2hCol=st.rows.some(r=>st.rows.some(b=>b!==r&&b.wp===r.wp&&b.pts===r.pts));
   const naar=r=>!seedTeam(st,r.seed)||f==="geen"?"":r.seed<=2?"Grote finale":(f==="beide"&&r.seed<=4)?"Troostfinale":"";
   let h=banner()+`<h2>Poulestand</h2><div class="card tbl-wrap"><table><thead><tr><th>#</th><th>Team</th><th class="num">Gesp.</th><th class="num">W</th><th class="num">G</th><th class="num">V</th><th class="num" title="Wedstrijdpunten: winst 2, gelijk 1, verlies 0">Wedstr.</th><th class="num" title="Duopunten plus bonuspunt holes">Punten</th><th class="num">Holes</th><th class="num" title="Gewonnen min verloren holes">Saldo</th>${h2hCol?`<th class="num" title="Onderlinge wedstrijdpunten tussen gelijk staande teams">Onderl.</th>`:""}${f!=="geen"?"<th>Naar</th>":""}</tr></thead><tbody>`;
-  for(const r of st.rows) h+=`<tr><td class="rank">${r.rank}</td><td><b>${esc(tname(r.t))}</b></td><td class="num">${r.played}</td><td class="num">${r.W}</td><td class="num">${r.G}</td><td class="num">${r.V}</td><td class="num"><b>${r.wp}</b></td><td class="num">${nl(r.pts)}</td><td class="num">${r.holes}</td><td class="num">${r.saldo>0?"+":""}${r.saldo}</td>${h2hCol?`<td class="num">${r.h2h}</td>`:""}${f!=="geen"?`<td>${naar(r)}</td>`:""}</tr>`;
+  const zone=r=>f==="geen"?"":r.seed<=2?' class="zone-groot"':(f==="beide"&&r.seed<=4)?' class="zone-troost"':"";
+  for(const r of st.rows) h+=`<tr${zone(r)}><td class="rank">${r.rank}</td><td><b>${esc(tname(r.t))}</b></td><td class="num">${r.played}</td><td class="num">${r.W}</td><td class="num">${r.G}</td><td class="num">${r.V}</td><td class="num"><b>${r.wp}</b></td><td class="num">${nl(r.pts)}</td><td class="num">${r.holes}</td><td class="num">${r.saldo>0?"+":""}${r.saldo}</td>${h2hCol?`<td class="num">${r.h2h}</td>`:""}${f!=="geen"?`<td>${naar(r)}</td>`:""}</tr>`;
   h+=`</tbody></table></div>`;
   h+=`<p class="note" style="margin-top:8px">${st.entered===0?"De poulefase is nog niet begonnen.":!st.complete?`Poulefase lopend: ${st.entered} van ${st.total} partijen binnen.`:st.tie?"Gelijke stand die met de criteria niet te beslissen is. Laat het lot beslissen en vul hieronder bij de gelijke teams de uitkomst in (1 = hoogste).":"Poulestand definitief."} Volgorde (NGF-reglement art. 7.13): wedstrijdpunten, punten, onderlinge uitslag, gewonnen holes, saldo holes, gewonnen holes en saldo onderling, lot. Afgeronde speeldagen: ${cfg().sessions.filter(x=>x.end).length} van ${PLAN.nSess}.</p>`;
+  if(f!=="geen") h+=`<p class="legend"><span class="zone-groot">Plaats grote finale</span>${f==="beide"?`<span class="zone-troost">Plaats troostfinale</span>`:""}${st.complete?"":`<span class="cap">voorlopig, tot de poule compleet is</span>`}</p>`;
   const po=cfg().playoff||{}, dis=!canWrite?"disabled":"";
   if(st.tie||Object.values(po).some(v=>v)){
     const opts=[];for(let n=1;n<=N;n++)opts.push(n);
