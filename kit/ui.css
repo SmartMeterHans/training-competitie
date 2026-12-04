@@ -1,0 +1,241 @@
+/* =====================================================================
+   hans-kit · ui.css · v0.10
+   Zakelijke huisstijl in SAP Fiori-stijl voor alle apps van Hans.
+   Gebruik:  <link rel="stylesheet" href="../_kit/ui.css">
+   Apps Script: plak de inhoud in een <style>-blok (relatieve paden werken
+   daar niet; het lettertype valt dan terug op Segoe UI).
+   Regels: zie skill "zakelijke-ui". Niets toevoegen wat daar verboden is.
+   ===================================================================== */
+
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-style:normal;font-display:swap;
+  src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:600;font-style:normal;font-display:swap;
+  src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2")}
+
+/* ---------- 1. Tokens ---------- */
+:root{
+  --font:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  --fs:14px; --fs-s:12px; --fs-l:16px; --fs-title:20px; --fs-kpi:24px;
+
+  --shell:#354a5f; --shell-text:#ffffff;
+  --brand:#0a6ed1; --brand-hover:#0854a1; --brand-soft:#d0e2f5;
+  /* Eén volle licht grijsblauwe achtergrond; alleen invulvelden zijn wit (--field) */
+  --bg:#e6edf4; --surface:#e6edf4; --surface-alt:#dce5ee; --field:#ffffff;
+  --border:#c5d0dc; --border-strong:#89919a; --row-line:#d3dde7;
+  --text:#32363a; --text-sterk:#14171a; --muted:#5f6670; --select:#d0e2f5;
+
+  --pos:#107e3e;  --pos-soft:#f1fdf6;
+  --crit:#c35500; --crit-soft:#fef7f1;
+  --neg:#bb0000;  --neg-soft:#ffebeb;
+  --info:#0a6ed1; --info-soft:#e5f0fa;
+  --keuze:#dcf3e4; --keuze-hover:#c4ead2; --keuze-rand:#2e8b57; --keuze-gekozen:#1e6b3e;   /* groen: antwoorden om te kiezen / gekozen */
+  --accent:#6a3fb5; --accent-hover:#56329a; --accent-soft:#eee8f8;   /* paars: hulpfuncties (bijv. diagnosehulp) */
+  --neutral:#6a6d70;
+
+  --radius:6px; --radius-l:10px; --gap:8px; --pad:16px;   /* licht afgerond: knoppen/velden 6px, panelen/dialogen 10px */
+  --row:32px;            /* compact: muis/toetsenbord */
+  --row-touch:44px;      /* cozy: telefoon/tablet     */
+  --shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.08);
+  /* 3-D knoppen: glans boven, donkere onderrand (diepte), zakt in bij klikken */
+  --knop-glans:linear-gradient(to bottom,rgba(255,255,255,.30),rgba(255,255,255,0) 55%,rgba(0,0,0,.07));
+  --knop-licht:inset 0 1px 0 rgba(255,255,255,.45);
+  --knop-diepte:0 3px 0 rgba(0,0,0,.28),0 4px 6px rgba(0,0,0,.16);
+  --knop-diepte-hover:0 4px 0 rgba(0,0,0,.28),0 6px 10px rgba(0,0,0,.18);
+  --knop-ingedrukt:0 1px 0 rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.16);
+}
+
+/* ---------- 2. Basis ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh}           /* geen height:100%: dan blijven sticky balken niet staan op lange pagina's */
+body{font:var(--fs)/1.43 var(--font);color:var(--text);background:var(--bg);
+  -webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.25}
+h1{font-size:var(--fs-title)} h2{font-size:var(--fs-l)} h3{font-size:var(--fs)}
+a{color:var(--brand);text-decoration:none} a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.muted{color:var(--muted)} .small{font-size:var(--fs-s)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hidden{display:none!important}
+
+/* ---------- 3. Kopbalk (shell bar) ---------- */
+.shell{height:44px;background:var(--shell);color:var(--shell-text);display:flex;align-items:center;
+  gap:16px;padding:0 var(--pad);position:sticky;top:0;z-index:10}
+.shell .app-name{font-weight:600;font-size:var(--fs)}
+.shell .context{color:#d1e8ff;font-size:var(--fs-s)}
+.shell .spacer{flex:1}
+.shell .btn{color:#fff;border-color:transparent;background:transparent}
+.shell .btn:hover{background:rgba(255,255,255,.12)}
+.shell .btn,.shell .btn:hover,.shell .btn:active{box-shadow:none;transform:none}   /* in de kopbalk blijven knoppen plat */
+
+/* ---------- 4. Pagina-indeling ---------- */
+.page{padding:var(--pad);display:flex;flex-direction:column;gap:var(--pad)}
+.page>*{min-width:0}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--pad);align-items:start}
+.split.wide-left{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+@media (max-width:1000px){.split,.split.wide-left{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.hide-s{display:none!important}.page{padding:8px}}
+.nowrap{white-space:nowrap}
+.panel{background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow)}
+.panel-head{display:flex;align-items:center;gap:var(--gap);padding:12px var(--pad);border-bottom:1px solid var(--border)}
+.panel-head .spacer{flex:1}
+.panel-body{padding:var(--pad)}
+.toolbar{display:flex;align-items:center;gap:var(--gap);flex-wrap:wrap}
+.toolbar .spacer{flex:1}
+
+/* ---------- 5. Knoppen ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--row);
+  padding:0 12px;border:1px solid var(--brand);border-radius:var(--radius);background-color:var(--field);
+  color:var(--brand);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background-color:var(--brand-soft)}
+.btn.primary{background-color:var(--brand);color:#fff}           /* blauw: zoeken / hoofdactie (kleur = betekenis) */
+.btn.primary:hover{background-color:var(--brand-hover)}
+.btn.ghost{border-color:var(--border-strong);background-color:var(--field);color:var(--text)}   /* rustige knop: Annuleren, Terug, Sluiten */
+.btn.ghost:hover{background-color:var(--surface-alt)}
+.btn.danger{border-color:var(--neg);color:var(--neg)}
+/* Opvallende knoppen voor de hoofdacties: elk een eigen kleur, altijd witte tekst (contrast ≥ 4.5:1) */
+.btn.succes{background-color:var(--pos);border-color:var(--pos);color:#fff}          /* opslaan / bevestigen */
+.btn.succes:hover{background-color:#0b6531;border-color:#0b6531}
+.btn.accent{background-color:var(--accent);border-color:var(--accent);color:#fff}    /* hulpfunctie */
+.btn.accent:hover{background-color:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.groot{height:40px;padding:0 18px;font-size:var(--fs-l)}
+/* 3-D: geldt voor .btn en voor eigen knoppen met .knop-3d. Kleuren altijd met background-color, anders verdwijnt de glans */
+.btn,.knop-3d{background-image:var(--knop-glans);box-shadow:var(--knop-licht),var(--knop-diepte);transition:transform .06s,box-shadow .06s;margin-bottom:3px}
+.btn:disabled,.knop-3d:disabled{box-shadow:none;transform:none}
+.btn:not(:disabled):hover,.knop-3d:not(:disabled):hover{box-shadow:var(--knop-licht),var(--knop-diepte-hover);transform:translateY(-1px)}
+.btn:not(:disabled):active,.knop-3d:not(:disabled):active,.knop-3d.ingedrukt{box-shadow:inset 0 2px 3px rgba(0,0,0,.2),var(--knop-ingedrukt);transform:translateY(2px)}
+.btn.groot:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+@media (pointer:coarse){.btn.groot{height:48px}}
+.btn:disabled{opacity:.4;cursor:default}
+
+/* ---------- 6. Velden ---------- */
+.field{display:flex;flex-direction:column;gap:2px;min-width:0}
+.field>label,.label{font-size:var(--fs);color:var(--muted)}   /* veldnamen 14px: goed leesbaar */
+.field .req::after{content:" *";color:var(--neg)}
+.value{min-height:20px;word-break:break-word}
+.input,.select,.textarea{width:100%;height:var(--row);padding:0 8px;font:inherit;color:var(--text);
+  background:var(--field);border:1px solid var(--border-strong);border-radius:var(--radius)}
+.textarea{height:auto;min-height:72px;padding:6px 8px;resize:vertical}
+select,.select,select option{font-size:var(--fs-l)}   /* keuzelijsten en hun opties 16px */
+.input:hover,.select:hover,.textarea:hover{border-color:var(--brand)}
+.input.error,.select.error{border-color:var(--neg);background:var(--neg-soft)}
+.field .msg{font-size:var(--fs-s);color:var(--neg)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px var(--pad)}
+.form-grid .wide{grid-column:1/-1}
+
+/* ---------- 7. Filterbalk + segmenten (met tellingen) ---------- */
+.filterbar{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;padding:12px var(--pad);
+  background:var(--surface-alt);border-bottom:1px solid var(--border)}
+.filterbar .field{width:200px}
+.segments{display:inline-flex;border:1px solid var(--brand);border-radius:var(--radius);overflow:hidden}
+.segments button{height:var(--row);padding:0 12px;border:0;border-left:1px solid var(--brand);
+  background:var(--surface);color:var(--brand);font:inherit;cursor:pointer}
+.segments button:first-child{border-left:0}
+.segments button[aria-pressed="true"]{background:var(--brand);color:#fff;font-weight:600}
+
+/* ---------- 8. Tabel (lijstrapport) ---------- */
+.table-wrap{overflow:auto}
+.table{width:100%;border-collapse:collapse}
+.table th{position:sticky;top:0;background:var(--surface);height:var(--row);padding:0 8px;text-align:left;
+  font-weight:600;font-size:var(--fs-s);color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
+.table td{height:var(--row);padding:4px 8px;border-bottom:1px solid var(--row-line);vertical-align:middle}
+.table tbody tr{cursor:pointer}
+.table tbody tr:hover{background:var(--surface-alt)}
+.table tbody tr[aria-selected="true"]{background:var(--select);box-shadow:inset 3px 0 0 var(--brand)}
+.table .sub{display:block;font-size:var(--fs-s);color:var(--muted)}
+.table-foot{padding:8px var(--pad);font-size:var(--fs-s);color:var(--muted)}
+
+/* ---------- 9. Status (altijd tekst + kleur) ---------- */
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.status.pos{color:var(--pos)} .status.crit{color:var(--crit)}
+.status.neg{color:var(--neg)} .status.info{color:var(--info)} .status.neutral{color:var(--neutral)}
+
+/* ---------- 10. Objectkop (object page header) ---------- */
+.object-head{padding:var(--pad);border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:12px}
+.object-head .title-row{display:flex;align-items:flex-start;gap:var(--gap)}
+.object-head .title-row .spacer{flex:1}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 32px}
+.kpi .label{display:block}
+.kpi .v{font-size:var(--fs-l);font-weight:600}
+.kpi .v.big{font-size:var(--fs-kpi);font-weight:400}
+.section{padding:var(--pad);border-bottom:1px solid var(--row-line)}
+.section:last-child{border-bottom:0}
+.section>h3{margin-bottom:12px;color:var(--muted);font-size:var(--fs-s);text-transform:uppercase;letter-spacing:.04em}
+
+/* ---------- 11. Meldingsstrook ---------- */
+.strip{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;border:1px solid;border-radius:var(--radius);
+  background:var(--info-soft);border-color:#91c8f6;color:var(--text)}
+.strip.pos{background:var(--pos-soft);border-color:#8fd1a8}
+.strip.crit{background:var(--crit-soft);border-color:#f5b04d}
+.strip.neg{background:var(--neg-soft);border-color:#f59ca0}
+.strip .close{margin-left:auto}
+
+/* ---------- 12. Voetbalk (opslaan/annuleren rechtsonder) ---------- */
+.footer-bar{display:flex;justify-content:flex-end;gap:var(--gap);padding:8px var(--pad);
+  background:var(--surface);border-top:1px solid var(--border);position:sticky;bottom:0}
+.footer-bar .left{margin-right:auto;display:flex;gap:var(--gap);align-items:center}
+
+/* ---------- 13. Dialoog ---------- */
+dialog.dialog{border:0;background:var(--surface);color:var(--text);border-radius:var(--radius-l);padding:0;min-width:320px;max-width:560px;box-shadow:0 8px 32px rgba(0,0,0,.25)}
+dialog.dialog::backdrop{background:rgba(0,0,0,.35)}
+.dialog header{padding:12px var(--pad);border-bottom:1px solid var(--border);font-weight:600}
+.dialog .body{padding:var(--pad)}
+.dialog footer{display:flex;justify-content:flex-end;gap:var(--gap);padding:8px var(--pad);border-top:1px solid var(--border)}
+
+/* ---------- 14. Lege staat ---------- */
+.empty{padding:32px var(--pad);text-align:center;color:var(--muted)}
+
+/* ---------- 15. Aanraakschermen: grotere doelen ---------- */
+@media (pointer:coarse){
+  :root{--row:var(--row-touch)}
+  .filterbar .field{width:100%}
+}
+
+/* ---------- 17. Zijmenu (navigatie links, icoon of icoon + tekst) ---------- */
+/* Opbouw: <header class="shell"> … </header>
+           <div class="app-layout"><nav class="sidenav"> … </nav><main class="app-main"> … </main></div>
+   Uitklappen: nav.js (Zijmenu.init). Zie voorbeeld/zijmenu.html. */
+.app-layout{display:flex;align-items:flex-start;min-height:calc(100vh - 44px)}
+.app-main{flex:1;min-width:0}
+.sidenav{position:sticky;top:44px;flex:0 0 auto;width:52px;height:calc(100vh - 44px);overflow:hidden auto;
+  background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:4px 0;
+  transition:width .15s ease;z-index:8}
+.sidenav.open{width:232px}
+.nav-item{display:flex;align-items:center;gap:12px;width:calc(100% - 8px);margin:1px 4px;border-radius:var(--radius);min-height:44px;padding:0 10px;border:0;background:transparent;
+  color:var(--text);font:inherit;text-align:left;cursor:pointer;white-space:nowrap;text-decoration:none}
+.nav-item:hover{background:var(--brand-soft);text-decoration:none}
+.nav-item .ico{flex:0 0 24px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.nav-item .t{overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .1s}
+.sidenav.open .nav-item .t{opacity:1}
+.nav-item[aria-current="page"]{color:var(--brand);font-weight:600;background:var(--select);box-shadow:inset 3px 0 0 var(--brand)}
+.nav-item:disabled{opacity:.4;cursor:default;background:transparent}
+.nav-sep{height:1px;background:var(--border);margin:4px 0;flex:0 0 auto}
+.nav-kop{font-size:var(--fs-s);color:var(--muted);padding:8px 16px 2px;white-space:nowrap;opacity:0;height:0;overflow:hidden}
+.sidenav.open .nav-kop{opacity:1;height:auto}
+.nav-sub .nav-item{min-height:36px;font-size:var(--fs)}
+.sidenav.open .nav-sub .nav-item{padding-left:20px}
+.nav-sub .nav-item .ico{flex-basis:24px}
+.nav-sub .nav-item[aria-pressed="true"]{color:var(--brand);font-weight:600;background:var(--select)}
+.nav-dot{flex:0 0 24px;display:flex;justify-content:center}
+.nav-dot::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;
+  box-shadow:0 0 0 2px var(--surface),0 0 0 3px currentColor}
+.nav-item[aria-pressed="false"] .nav-dot::before{background:transparent}
+.nav-dot.pos{color:var(--pos)} .nav-dot.crit{color:var(--crit)} .nav-dot.neg{color:var(--neg)}
+.nav-dot.info{color:var(--info)} .nav-dot.neutral{color:var(--neutral)}
+.nav-spacer{flex:1}
+.nav-item[hidden],.nav-sub[hidden]{display:none!important}          /* Zijmenu.toon / .groep */
+.sidenav.open .nav-item[aria-controls][aria-expanded]::after{content:"";margin-left:auto;width:7px;height:7px;flex:0 0 auto;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.sidenav.open .nav-item[aria-controls][aria-expanded="true"]::after{transform:rotate(-135deg)}
+.sidenav.open [data-zijmenu-knop] .ico{transform:scaleX(-1)}
+@media (max-width:700px){
+  .sidenav{width:48px} .nav-item{padding:0 8px}
+  .sidenav.open{position:fixed;left:0;top:44px;bottom:0;height:auto;width:min(260px,85vw);box-shadow:0 8px 32px rgba(0,0,0,.25);z-index:20}
+}
+
+/* ---------- 16. Afdrukken ---------- */
+@media print{
+  .shell,.sidenav,.filterbar,.footer-bar,.toolbar,.btn{display:none!important}
+  body{background:#fff} .panel{box-shadow:none}
+}

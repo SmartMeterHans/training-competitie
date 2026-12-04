@@ -11,7 +11,8 @@ async function open(comp=COMP){
   const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await ctx.route('https://x.supabase.co/**',async r=>{const fn=r.request().url().split('/').pop();const body=JSON.parse(r.request().postData()||'{}');
     try{r.fulfill({contentType:'application/json',body:call(fn,body)});}catch(e){r.fulfill({status:500,body:String(e)});}});
-  await ctx.route('http://local/**',r=>{const f=new URL(r.request().url()).pathname.split('/').pop()||'index.html';
+  await ctx.route('http://local/**',r=>{const f=path.normalize(decodeURIComponent(new URL(r.request().url()).pathname)).replace(/^[\/\\]+/,'')||'index.html';
+    if(f.startsWith('..')) return r.fulfill({status:404});
     if(f==='config.js') return r.fulfill({contentType:'application/javascript',body:'window.TC_CONFIG={supabaseUrl:"https://x.supabase.co",supabaseAnonKey:"sb_publishable_test"};'});
     r.fulfill({path:path.join(ROOT,f)});});
   await pg.goto('http://local/index.html?c='+comp);await pg.waitForTimeout(1500);

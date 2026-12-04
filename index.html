@@ -7,64 +7,50 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#354a5f">
 <title>Competities</title>
+<link rel="stylesheet" href="kit/ui.css">
 <style>
-/* Huisstijl: hans-kit ui.css v0.10 (SAP Fiori-stijl, zoals Reparatiebonnen), toegepast op de klassen van deze app.
-   Shell bar bovenaan, tabbladen eronder, panelen per wedstrijd. Kleur = betekenis: blauw = actie, groen = gewonnen/klaar, oranje = bezig, rood = fout. */
+/* App-stijl bovenop kit/ui.css (hans-kit v0.10, SAP Fiori-stijl; kopie, niet daar wijzigen).
+   Hier alleen wat de kit niet heeft: kop met tabbladen, wedstrijdpanelen, stappers, stand.
+   Kleuren alleen via tokens. Afwijkingen van Fiori zijn bewust, voor herkenbaarheid op de baan:
+   donkere wedstrijdkoppen, duidelijke sectietitels, tabelkoppen met achtergrond. */
 :root{
-  --font:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif;
-  --fs:14px; --fs-s:12px; --fs-l:16px; --fs-title:20px; --fs-kpi:24px;
-  --shell:#354a5f; --shell-text:#ffffff; --shell-sub:#d1e8ff;
-  --brand:#0a6ed1; --brand-hover:#0854a1; --brand-soft:#d0e2f5;
-  --bg:#e6edf4; --surface:#e6edf4; --surface-alt:#dce5ee; --field:#ffffff;
-  --border:#c5d0dc; --border-strong:#89919a; --row-line:#d3dde7;
-  --text:#32363a; --text-sterk:#14171a; --muted:#5f6670; --select:#d0e2f5;
-  --pos:#107e3e; --pos-soft:#f1fdf6; --crit:#c35500; --crit-soft:#fef7f1;
-  --neg:#bb0000; --neg-soft:#ffebeb; --info:#0a6ed1; --info-soft:#e5f0fa; --neutral:#6a6d70;
-  --radius:6px; --radius-l:10px; --gap:8px; --pad:16px; --row:32px; --row-touch:44px;
-  --shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.08);
-  --knop-glans:linear-gradient(to bottom,rgba(255,255,255,.30),rgba(255,255,255,0) 55%,rgba(0,0,0,.07));
-  --knop-licht:inset 0 1px 0 rgba(255,255,255,.45);
-  --knop-diepte:0 3px 0 rgba(0,0,0,.28),0 4px 6px rgba(0,0,0,.16);
-  --knop-diepte-hover:0 4px 0 rgba(0,0,0,.28),0 6px 10px rgba(0,0,0,.18);
-  --knop-ingedrukt:0 1px 0 rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.16);
+  --shell-sub:#d1e8ff;            /* = .shell .context in de kit */
+  --kop-final:var(--brand-hover); /* finales: donkerblauw, onderscheidt zich van gewone wedstrijden */
+  --th-bg:var(--brand-soft);    /* tabelkop lichtblauw: duidelijker dan Fiori-grijs */
   color-scheme:light;
 }
 @media (pointer:coarse){:root{--row:var(--row-touch)}}
-*,*::before,*::after{box-sizing:border-box}
-html,body{margin:0}
-body{min-height:100vh;font:var(--fs)/1.43 var(--font);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
-h2{font-size:var(--fs-l);font-weight:600;line-height:1.25;color:var(--text-sterk);margin:22px 0 10px}
+h2{font-size:18px;color:var(--text-sterk);margin:24px 0 10px;padding-left:10px;border-left:4px solid var(--brand);line-height:1.2}
 h2:first-child{margin-top:0}
 
-/* Kop: shell bar + tabbladen */
+/* Kop: kit-shell (mag op de telefoon twee regels worden) + tabbladen */
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10}
-.shell{background:var(--shell);color:var(--shell-text)}
-.top-in{max-width:1100px;margin:0 auto;padding:0 var(--pad)}
-.brand{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding-block:6px}
-.brand h1{font-size:var(--fs);font-weight:600;margin:0;line-height:1.25}
+.top .shell{position:static;height:auto;min-height:44px;padding:0}
+.top-in{max-width:1100px;margin:0 auto;padding:0 var(--pad);width:100%}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;padding-block:6px}
+.brand h1{font-size:var(--fs-l);font-weight:600;margin:0}
 .brand .sub{font-size:var(--fs-s);color:var(--shell-sub)}
 .brand-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.hbtn{height:28px;padding:0 10px;border:1px solid rgba(255,255,255,.35);border-radius:var(--radius);background:transparent;color:#fff;font-weight:600;font-size:var(--fs-s);cursor:pointer}
+.hbtn{height:28px;padding:0 10px;border:1px solid rgba(255,255,255,.45);border-radius:var(--radius);background:transparent;color:var(--shell-text);font-weight:600;font-size:var(--fs-s);cursor:pointer}
 .hbtn:hover{background:rgba(255,255,255,.12)}
-.hbtn.on{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)}
-.csel{width:auto;max-width:260px;height:28px;padding:0 6px;border:1px solid rgba(255,255,255,.35);border-radius:var(--radius);background:var(--shell);color:#fff;font-weight:600;font-size:var(--fs-s)}
-.tabbar{background:var(--field);border-bottom:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.hbtn.on{background:var(--pos);border-color:var(--pos)}
+.csel{width:auto;max-width:260px;height:28px;padding:0 6px;border:1px solid rgba(255,255,255,.45);border-radius:var(--radius);background:var(--shell);color:var(--shell-text);font-weight:600;font-size:var(--fs-s)}
+.tabbar{background:var(--field);border-bottom:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab{background:none;border:0;height:44px;padding:0 12px;font-weight:600;font-size:var(--fs);color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tab{background:none;border:0;height:44px;padding:0 12px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
 .tab:hover{color:var(--brand)}
 .tab[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
 
 main{max-width:1100px;margin:0 auto;padding:var(--pad) var(--pad) 48px}
 @media (max-width:700px){main{padding:8px 8px 48px}.top-in{padding:0 8px}}
-.note{color:var(--muted);font-size:var(--fs);margin:0 0 12px}
+.note{color:var(--muted);margin:0 0 12px}
 .note.warn{color:var(--neg)}
-.banner{display:flex;gap:8px;padding:8px 12px;margin-bottom:14px;border:1px solid #f5b04d;border-radius:var(--radius);background:var(--crit-soft);color:var(--text)}
+.strip{margin-bottom:14px}
 code{font-size:.9em;background:var(--surface-alt);padding:1px 4px;border-radius:4px}
 
-/* Keuzechips (wedstrijdkeuze): segmenten in Fiori-stijl */
+/* Speeldagkeuze */
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .chip{height:var(--row);padding:0 12px;border:1px solid var(--brand);border-radius:var(--radius);background:var(--field);color:var(--brand);font-weight:600;cursor:pointer;display:inline-flex;align-items:center}
 .chip:hover{background:var(--brand-soft)}
@@ -73,24 +59,24 @@ code{font-size:.9em;background:var(--surface-alt);padding:1px 4px;border-radius:
 .chip .dot.done{background:var(--pos)} .chip .dot.busy{background:var(--crit)}
 .chip[aria-pressed="true"] .dot{box-shadow:0 0 0 2px #fff}
 
-/* Panelen (kaarten) */
+/* Wedstrijdpanelen: kit-paneel met donkere kop */
 .grid2{display:grid;gap:var(--pad);grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}
 .card{background:var(--surface);border-radius:var(--radius-l);box-shadow:var(--shadow);overflow:hidden;min-width:0}
-.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px var(--pad);border-bottom:1px solid var(--border);background:var(--surface-alt);color:var(--text-sterk)}
-.card-h.final{box-shadow:inset 3px 0 0 var(--brand)}
-.card-h .lbl{font-size:var(--fs-s);font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px var(--pad);background:var(--shell);color:var(--shell-text)}
+.card-h.final{background:var(--kop-final)}
+.card-h .lbl{font-size:var(--fs-s);font-weight:600;color:var(--shell-sub);text-transform:uppercase;letter-spacing:.04em}
 .card-h .teams{font-size:var(--fs-l);font-weight:600}
-.score{font-size:var(--fs-kpi);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text-sterk)}
+.score{font-size:var(--fs-kpi);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .duo{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--row-line)}
 .duo:first-of-type{border-top:0}
 .side{min-width:0;display:flex;flex-direction:column;gap:6px}
 .side.r{align-items:flex-end;text-align:right}
-.names{font-size:var(--fs);line-height:1.3;overflow-wrap:anywhere}
+.names{line-height:1.3;overflow-wrap:anywhere;color:var(--text-sterk)}
 .names .h{color:var(--muted);font-variant-numeric:tabular-nums}
 .mid{text-align:center;min-width:64px}
 .mid .n{font-size:var(--fs-s);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .mid .t{font-variant-numeric:tabular-nums;font-size:var(--fs-s);color:var(--muted)}
-.mid .p{font-size:var(--fs-l);font-weight:600;font-variant-numeric:tabular-nums}
+.mid .p{font-size:var(--fs-l);font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-sterk)}
 .step{display:inline-flex;align-items:center;border:1px solid var(--border-strong);border-radius:var(--radius);overflow:hidden;background:var(--field)}
 .step button{width:40px;height:40px;border:0;background:none;color:var(--brand);font-size:1.25rem;font-weight:600;cursor:pointer}
 .step button:hover:not(:disabled){background:var(--brand-soft)}
@@ -98,27 +84,23 @@ code{font-size:.9em;background:var(--surface-alt);padding:1px 4px;border-radius:
 .step .v{min-width:30px;text-align:center;font-weight:600;font-size:var(--fs-l);font-variant-numeric:tabular-nums}
 .step.win{border-color:var(--pos);background:var(--pos-soft);box-shadow:inset 0 0 0 1px var(--pos)}
 .cap{font-size:var(--fs-s);color:var(--muted)}
-.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:8px var(--pad);background:var(--surface-alt);border-top:1px solid var(--border);font-size:var(--fs)}
-
-/* Status: altijd tekst + kleur (punt) */
-.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:var(--fs-s);white-space:nowrap;color:var(--neutral)}
-.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.pill.ok{color:var(--pos)} .pill.bad{color:var(--neg)} .pill.wait{color:var(--neutral)} .pill.gold{color:var(--crit)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:8px var(--pad);background:var(--surface-alt);border-top:1px solid var(--border)}
+.status{font-size:var(--fs-s)}
 .linkbtn{background:none;border:0;color:var(--brand);cursor:pointer;font-size:var(--fs-s);padding:0}
 .linkbtn:hover{text-decoration:underline}
 
-/* Segmenten */
+/* Segmenten (kit .segments, hier met vaste breedte voor cijfers) */
 .seg{display:inline-flex;border:1px solid var(--brand);border-radius:var(--radius);overflow:hidden}
 .seg button{height:var(--row);border:0;background:var(--field);color:var(--brand);padding:0;width:40px;cursor:pointer;font-weight:600}
 .seg button+button{border-left:1px solid var(--brand)}
 .seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
 .seg.wide button{width:auto;padding:0 12px}
 
-/* Tabel (lijstrapport) */
+/* Tabellen: kopregel met achtergrond voor herkenbaarheid */
 .tbl-wrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:4px 8px;height:var(--row);border-bottom:1px solid var(--row-line);text-align:left;vertical-align:middle}
-th{font-weight:600;font-size:var(--fs-s);color:var(--muted);border-bottom-color:var(--border);white-space:nowrap}
+th{background:var(--th-bg);font-weight:600;font-size:var(--fs-s);color:var(--text-sterk);border-bottom:1px solid var(--border-strong);white-space:nowrap}
 tbody tr:hover{background:var(--surface-alt)}
 td.num,th.num{text-align:right}
 .rank{font-weight:600;font-size:var(--fs-l);color:var(--text-sterk)}
@@ -134,44 +116,28 @@ td.num,th.num{text-align:right}
 .duolist b{font-weight:600;color:var(--text-sterk)}
 .gridp{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
 .pv{border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;background:var(--field);display:grid;gap:2px}
-.pv b{font-weight:600}
 
-/* Velden */
+/* Velden: altijd wit (kit --field) */
 .form{display:grid;gap:12px;padding:var(--pad)}
 .row{display:grid;gap:12px var(--pad);grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));align-items:end}
-label.f{display:grid;gap:2px;font-size:var(--fs);color:var(--muted);min-width:0}
+label.f{display:grid;gap:2px;color:var(--muted);min-width:0}
 input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select,textarea{width:100%;min-width:0;height:var(--row);padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--field);color:var(--text)}
-select{font-size:var(--fs-l)}
 input:hover,select:hover,textarea:hover{border-color:var(--brand)}
 textarea{height:auto;min-height:72px;padding:6px 8px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:var(--fs)}
 .rost{display:grid;grid-template-columns:minmax(0,1fr) 70px auto;gap:6px;align-items:center;padding:6px var(--pad)}
 .rost.head{font-size:var(--fs-s);color:var(--muted);font-weight:600;padding-top:10px}
-
-/* Knoppen: 3-D, blauw = hoofdactie, wit met blauwe rand = tweede actie, rood = verwijderen */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--row);padding:0 12px;border:1px solid var(--brand);border-radius:var(--radius);background-color:var(--brand);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;
-  background-image:var(--knop-glans);box-shadow:var(--knop-licht),var(--knop-diepte);transition:transform .06s,box-shadow .06s;margin-bottom:3px}
-.btn:hover{background-color:var(--brand-hover)}
-.btn.ghost{background-color:var(--field);color:var(--brand)}
-.btn.ghost:hover{background-color:var(--brand-soft)}
-.btn.danger{border-color:var(--neg);background-color:var(--field);color:var(--neg)}
-.btn.danger:hover{background-color:var(--neg-soft)}
-.btn:not(:disabled):hover{box-shadow:var(--knop-licht),var(--knop-diepte-hover);transform:translateY(-1px)}
-.btn:not(:disabled):active{box-shadow:inset 0 2px 3px rgba(0,0,0,.2),var(--knop-ingedrukt);transform:translateY(2px)}
-.btn:disabled{opacity:.4;cursor:default;box-shadow:none;transform:none}
 .actions{display:flex;flex-wrap:wrap;gap:8px;padding:0 var(--pad) var(--pad)}
-.empty{padding:32px var(--pad);text-align:center;color:var(--muted)}
 
-/* Speeldagbalk: meldingsstrook */
-.sbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;margin-bottom:12px;border:1px solid #91c8f6;border-radius:var(--radius);background:var(--info-soft)}
+/* Speeldagbalk: kit-meldingsstrook met knop rechts */
+.sbar{justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .sbar span{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
-.sbar.bezig{border-color:#f5b04d;background:var(--crit-soft)}
-.sbar.klaar{border-color:#8fd1a8;background:var(--pos-soft)}
+.sbar .btn{margin-bottom:3px}
 details.arch{padding:10px var(--pad);margin-bottom:10px}
 details.arch summary{cursor:pointer;font-weight:600}
 details.arch .tbl-wrap{margin-top:8px}
-.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--shell);color:#fff;padding:10px 16px;border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,.25);max-width:calc(100% - 32px);z-index:20}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--shell);color:var(--shell-text);padding:10px 16px;border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,.25);max-width:calc(100% - 32px);z-index:20}
 @media (max-width:420px){ .step button{width:36px;height:40px} .mid{min-width:54px} .duo{padding:10px 8px;gap:6px} }
-@media print{ .top,.btn,.actions{display:none!important} body{background:#fff} .card{box-shadow:none;border:1px solid var(--border)} }
+@media print{ .top,.actions{display:none!important} .card{box-shadow:none;border:1px solid var(--border)} }
 </style>
 </head>
 <body>
@@ -500,8 +466,8 @@ function renderHead(){
   $("#subtitle").textContent=compId&&S.cfg?([(c.round||1)>1?"Competitieronde "+c.round:"",c.baan,per].filter(Boolean).join(" · ")||`${NT()} teams · greensome over 9 holes`):"";
 }
 function banner(){
-  if(offline) return `<div class="banner">Geen verbinding. De app probeert het automatisch opnieuw; wat je nu invoert wordt mogelijk niet bewaard.</div>`;
-  if(!canWrite&&ui.tab!=="stand"&&ui.tab!=="startlijst") return `<div class="banner">Je kijkt mee. Om uitslagen of opstellingen in te voeren: tik bovenaan op <b>Invoeren</b> en vul de invoercode van deze competitie in.</div>`;
+  if(offline) return `<div class="strip neg">Geen verbinding. De app probeert het automatisch opnieuw; wat je nu invoert wordt mogelijk niet bewaard.</div>`;
+  if(!canWrite&&ui.tab!=="stand"&&ui.tab!=="startlijst") return `<div class="strip">Je kijkt mee. Om uitslagen of opstellingen in te voeren: tik bovenaan op <b>Invoeren</b> en vul de invoercode van deze competitie in.</div>`;
   return "";
 }
 function namesHtml(lu,d){
@@ -519,14 +485,14 @@ function sessionState(s){const st=sessStatus(s);if(st==="klaar")return "done";if
 function sessBar(s){
   const st=sessStatus(s), x=cfg().sessions[s-1]||{}, ms=PLAN.matches.filter(m=>m.s===s);
   let n=0;for(const mt of ms)n+=tot(mt.m).n; const tot3=ms.length*3;
-  let h=`<div class="sbar ${st}">`;
-  if(st==="open") h+=`<span><b>Nog niet gestart.</b> ${n?n+" van "+tot3+" partijen ingevuld.":""}</span><button class="btn" data-sstart="${s}">${canWrite?"Speeldag starten":"Inloggen om te starten"}</button>`;
+  let h=`<div class="strip sbar ${st==="bezig"?"crit":st==="klaar"?"pos":""}">`;
+  if(st==="open") h+=`<span><b>Nog niet gestart.</b> ${n?n+" van "+tot3+" partijen ingevuld.":""}</span><button class="btn primary" data-sstart="${s}">${canWrite?"Speeldag starten":"Inloggen om te starten"}</button>`;
   else if(st==="bezig"){
     h+=`<span><b>Bezig</b> sinds ${fmtDate(isoDate(x.start))} ${hhmm(x.start)} · ${n} van ${tot3} partijen ingevuld.</span>`;
-    if(canWrite) h+=ui.confirmEnd===s?`<span>${n<tot3?`Nog ${tot3-n} partij(en) zonder uitslag. `:""}Afronden?<button class="btn" data-send="${s}">Ja, afronden</button><button class="btn ghost" data-sendno="1">Nee</button></span>`:`<button class="btn" data-sendask="${s}">Speeldag afronden</button>`;
+    if(canWrite) h+=ui.confirmEnd===s?`<span>${n<tot3?`Nog ${tot3-n} partij(en) zonder uitslag. `:""}Afronden?<button class="btn succes" data-send="${s}">Ja, afronden</button><button class="btn ghost" data-sendno="1">Nee</button></span>`:`<button class="btn primary" data-sendask="${s}">Speeldag afronden</button>`;
   } else h+=`<span><b>Afgerond</b> op ${fmtDate(isoDate(x.end))} ${hhmm(x.end)}. De uitslagen staan vast.</span>${canWrite?`<button class="linkbtn" data-sreopen="${s}">heropenen</button>`:""}`;
   h+=`</div>`;
-  if(canWrite&&cfg().sessions.every(x=>x.end)) h+=`<div class="sbar"><span><b>De competitie is klaar.</b> Dezelfde competitie nog een keer spelen?</span><button class="btn" data-nrgo="1">Nieuwe competitieronde</button></div>`;
+  if(canWrite&&cfg().sessions.every(x=>x.end)) h+=`<div class="strip sbar pos"><span><b>De competitie is klaar.</b> Dezelfde competitie nog een keer spelen?</span><button class="btn" data-nrgo="1">Nieuwe competitieronde</button></div>`;
   return h;
 }
 function vUitslagen(){
@@ -550,10 +516,10 @@ function vUitslagen(){
         <div class="side r">${namesHtml(lb,d)}${stepper(mt.m,d,"r",r.r,r.done&&r.pl===0,lk)}</div></div>`;
     }
     let foot;
-    if(x.n===0) foot=`<span class="pill wait">Nog niet begonnen</span>`;
-    else if(x.n<3) foot=`<span class="pill gold">Lopend: ${x.n} van 3 duo's binnen</span>`;
-    else if(x.pl!==x.pr) foot=`<span class="pill ok">${esc(tname(x.pl>x.pr?a:b))} wint ${nl(Math.max(x.pl,x.pr))} – ${nl(Math.min(x.pl,x.pr))}</span>`;
-    else if(!fin) foot=`<span class="pill gold">Gelijk ${nl(x.pl)} – ${nl(x.pr)}</span>`;
+    if(x.n===0) foot=`<span class="status neutral">Nog niet begonnen</span>`;
+    else if(x.n<3) foot=`<span class="status crit">Lopend: ${x.n} van 3 duo's binnen</span>`;
+    else if(x.pl!==x.pr) foot=`<span class="status pos">${esc(tname(x.pl>x.pr?a:b))} wint ${nl(Math.max(x.pl,x.pr))} – ${nl(Math.min(x.pl,x.pr))}</span>`;
+    else if(!fin) foot=`<span class="status crit">Gelijk ${nl(x.pl)} – ${nl(x.pr)}</span>`;
     else { const w=(S.results[`m${mt.m}sd`]||{}).w||""; const dis=!canWrite||lk?"disabled":"";
       foot=`<span>${nl(x.pl)} – ${nl(x.pr)}: winnaar sudden-death</span><span class="seg wide"><button data-sd="${mt.m}|L" aria-pressed="${w==="L"}" ${dis}>${ta}</button><button data-sd="${mt.m}|R" aria-pressed="${w==="R"}" ${dis}>${tb}</button></span>`; }
     const bonus=x.n<3?"":x.bl===x.br?" · bonus 0,5 – 0,5":` · bonuspunt ${esc(tname(x.bl>x.br?a:b)||"")}`;
@@ -570,7 +536,7 @@ function vOpstelling(){
   for(let tt=1;tt<=N;tt++){h+=`<tr><td><b>${esc(tname(tt))}</b></td>`+ss.map(k=>{
     if(PLAN.byes[k]===tt) return `<td><span class="cap">vrij</span></td>`;
     if(isFin(k)&&stand.complete&&!PLAN.matches.filter(x=>x.s===k).some(mt=>teamsOf(mt,stand).includes(tt))) return `<td><span class="cap">–</span></td>`;
-    const lu=lineup(tt,k);const c=lu.status==="ok"?"ok":lu.status==="fout"?"bad":"wait";return `<td><span class="pill ${c}" title="${esc(lu.msg)}">${lu.status==="ok"?"OK":lu.status==="fout"?"Fout":"Leeg"}</span></td>`;}).join("")+`</tr>`;}
+    const lu=lineup(tt,k);const c=lu.status==="ok"?"pos":lu.status==="fout"?"neg":"neutral";return `<td><span class="status ${c}" title="${esc(lu.msg)}">${lu.status==="ok"?"OK":lu.status==="fout"?"Fout":"Leeg"}</span></td>`;}).join("")+`</tr>`;}
   h+=`</tbody></table></div><h2>Opstelling invullen</h2>`;
   h+=`<div class="chips">${cfg().teams.map((_,i)=>`<button class="chip" data-team="${i+1}" aria-pressed="${t===i+1}">${esc(tname(i+1))}</button>`).join("")}</div>`;
   h+=`<div class="chips">${ss.map(k=>`<button class="chip" data-round="${k}" aria-pressed="${s===k}">${esc(sessLabel(k))}</button>`).join("")}</div>`;
@@ -586,7 +552,7 @@ function vOpstelling(){
     h+=`<div class="pl"><div class="nm">${esc(p.name)||"<i>naamloos</i>"} <small>hcp ${p.hcp===""||p.hcp==null?"?":nl(p.hcp)}${duoOf[p.id]&&lu.status!=="leeg"?" · duo "+duoOf[p.id]:""}</small></div>
       <div class="seg${rule==="auto"?" wide":""}">${opts.map(([k,l])=>`<button data-assign="${p.id}|${k}" aria-pressed="${(rule==="auto"?(v?"X":""):v)===k}" ${dis}>${l}</button>`).join("")}</div></div>`;
   }
-  h+=`<div class="duolist"><div><span class="pill ${lu.status==="ok"?"ok":lu.status==="fout"?"bad":"wait"}">${lu.status==="ok"?"OK":lu.status==="fout"?"Fout":"Leeg"}</span> ${lu.status==="ok"?"":esc(lu.msg)}</div>`;
+  h+=`<div class="duolist"><div><span class="status ${lu.status==="ok"?"pos":lu.status==="fout"?"neg":"neutral"}">${lu.status==="ok"?"OK":lu.status==="fout"?"Fout":"Leeg"}</span> ${lu.status==="ok"?"":esc(lu.msg)}</div>`;
   if(lu.duos.length) h+=lu.duos.map((d,i)=>`<div><b>Duo ${i+1}</b>: ${d.players.map(p=>esc(p.name)).join(" / ")} <span class="cap">(gez. ${nl(d.sum)})</span></div>`).join("");
   return h+`</div></section>`;
 }
@@ -619,8 +585,8 @@ function vStand(){
   h+=`</tbody></table></div>`;
   if(canWrite){
     h+=`<h2>Nieuwe competitieronde</h2><section class="card"><div class="form">`;
-    if(!ui.newRound) h+=`<p class="note" style="margin:0">Speel dezelfde competitie nog een keer: teams, spelers, regels en tijden blijven, de uitslagen en opstellingen beginnen opnieuw. De huidige stand en uitslagen worden bewaard en blijven hieronder zichtbaar. Link en codes blijven hetzelfde.</p><div class="actions" style="padding:0"><button class="btn ghost" data-nrgo="1">Nieuwe competitieronde starten…</button></div>`;
-    else h+=`<p class="note" style="margin:0"><b>Weet je het zeker?</b> Competitieronde ${cfg().round||1} wordt afgesloten en bewaard; de uitslagen en opstellingen worden leeggemaakt en alle speeldagen beginnen opnieuw (zonder datum).${st.complete?"":" Let op: de poule is nog niet compleet."}</p><div class="actions" style="padding:0"><button class="btn" data-nrok="1" ${ui.busy?"disabled":""}>Ja, start competitieronde ${(cfg().round||1)+1}</button><button class="btn ghost" data-nrno="1">Annuleren</button></div>`;
+    if(!ui.newRound) h+=`<p class="note" style="margin:0">Speel dezelfde competitie nog een keer: teams, spelers, regels en tijden blijven, de uitslagen en opstellingen beginnen opnieuw. De huidige stand en uitslagen worden bewaard en blijven hieronder zichtbaar. Link en codes blijven hetzelfde.</p><div class="actions" style="padding:0"><button class="btn" data-nrgo="1">Nieuwe competitieronde starten…</button></div>`;
+    else h+=`<p class="note" style="margin:0"><b>Weet je het zeker?</b> Competitieronde ${cfg().round||1} wordt afgesloten en bewaard; de uitslagen en opstellingen worden leeggemaakt en alle speeldagen beginnen opnieuw (zonder datum).${st.complete?"":" Let op: de poule is nog niet compleet."}</p><div class="actions" style="padding:0"><button class="btn succes" data-nrok="1" ${ui.busy?"disabled":""}>Ja, start competitieronde ${(cfg().round||1)+1}</button><button class="btn ghost" data-nrno="1">Annuleren</button></div>`;
     h+=`</div></section>`;
   }
   if(S.archives.length){
@@ -704,13 +670,13 @@ function vInstellingen(){
     <label class="f">Finales<select id="c-fin" data-cfg="finals" ${dis} ${finLocked?"disabled":""}>${Object.entries(FINALS).filter(([k])=>k==="geen"||(k==="groot"&&N>=2)||(k==="beide"&&N>=4)).map(([k,l])=>`<option value="${k}" ${c.finals===k?"selected":""}>${l}</option>`).join("")}</select></label></div>
     <p class="note" style="margin:0">${N} teams: ${PLAN.R} poulerondes${N%2?" (per ronde is één team vrij)":""}${PLAN.fs?", daarna de finales":""}. Elk team speelt één keer tegen elk ander team.</p></div></section>`;
   h+=`<h2>Speeldagen</h2><p class="note">De datum wordt automatisch ingevuld zodra een speeldag wordt gestart (bij Uitslagen). Vooraf invullen mag ook. Rondes met dezelfde datum staan samen op de startlijst.</p><section class="card tbl-wrap"><table><thead><tr><th>Ronde</th><th>Naam</th><th>Datum</th><th>Status</th></tr></thead><tbody>`;
-  c.sessions.forEach((s,i)=>{h+=`<tr><td>${i+1}${PLAN.fs===i+1?" (finales)":""}</td><td><input type="text" id="se-l${i}" data-sess-l="${i}" value="${esc(s.label)}" ${dis}></td><td><input type="date" id="se-d${i}" data-sess-d="${i}" value="${esc(s.date)}" ${dis}></td><td>${{open:'<span class="cap">niet gestart</span>',bezig:'<span class="pill gold">bezig</span>',klaar:'<span class="pill ok">afgerond</span>'}[sessStatus(i+1)]}</td></tr>`;});
+  c.sessions.forEach((s,i)=>{h+=`<tr><td>${i+1}${PLAN.fs===i+1?" (finales)":""}</td><td><input type="text" id="se-l${i}" data-sess-l="${i}" value="${esc(s.label)}" ${dis}></td><td><input type="date" id="se-d${i}" data-sess-d="${i}" value="${esc(s.date)}" ${dis}></td><td>${{open:'<span class="cap">niet gestart</span>',bezig:'<span class="status crit">bezig</span>',klaar:'<span class="status pos">afgerond</span>'}[sessStatus(i+1)]}</td></tr>`;});
   h+=`</tbody></table></section>`;
   h+=`<h2>Teams en opstellingsregel</h2><section class="card"><div class="form">`;
   c.teams.forEach((tm,i)=>{h+=`<div class="row"><label class="f">Team ${i+1}<input type="text" id="t-name${i}" data-tname="${i}" value="${esc(tm.name)}" ${dis}></label>
     <label class="f">Opstellingsregel<select id="t-rule${i}" data-trule="${i}" ${dis}>${Object.entries(RULES).map(([k,l])=>`<option value="${k}" ${tm.rule===k?"selected":""}>${l}</option>`).join("")}</select></label></div>`;});
   h+=`<p class="note" style="margin:0">Vrij: koppels en volgorde vrij, je kiest zelf wie duo 1, 2 en 3 is. Laagste twee niet in duo 3: regel uit de 18-holes competitie. Automatisch: spelers op handicap, 1+2, 3+4, 5+6.</p>
-    <div class="actions" style="padding:0"><button class="btn ghost" data-addteam="1" ${N>=MAXT||locked?"disabled":dis}>Team toevoegen</button><button class="btn ghost" data-delteam="1" ${N<=2||locked?"disabled":dis}>Laatste team verwijderen</button></div>
+    <div class="actions" style="padding:0"><button class="btn" data-addteam="1" ${N>=MAXT||locked?"disabled":dis}>Team toevoegen</button><button class="btn danger" data-delteam="1" ${N<=2||locked?"disabled":dis}>Laatste team verwijderen</button></div>
     ${locked?`<p class="note" style="margin:0">Teams toevoegen of verwijderen kan alleen zolang er nog geen uitslagen zijn, omdat het speelschema dan verandert.</p>`:""}</div></section>`;
   h+=`<h2>Speelschema</h2><p class="note">De tee times zijn een voorstel; pas ze hier aan.</p><section class="card tbl-wrap"><table><thead><tr><th>Wedstrijd</th><th>Ronde</th><th>Teams</th><th>Start duo 1</th><th>Tee</th></tr></thead><tbody>`;
   for(const mt of PLAN.matches){const sc=c.sched[mt.m-1]||{};h+=`<tr><td>${mt.fase||"Wedstrijd "+mt.m}</td><td>${esc(sessLabel(mt.s))}</td><td>${mt.L?esc(tname(mt.L))+" – "+esc(tname(mt.R)):"Nr "+mt.seeds.join(" – nr ")}</td>
@@ -725,8 +691,8 @@ function vInstellingen(){
         <input type="text" inputmode="decimal" id="p-h-${p.id}" aria-label="Playing handicap" data-pl="${t}|${p.id}|hcp" value="${p.hcp===""||p.hcp==null?"":esc(nl(p.hcp))}" ${dis}>
         ${cd?`<span><button class="btn danger" data-delok="${t}|${p.id}">Verwijder</button> <button class="linkbtn" data-delno="1">annuleer</button></span>`:`<button class="linkbtn" data-del="${p.id}" ${dis} aria-label="Verwijder ${esc(p.name)}">verwijder</button>`}</div>`;});
     if(open){h+=`<div class="form"><label class="f">Spelers plakken: één speler per regel, naam en handicap (bijv. Rob Hendriks 2,1)<textarea id="paste-${t}" data-paste="${t}" rows="6" spellcheck="false" autocomplete="off">${esc(ui.paste.text)}</textarea></label><div id="paste-prev">${pastePreview()}</div>
-      <div class="actions" style="padding:0"><button class="btn" data-pasteadd="${t}">Toevoegen aan ${esc(tname(t))}</button><button class="btn ghost" data-pasteno="1">Annuleren</button></div></div>`;}
-    h+=`<div class="actions" style="padding-top:10px"><button class="btn ghost" data-add="${t}" ${r.length>=MAXP?"disabled":dis}>Speler toevoegen</button>${open?"":`<button class="btn ghost" data-pastetoggle="${t}" ${r.length>=MAXP?"disabled":dis}>Spelers plakken</button>`}<button class="btn ghost" data-sort="${t}" ${r.length<2?"disabled":dis}>Sorteer op hcp</button></div></section>`;
+      <div class="actions" style="padding:0"><button class="btn succes" data-pasteadd="${t}">Toevoegen aan ${esc(tname(t))}</button><button class="btn ghost" data-pasteno="1">Annuleren</button></div></div>`;}
+    h+=`<div class="actions" style="padding-top:10px"><button class="btn" data-add="${t}" ${r.length>=MAXP?"disabled":dis}>Speler toevoegen</button>${open?"":`<button class="btn" data-pastetoggle="${t}" ${r.length>=MAXP?"disabled":dis}>Spelers plakken</button>`}<button class="btn" data-sort="${t}" ${r.length<2?"disabled":dis}>Sorteer op hcp</button></div></section>`;
   }
   return h+vData();
 }
@@ -743,9 +709,9 @@ function pastePreview(){
 function vData(){
   return `<h2>Gegevens</h2><section class="card"><div class="form">
     <p class="note" style="margin:0">Maak voor en na elke speeldag een export als reservekopie. Met <b>Export terugzetten</b> vervang je alle gegevens van deze competitie door die van een eerdere export.</p>
-    <div class="actions" style="padding:0"><button class="btn ghost" data-export="1">Gegevens exporteren</button>
-    <label class="btn ghost" for="imp-file" style="display:inline-block">Export terugzetten…</label><input type="file" id="imp-file" accept="application/json,.json" hidden ${!canWrite?"disabled":""}></div>
-    ${ui.importDocs?`<div class="banner" style="margin:0">Dit vervangt <b>alle</b> huidige gegevens van deze competitie door de inhoud van <b>${esc(ui.importName)}</b> (${Object.keys(ui.importDocs).length} onderdelen).
+    <div class="actions" style="padding:0"><button class="btn" data-export="1">Gegevens exporteren</button>
+    <label class="btn" for="imp-file" style="display:inline-block">Export terugzetten…</label><input type="file" id="imp-file" accept="application/json,.json" hidden ${!canWrite?"disabled":""}></div>
+    ${ui.importDocs?`<div class="strip crit" style="margin:0">Dit vervangt <b>alle</b> huidige gegevens van deze competitie door de inhoud van <b>${esc(ui.importName)}</b> (${Object.keys(ui.importDocs).length} onderdelen).
       <div class="actions" style="padding:8px 0 0"><button class="btn danger" data-impok="1">Vervangen</button><button class="btn ghost" data-impno="1">Annuleren</button></div></div>`:""}
   </div></section>`;
 }
@@ -760,17 +726,17 @@ function vBeheer(){
   else{
     h+=`<div class="card tbl-wrap"><table><thead><tr><th>Competitie</th><th class="num">Teams</th><th>Invoercode</th><th>Kijkcode</th><th></th></tr></thead><tbody>`;
     for(const c of comps){
-      h+=`<tr><td><b>${esc(c.name)}</b>${c.id===compId?' <span class="pill ok">open</span>':""}<br><span class="cap">${esc(link(c.id))}</span></td><td class="num">${c.teams}</td>
-        <td>${c.hasEdit?"ingesteld":'<span class="pill bad">ontbreekt</span>'}</td><td>${c.hasView?"ingesteld":'<span class="cap">geen: iedereen met de link kijkt mee</span>'}</td>
+      h+=`<tr><td><b>${esc(c.name)}</b>${c.id===compId?' <span class="status pos">open</span>':""}<br><span class="cap">${esc(link(c.id))}</span></td><td class="num">${c.teams}</td>
+        <td>${c.hasEdit?"ingesteld":'<span class="status neg">ontbreekt</span>'}</td><td>${c.hasView?"ingesteld":'<span class="cap">geen: iedereen met de link kijkt mee</span>'}</td>
         <td style="white-space:nowrap">${c.id===compId?"":`<button class="linkbtn" data-open="${esc(c.id)}">openen</button> · `}<button class="linkbtn" data-copy="${esc(c.id)}">link kopiëren</button> · <button class="linkbtn" data-newround="${esc(c.id)}">nieuwe competitieronde</button> · <button class="linkbtn" data-rename="${esc(c.id)}">naam wijzigen</button> · <button class="linkbtn" data-codes="${esc(c.id)}">codes wijzigen</button> · <button class="linkbtn" data-delc="${esc(c.id)}">verwijderen</button></td></tr>`;
       if(ui.renFor===c.id) h+=`<tr><td colspan="5"><div class="form" style="padding:4px 0"><label class="f">Nieuwe naam<input type="text" data-rn="1" value="${esc(ui.rn)}" autocomplete="off"></label>
-        <div class="actions" style="padding:0"><button class="btn" data-rnsave="${esc(c.id)}">Naam opslaan</button><button class="btn ghost" data-rnno="1">Annuleren</button></div></div></td></tr>`;
+        <div class="actions" style="padding:0"><button class="btn succes" data-rnsave="${esc(c.id)}">Naam opslaan</button><button class="btn ghost" data-rnno="1">Annuleren</button></div></div></td></tr>`;
       if(ui.codesFor===c.id) h+=`<tr><td colspan="5"><div class="form" style="padding:4px 0"><div class="row">
         <label class="f">Nieuwe invoercode (minstens 8 tekens)<input type="text" data-cc="edit" value="${esc(ui.cc.edit)}" autocomplete="off" spellcheck="false"></label>
         <label class="f">Nieuwe kijkcode (leeg = iedereen met de link kijkt mee)<input type="text" data-cc="view" value="${esc(ui.cc.view)}" autocomplete="off" spellcheck="false"></label></div>
         <p class="note" style="margin:0">De oude codes werken daarna niet meer. Geef de nieuwe invoercode aan de captains van deze competitie.</p>
-        <div class="actions" style="padding:0"><button class="btn" data-ccsave="${esc(c.id)}">Codes opslaan</button><button class="btn ghost" data-ccno="1">Annuleren</button></div></div></td></tr>`;
-      if(ui.delFor===c.id) h+=`<tr><td colspan="5"><div class="banner" style="margin:4px 0">Verwijder <b>${esc(c.name)}</b> met alle teams, opstellingen en uitslagen. Dit kan niet ongedaan worden gemaakt. Maak eerst een export als je de gegevens wilt bewaren.
+        <div class="actions" style="padding:0"><button class="btn succes" data-ccsave="${esc(c.id)}">Codes opslaan</button><button class="btn ghost" data-ccno="1">Annuleren</button></div></div></td></tr>`;
+      if(ui.delFor===c.id) h+=`<tr><td colspan="5"><div class="strip neg" style="margin:4px 0">Verwijder <b>${esc(c.name)}</b> met alle teams, opstellingen en uitslagen. Dit kan niet ongedaan worden gemaakt. Maak eerst een export als je de gegevens wilt bewaren.
         <div class="actions" style="padding:8px 0 0"><button class="btn danger" data-delcok="${esc(c.id)}">Definitief verwijderen</button><button class="btn ghost" data-delcno="1">Annuleren</button></div></div></td></tr>`;
     }
     h+=`</tbody></table></div>`;
@@ -778,7 +744,7 @@ function vBeheer(){
   const busy=ui.busy?"disabled":"";
   h+=`<h2>Importeren uit Excel of CSV</h2><section class="card"><div class="form">
     <p class="note" style="margin:0">Kolommen: <b>Competitie</b>, <b>Voornaam</b>, <b>Achternaam</b>, <b>Handicap</b>, <b>Team</b> (een kolom <b>Naam</b> met de volledige naam mag ook). Per competitienaam in het bestand: bestaat de competitie al, dan worden de spelers van de genoemde teams vervangen; anders wordt ze aangemaakt. Het bestand wordt alleen in deze browser gelezen; volledige namen worden niet opgeslagen.</p>
-    <div class="actions" style="padding:0"><label class="btn ghost" for="imp-sheet" style="display:inline-block">Bestand kiezen…</label><input type="file" id="imp-sheet" accept=".xlsx,.xls,.csv,.txt,text/csv" hidden></div>
+    <div class="actions" style="padding:0"><label class="btn" for="imp-sheet" style="display:inline-block">Bestand kiezen…</label><input type="file" id="imp-sheet" accept=".xlsx,.xls,.csv,.txt,text/csv" hidden></div>
     <div id="imp-prev" style="display:grid;gap:10px">${impPreview()}</div></div></section>`;
   h+=`<h2>Nieuwe competitie</h2><section class="card"><div class="form">
     <label class="f">Naam van de competitie<input type="text" data-nc="name" value="${esc(ui.nc.name)}" placeholder="Bijv. Wintercompetitie Heren 2026-2027" autocomplete="off"></label>
@@ -787,7 +753,7 @@ function vBeheer(){
     <div id="nc-prev">${ncPreview()}</div>
     <div class="row"><label class="f">Invoercode voor de captains (minstens 8 tekens)<input type="text" data-nc="edit" value="${esc(ui.nc.edit)}" autocomplete="off" spellcheck="false"></label>
     <label class="f">Kijkcode (optioneel, minstens 6 tekens)<input type="text" data-nc="view" value="${esc(ui.nc.view)}" autocomplete="off" spellcheck="false" placeholder="Leeg = iedereen met de link kijkt mee"></label></div>
-    <div class="actions" style="padding:0;align-items:center"><button class="btn" data-create="1" ${busy}>Competitie aanmaken</button><span id="nc-err" class="note warn" style="margin:0">${esc(ui.ncErr||"")}</span></div></div></section>`;
+    <div class="actions" style="padding:0;align-items:center"><button class="btn succes" data-create="1" ${busy}>Competitie aanmaken</button><span id="nc-err" class="note warn" style="margin:0">${esc(ui.ncErr||"")}</span></div></div></section>`;
   h+=`<p class="note" style="margin-top:12px">Na het aanmaken stel je bij <b>Instellingen</b> de speeldata, tijden en opstellingsregels in. De beheercode wijzig je in Supabase (SQL Editor) met <code>select tc_private.set_admin_code('…');</code></p>`;
   return h;
 }
@@ -797,7 +763,7 @@ function vLogin(){
     <form class="form" id="login" data-sig="${edit?1:0}${ui.badCode?1:0}"><p class="note" style="margin:0">${adm?"Vul de beheercode in.":edit?"Vul de invoercode van deze competitie in. Die hebben alleen de captains en de organisator.":"Deze competitie is afgeschermd. Vul de kijkcode of de invoercode in die je van de organisator hebt gekregen."}</p>
     <label class="f">Code<input type="password" id="code-in" autocomplete="current-password" value=""></label>
     ${ui.badCode?'<p class="note" style="margin:0;color:var(--neg)">Deze code klopt niet.</p>':""}
-    <div class="actions" style="padding:0"><button class="btn" type="submit">Openen</button>${edit||adm?'<button class="btn ghost" type="button" data-logincancel="1">Annuleren</button>':""}</div></form></section>`;
+    <div class="actions" style="padding:0"><button class="btn primary" type="submit">Openen</button>${edit||adm?'<button class="btn ghost" type="button" data-logincancel="1">Annuleren</button>':""}</div></form></section>`;
 }
 function render(){
   renderHead();
@@ -1013,11 +979,11 @@ function impPreview(){
   if(im.warn&&im.warn.length) h+=`<p class="note warn" style="margin:0">${im.warn.slice(0,5).map(esc).join("<br>")}${im.warn.length>5?"<br>…":""}</p>`;
   im.comps.forEach((c,i)=>{
     const teams=anonTeams(c.teams,[]);
-    h+=`<div class="pv" style="gap:8px;background:var(--surface)"><div><b>${esc(c.name)}</b> · ${c.teams.length} teams · ${c.existing?`<span class="pill gold">bestaat: spelers van deze teams worden vervangen</span>`:`<span class="pill ok">nieuw</span>`}</div>`+previewHtml(teams,{teams:!c.existing});
+    h+=`<div class="pv" style="gap:8px;background:var(--surface)"><div><b>${esc(c.name)}</b> · ${c.teams.length} teams · ${c.existing?`<span class="status crit">bestaat: spelers van deze teams worden vervangen</span>`:`<span class="status pos">nieuw</span>`}</div>`+previewHtml(teams,{teams:!c.existing});
     if(!c.existing) h+=`<div class="row"><label class="f">Invoercode (minstens 8 tekens)<input type="text" data-impc="${i}|edit" value="${esc(c.edit)}" autocomplete="off" spellcheck="false"></label><label class="f">Kijkcode (optioneel)<input type="text" data-impc="${i}|view" value="${esc(c.view)}" autocomplete="off" spellcheck="false" placeholder="Leeg = iedereen met de link kijkt mee"></label></div>`;
     h+=`</div>`;
   });
-  h+=`<div class="actions" style="padding:0;align-items:center"><button class="btn" data-impgo="1" ${ui.busy?"disabled":""}>Importeren</button><button class="btn ghost" data-impcancel="1">Annuleren</button><span class="note warn" style="margin:0">${esc(im.err||"")}</span></div>`;
+  h+=`<div class="actions" style="padding:0;align-items:center"><button class="btn succes" data-impgo="1" ${ui.busy?"disabled":""}>Importeren</button><button class="btn ghost" data-impcancel="1">Annuleren</button><span class="note warn" style="margin:0">${esc(im.err||"")}</span></div>`;
   return h;
 }
 async function runImport(){

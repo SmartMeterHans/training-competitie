@@ -4,7 +4,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 
 ## Architectuur
 - **Website:** GitHub Pages vanuit `main` / root. Live: https://smartmeterhans.github.io/training-competitie/ (per competitie `?c=<id>`).
-- **`index.html`:** de hele app (HTML, CSS en vanilla JS in één bestand, geen build). Excel-import laadt SheetJS 0.18.5 van cdnjs, alleen bij gebruik.
+- **`index.html`:** de hele app (HTML, CSS en vanilla JS in één bestand, geen build). Excel-import laadt SheetJS 0.18.5 van cdnjs, alleen bij gebruik. Huisstijl uit `kit/ui.css` (lettertype IBM Plex Sans uit `kit/fonts/`, niets van Google).
 - **`config.js`:** Supabase-URL en publishable key. Die zijn openbaar bedoeld. **Niet overschrijven of committen met placeholders**, anders ligt de app plat.
 - **Database:** Supabase-project `training-competitie` (Frankfurt), gratis abonnement. Alle data staat in schema `tc_private` (RLS aan, geen policies, niet via de API bereikbaar). De app praat alleen met SECURITY DEFINER-functies:
   - `tc_list(p_code)`: competities, plus `admin` en `adminSet`
@@ -44,7 +44,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 - Test vóór elke push: `node tests/unit.js && node tests/stand.js`, en bij logica- of UI-wijzigingen `bash tests/setup-db.sh && node tests/e2e-speeldag.js && node tests/e2e-competitieronde.js` (zie `tests/README.md`). Herbruikbare testhulpen: `tests/lib.js` en `tests/browser.js`.
 - Een databasewijziging gaat via een nieuw genummerd script in `supabase/` (bijvoorbeeld `5_….sql`), idempotent (`create or replace`, `if not exists`). Hans voert het uit in de Supabase SQL Editor; Claude kan Supabase niet rechtstreeks bereiken. Zet het script live vóórdat de app die het nodig heeft online komt.
 - Na een push staat GitHub Pages binnen ongeveer een minuut live. Controleer de live versie, bijvoorbeeld door een nieuwe functienaam op te zoeken in de opgehaalde `index.html`.
-- Stijl: huisstijl hans-kit `ui.css` v0.10 (SAP Fiori-stijl, zoals Reparatiebonnen): shell bar #354a5f, blauw #0a6ed1 voor acties, groen/oranje/rood alleen als status, 3-D knoppen, lichte grijsblauwe achtergrond, geen donkere modus. De CSS-tokens staan bovenaan `index.html`. Alles van een competitie op één scherm, onnodige info verborgen. Hans wil een professionele, SAP-achtige uitstraling en hergebruik van functies.
+- Stijl: huisstijl hans-kit (skill `zakelijke-ui`, repo `SmartMeterHans/hans-kit`). `kit/ui.css` en `kit/fonts/` zijn een ongewijzigde kopie van kit v0.10: niet hier wijzigen; bij een nieuwe kitversie opnieuw kopiëren. App-eigen stijl staat in `<style>` in `index.html`, alleen met tokens. Knoppen: `.btn.primary` blauw = hoofdactie, `.btn.succes` groen = opslaan/bevestigen, `.btn` blauwe rand = gewone actie, `.btn.ghost` = annuleren, `.btn.danger` = verwijderen. Meldingen `.strip`, status `.status` (altijd tekst + kleur). Bewuste afwijkingen van Fiori voor herkenbaarheid: tabbladen in plaats van zijmenu, donkere wedstrijdkoppen (finales donkerblauw), sectietitels met blauwe streep, lichtblauwe tabelkoppen. Geen donkere modus. Alles van een competitie op één scherm, onnodige info verborgen; hergebruik van functies.
 - Handleidingen (Word, .docx) staan buiten de repo: H:\My Drive\- NGF Golf Competitie\z-ideeen\Appje\handleidingen. Werk ze bij als de functionaliteit verandert (hoofdstukken: Uitslagen, Opstelling, Stand, Startlijst, Instellingen, Beheer, Nieuwe competitieronde, Bijlage techniek).
 
 ## Voorgeschiedenis (kort)
