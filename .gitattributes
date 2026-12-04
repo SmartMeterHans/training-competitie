@@ -1,0 +1,2 @@
+# Alle tekstbestanden met LF in de repository, ook als ze op Windows worden bewerkt.
+* text=auto eol=lf

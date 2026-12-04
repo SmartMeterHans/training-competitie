@@ -1,0 +1,47 @@
+# Draait bij elke push en pull request dezelfde tests als vóór een publicatie (zie tests/README.md):
+# unit- en standtests, en de e2e-tests in Chromium tegen een lokale PostgreSQL met fictieve testgegevens.
+# Er gaat niets naar Supabase en er zijn geen geheimen nodig.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Unit- en standtests
+        run: node tests/unit.js && node tests/stand.js
+
+      - name: PostgreSQL aanwezig
+        run: ls /usr/lib/postgresql/*/bin/initdb || (sudo apt-get update && sudo apt-get install -y postgresql)
+
+      - name: Playwright en Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Testdatabase
+        run: bash tests/setup-db.sh
+
+      - name: E2E speeldag
+        run: node tests/e2e-speeldag.js
+
+      - name: E2E nieuwe competitieronde
+        run: node tests/e2e-competitieronde.js
