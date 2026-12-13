@@ -1,0 +1,11 @@
+{
+  "kit": "hans-kit",
+  "versie": "0.11",
+  "commit": "1c71640",
+  "bestanden": {
+    "ui.css": "9573862abae433058386f6f54bf878738770feda78528f59a3f37b131cb9d346",
+    "fonts/LICENSE-IBM-Plex.txt": "d0283623ef57e722fd0eb688a8041589670c608ab780cd3612d06ba6f153d3fd",
+    "fonts/ibm-plex-sans-latin-400-normal.woff2": "3b646991d30055a93a4ecc499713d4347953a74a947ecab435ab72070cbdab0e",
+    "fonts/ibm-plex-sans-latin-600-normal.woff2": "8960851d691c054ed38e259bdcf1a6190d157b4203ed5bb32c632a863fb8ec2f"
+  }
+}

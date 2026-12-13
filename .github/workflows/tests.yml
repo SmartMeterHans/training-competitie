@@ -26,6 +26,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Kitkopie ongewijzigd (hans-kit)
+        run: node kit/controleer.js
+
       - name: Unit- en standtests
         run: node tests/unit.js && node tests/stand.js
 

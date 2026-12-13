@@ -25,3 +25,6 @@ Elke e2e-test zet de testcompetitie eerst terug met `reset()`, zodat de volgorde
 
 ## Schermafdrukken
 `node tests/schermafdrukken.js [map]` maakt na `bash tests/setup-db.sh` van elk tabblad een schermafdruk (breed en telefoon) met fictieve gegevens. Standaardmap `schermafdrukken/` (in `.gitignore`). Handig voor de handleidingen en om een ontwerpwijziging te bekijken.
+
+## Kitkopie
+`node kit/controleer.js` controleert of `kit/` nog gelijk is aan de hans-kit-versie in `kit/KIT-VERSIE.json`. Draait ook in de GitHub Action.
