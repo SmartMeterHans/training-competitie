@@ -1,5 +1,10 @@
 {
   "app": "training-competitie",
+  "hoofdtak": "origin/main",
+  "altijd": ["snel"],
+  "bijCommit": "snel",
+  "blokkeren": false,
+  "naarMainMelding": "Naar main alleen met akkoord van Hans, fast-forward. Daarna: node qa/qa.js publiceren. Al gedaan? Meld het kort en ga door.",
   "live": { "url": "https://smartmeterhans.github.io/training-competitie/index.html", "bestand": "index.html" },
   "blokken": {
     "snel": {
@@ -8,14 +13,19 @@
         { "naam": "Kitkopie ongewijzigd", "cmd": "node kit/controleer.js" },
         { "naam": "Unit-tests", "cmd": "node tests/unit.js" },
         { "naam": "Stand en telling (NGF-reglement)", "cmd": "node tests/stand.js" },
-        { "naam": "QA-hook", "cmd": "node tests/hook.js" }
+        { "naam": "QA-Center zelf", "cmd": "node qa/test.js" }
+      ]
+    },
+    "testdb": {
+      "wanneer": "Onderdeel van volledig en handleiding: lokale PostgreSQL met fictieve testgegevens.",
+      "controles": [
+        { "naam": "Testdatabase", "cmd": "bash tests/setup-db.sh", "overslaanAls": "psql -h /var/tmp/pgt -p 5499 -U postgres -Atqc \"select 1 from tc_private.competitions where id='test'\"" }
       ]
     },
     "volledig": {
       "wanneer": "Vóór een merge naar main, als app-code, database-scripts of tests zijn gewijzigd.",
-      "ook": ["snel"],
+      "ook": ["snel", "testdb"],
       "controles": [
-        { "naam": "Testdatabase", "cmd": "bash tests/setup-db.sh", "overslaanAls": "psql -h /var/tmp/pgt -p 5499 -U postgres -Atqc \"select 1 from tc_private.competitions where id='test'\"" },
         { "naam": "E2E speeldag", "cmd": "node tests/e2e-speeldag.js" },
         { "naam": "E2E nieuwe competitieronde", "cmd": "node tests/e2e-competitieronde.js" }
       ],
@@ -31,16 +41,15 @@
     },
     "handleiding": {
       "wanneer": "Als functionaliteit of schermen veranderen (Hans uploadt de .docx-bestanden).",
+      "ook": ["testdb"],
       "controles": [
-        { "naam": "Testdatabase", "cmd": "bash tests/setup-db.sh", "overslaanAls": "psql -h /var/tmp/pgt -p 5499 -U postgres -Atqc \"select 1 from tc_private.competitions where id='test'\"" },
         { "naam": "Schermafdrukken handleiding", "cmd": "node tests/handleiding-schermen.js" }
       ],
       "skills": ["anthropic-skills:docx", "kopie van qa/handleiding/bijwerken-2026-12.py <originelen> schermafdrukken/handleiding <uitvoer>"]
     }
   },
-  "alleenTekst": [".md"],
   "regels": [
-    { "paden": ["index.html", "supabase/", "tests/", "kit/", "qa/", "config.js"], "blok": "volledig", "reden": "app-code, database of tests gewijzigd" },
+    { "paden": ["index.html", "supabase/", "tests/", "kit/", "qa/", "config.js"], "behalve": [".md"], "blok": "volledig", "reden": "app-code, database of tests gewijzigd" },
     { "paden": ["supabase/"], "let_op": "Nieuw database-script: Hans voert het uit in de Supabase SQL Editor vóórdat de app naar main gaat." },
     { "paden": ["index.html"], "let_op": "Schermen of functies gewijzigd? Dan ook blok handleiding (node qa/qa.js handleiding)." }
   ]

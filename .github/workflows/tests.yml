@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: QA snel (kitkopie, unit, stand, hook; zie qa.config.json)
+      - name: QA snel (kitkopie, unit, stand, QA-Center; zie qa.config.json)
         run: node qa/qa.js snel
 
       - name: PostgreSQL aanwezig
