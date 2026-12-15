@@ -1,2 +1,8 @@
 # Alle tekstbestanden met LF in de repository, ook als ze op Windows worden bewerkt.
 * text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.docx binary
+*.pdf binary
+*.zip binary
