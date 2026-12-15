@@ -315,16 +315,19 @@ async function rpc(fn,args){
   if(j&&j.error) throw {code:j.error};
   return j;
 }
+// Eén document opslaan. round = competitieronde waarin de invoer is gedaan; de database weigert
+// uitslagen en opstellingen uit een andere ronde (supabase/6_ronde_uitslagen.sql).
+const putDoc=(comp,code,path,data,round)=>rpc("tc_put",{p_comp:comp,p_code:code,p_path:path,p_data:data,p_round:round||1});
 function save(path,data,delay){
   if(!canWrite||(closingActive()&&!ui.closingSelf)) return;
-  const c=compId, code=authCode(), key=c+"|"+path;
+  const c=compId, code=authCode(), key=c+"|"+path, round=(S.cfg&&S.cfg.round)||1;
   clearTimeout(timers[key]); pending.add(key);
   queued[key]=()=>{ delete queued[key];
-    chains[key]=(chains[key]||Promise.resolve()).then(()=>rpc("tc_put",{p_comp:c,p_code:code,p_path:path,p_data:data})).then(()=>pending.delete(key)).catch(err=>{
+    chains[key]=(chains[key]||Promise.resolve()).then(()=>putDoc(c,code,path,data,round)).then(()=>pending.delete(key)).catch(err=>{
       pending.delete(key);
       if(err&&err.code==="toegang_geweigerd"){canWrite=false;render();toast("Opslaan geweigerd: je invoercode is niet (meer) geldig.");}
       else if(err&&err.code==="ongeldige_gegevens") toast("Opslaan geweigerd: ongeldige gegevens.");
-      else if(err&&err.code==="verouderd") toast("Niet opgeslagen: er is intussen een nieuwe competitieronde gestart. Het scherm is bijgewerkt.");
+      else if(err&&(err.code==="verouderd"||err.code==="app_verouderd")) toast(codeErr(err));
       else toast("Opslaan mislukt. Controleer je internetverbinding en probeer het opnieuw.");
       poll();
     });
@@ -858,7 +861,7 @@ document.addEventListener("click",async e=>{
       try{let c;
         if(id===compId&&S.cfg){c=normCfg(S.cfg);}
         else{const st=await rpc("tc_state",{p_comp:id,p_code:store.admin,p_since:-1});c=normCfg((st.docs||{})["config/main"]);}
-        c.name=nm;await rpc("tc_put",{p_comp:id,p_code:store.admin,p_path:"config/main",p_data:c});
+        c.name=nm;await putDoc(id,store.admin,"config/main",c,c.round);
         if(id===compId)setCfg(c);
         ui.renFor=null;await loadList();render();toast("Naam gewijzigd in "+nm+".");}
       catch(err){toast(codeErr(err));}return;}
@@ -1009,15 +1012,15 @@ async function runImport(){
         c.teams.forEach((t,k)=>{if(idx[k]<0){cf.teams.push({name:t.name,rule:"vrij"});idx[k]=cf.teams.length-1;}});
         const keepNames=[]; cf.teams.forEach((_,i)=>{if(!idx.includes(i))(((docs["rosters/t"+(i+1)]||{}).players)||[]).forEach(p=>keepNames.push(p.name));});
         const an=anonTeams(c.teams,keepNames);
-        if(nNew){cf.sched=[];const c2=normCfg(cf);await rpc("tc_put",{p_comp:id,p_code:store.admin,p_path:"config/main",p_data:c2});}
+        if(nNew){cf.sched=[];const c2=normCfg(cf);await putDoc(id,store.admin,"config/main",c2,cf.round);}
         for(let k=0;k<an.length;k++){
           const t=idx[k]+1, old=((docs["rosters/t"+t]||{}).players)||[];
           const players=an[k].players.slice(0,MAXP).map(p=>{const o=old.find(x=>x.name===p.name);return {id:o?o.id:rid(),name:p.name,hcp:p.hcp==null?"":p.hcp};});
-          await rpc("tc_put",{p_comp:id,p_code:store.admin,p_path:"rosters/t"+t,p_data:{players}});
+          await putDoc(id,store.admin,"rosters/t"+t,{players},cf.round);
           const ids=new Set(players.map(p=>p.id));
           for(const [path,v] of Object.entries(docs)){ if(!path.startsWith(`lineups/t${t}r`)) continue;
             const as=Object.assign({},(v&&v.assign)||{}); let ch=false; for(const pid of Object.keys(as)) if(!ids.has(pid)){delete as[pid];ch=true;}
-            if(ch) await rpc("tc_put",{p_comp:id,p_code:store.admin,p_path:path,p_data:{assign:as}}); }
+            if(ch) await putDoc(id,store.admin,path,{assign:as},cf.round); }
         }
         if(id===compId) touched=true;
         done.push(`${c.name}: spelers van ${an.length} team(s) vervangen`+(nNew?`, ${nNew} team(s) toegevoegd`:""));
@@ -1031,7 +1034,9 @@ async function runImport(){
 }
 function codeErr(err){const c=err&&err.code;return ({invoercode_te_kort:"De invoercode moet minstens 8 tekens hebben.",kijkcode_te_kort:"De kijkcode moet minstens 6 tekens hebben (of leeg laten).",
   codes_gelijk:"Invoercode en kijkcode moeten verschillen.",zelfde_als_beheercode:"Gebruik voor de competitie een andere code dan de beheercode.",toegang_geweigerd:"Geweigerd: de beheercode klopt niet (meer).",
-  ongeldige_gegevens:"De gegevens zijn ongeldig.",te_veel_competities:"Maximaal 50 competities.",onbekende_competitie:"Deze competitie bestaat niet meer."})[c]||"Opslaan mislukt. Controleer je internetverbinding.";}
+  ongeldige_gegevens:"De gegevens zijn ongeldig.",te_veel_competities:"Maximaal 50 competities.",onbekende_competitie:"Deze competitie bestaat niet meer.",
+  verouderd:"Niet opgeslagen: er is intussen een nieuwe competitieronde gestart. Het scherm is bijgewerkt.",
+  app_verouderd:"Niet opgeslagen: deze versie van de app is verouderd. Ververs de pagina (of sluit de app en open hem opnieuw)."})[c]||"Opslaan mislukt. Controleer je internetverbinding.";}
 function ncError(){
   const name=ui.nc.name.trim(), n=parseTeams(ui.nc.text,true).length, edit=ui.nc.edit.trim(), view=ui.nc.view.trim();
   if(!name) return "Vul een naam voor de competitie in.";

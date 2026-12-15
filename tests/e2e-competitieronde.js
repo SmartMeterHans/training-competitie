@@ -2,7 +2,8 @@
 // Controleert: archief r<n> met stand en uitslagen, uitslagen en opstellingen gewist, spelers en teams behouden,
 // cfg.round verhoogd, sudden-death en speeldagen leeg, oudere archieven blijven, en een uitslag die nog
 // onderweg is (debounce) mag niet in de nieuwe ronde terechtkomen (ook niet van een tweede apparaat, dat
-// tijdens het afsluiten een wachtscherm ziet), en een verouderde config wordt geweigerd.
+// tijdens het afsluiten een wachtscherm ziet), een verouderde config wordt geweigerd, en uitslagen of opstellingen
+// uit een andere ronde of van een oude app worden geweigerd (script 6).
 // Gebruik: node tests/e2e-competitieronde.js
 const assert=require('assert');
 const {reset,BASE_CFG,open,login,state,put,fail,done}=require('./browser');
@@ -87,5 +88,26 @@ check('verouderde config (lagere ronde) wordt geweigerd',()=>{
   assert.strictEqual(state().docs['config/main'].round,4);
 });
 check('config van dezelfde ronde mag gewoon',()=>{assert.ok(put('config/main',Object.assign({},c,{baan:'Testbaan'})).version);});
+
+// Servercontrole (supabase/6_ronde_uitslagen.sql): uitslagen en opstellingen alleen in de huidige ronde (4).
+check('uitslag en opstelling: alleen huidige ronde, oude app geweigerd',()=>{
+  assert.ok(put('results/m2d1',{l:2,r:1},4).version,'huidige ronde');
+  assert.deepStrictEqual(put('results/m2d2',{l:1,r:0},3),{error:'verouderd'});
+  assert.deepStrictEqual(put('lineups/t1r2',{assign:{}},5),{error:'verouderd'});
+  assert.deepStrictEqual(put('results/m2d2',{l:1,r:0},null),{error:'app_verouderd'});
+  assert.deepStrictEqual(put('lineups/t1r2',{assign:{}},null),{error:'app_verouderd'});
+  assert.ok(put('rosters/t1',state().docs['rosters/t1'],null).version,'spelers mogen ook zonder rondenummer');
+  const d=state().docs; assert.deepStrictEqual(d['results/m2d1'],{l:2,r:1}); assert.ok(!d['results/m2d2']); assert.ok(!d['lineups/t1r2']);
+});
+
+// Apparaat dat de nieuwe ronde (nog) niet heeft gezien: zijn uitslag wordt geweigerd en hij krijgt een melding.
+await t.ctx.route('**/rpc/tc_state',r=>r.abort());
+put('config/main',Object.assign({},state().docs['config/main'],{round:5}));
+await t.pg.click('[data-tab=uitslagen]');await t.pg.click('[data-sess="1"]');
+await t.pg.click('[data-step="1|3|l|1"]');
+await t.pg.waitForFunction(()=>document.querySelector('#toast').textContent.includes('nieuwe competitieronde gestart'),null,{timeout:5000})
+  .catch(()=>fail('verouderd apparaat krijgt geen melding'));
+await t.ctx.unroute('**/rpc/tc_state');
+check('uitslag van een verouderd apparaat komt niet in de nieuwe ronde',()=>{assert.ok(!state().docs['results/m1d3']);});
 
 await done(t,'E2E nieuwe competitieronde geslaagd.');})();

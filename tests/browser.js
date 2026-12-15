@@ -25,7 +25,8 @@ async function login(pg,code=CODE){
 }
 // Database-stand rechtstreeks (zonder de app): {version, docs, canEdit}
 const state=(comp=COMP,code=CODE)=>JSON.parse(call('tc_state',{p_comp:comp,p_code:code,p_since:-1}));
-const put=(p,data,comp=COMP,code=CODE)=>JSON.parse(call('tc_put',{p_comp:comp,p_code:code,p_path:p,p_data:data}));
+// round: competitieronde van de invoer (zoals de app); null = oude app zonder rondenummer.
+const put=(p,data,round=1,comp=COMP,code=CODE)=>JSON.parse(call('tc_put',Object.assign({p_comp:comp,p_code:code,p_path:p,p_data:data},round==null?{}:{p_round:round})));
 const importDocs=(docs,comp=COMP,code=CODE)=>JSON.parse(call('tc_import',{p_comp:comp,p_code:code,p_docs:docs}));
 // Zet de testcompetitie terug naar de beginstand (4 teams, spelers behouden, geen uitslagen of archief).
 const BASE_CFG={name:'Testcompetitie',teams:['Team A','Team B','Team C','Team D'].map(name=>({name,rule:'vrij'}))};

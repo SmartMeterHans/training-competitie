@@ -11,7 +11,7 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 
 ## Openstaand
 - **Handleidingen neerzetten (Hans):** de bijgewerkte bestanden in `C:\Users\KardolH\Apps\golf-competitie\handleidingen` zetten (en op H:, zie `CLAUDE.md`). Bij openen in Word **Ja** kiezen bij velden bijwerken, dan vult de inhoudsopgave zich.
-- **Restrisico nieuwe competitieronde:** een apparaat met een oude, gecachte versie van de app kent de vergrendeling niet. Een uitslag van zo'n apparaat kan dan nog in de nieuwe ronde terechtkomen. Het archief zelf is beschermd door script 5. Voorstel: script 6, waarin `tc_put` ook uitslagen en opstellingen weigert die niet bij de huidige ronde horen. Tot die tijd staat in de handleiding dat captains de app verversen vóór een nieuwe competitieronde.
+- **Script 6 (`supabase/6_ronde_uitslagen.sql`) invoeren:** dicht het restrisico bij een nieuwe competitieronde. De database weigert uitslagen en opstellingen uit een andere ronde, en van een oude versie van de app. Hans voert het uit in de SQL Editor, op een moment dat er niet wordt gespeeld; meteen daarna gaat de nieuwe app naar `main`. Tussen die twee stappen (ongeveer een minuut) kan de live app geen uitslagen opslaan.
 - **Eigen keuze, niet uit het reglement:** bonuspunt bij een gelijk aantal holes 0,5 elk; "onderling" bij 3 of meer gelijke teams telt alleen tegen de gelijk staande teams. Staat nu in de handleiding (hoofdstuk 11); laten bevestigen door de wedstrijdcommissie.
 - **Kleine weergavepunten (uit de schermafdrukken):** op de telefoon valt "Invoer aan · stoppen" naar een tweede regel als de keuzelijst van competities er staat; in de startlijst breekt "Wedstrijd 1" over twee regels.
 

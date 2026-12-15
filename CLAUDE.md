@@ -9,7 +9,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 - **Database:** Supabase-project `training-competitie` (Frankfurt), gratis abonnement. Alle data staat in schema `tc_private` (RLS aan, geen policies, niet via de API bereikbaar). De app praat alleen met SECURITY DEFINER-functies:
   - `tc_list(p_code)`: competities, plus `admin` en `adminSet`
   - `tc_state(p_comp, p_code, p_since)`: alle docs van een competitie, `canEdit` en `admin`; polling elke 3 seconden met versienummer
-  - `tc_put(p_comp, p_code, p_path, p_data)` en `tc_import(p_comp, p_code, p_docs)`
+  - `tc_put(p_comp, p_code, p_path, p_data, p_round)` (via `putDoc` in de app) en `tc_import(p_comp, p_code, p_docs)`. `p_round` is de competitieronde van de invoer; uitslagen en opstellingen uit een andere ronde geven `verouderd`, zonder `p_round` (oude app) `app_verouderd` (script 6).
   - `tc_admin(p_code, action, args)`: whoami, create, codes, delete
   - Fouten komen terug als JSON `{error: ...}`: `toegang_geweigerd`, `onbekende_competitie`, `ongeldige_gegevens`, `invoercode_te_kort` enzovoort.
 - **Codes:** per competitie een invoercode (minstens 8 tekens) en een optionele kijkcode (minstens 6). Daarnaast één beheercode (minstens 10). Alles bcrypt via pgcrypto. Foute pogingen worden gelogd en afgeremd met pg_sleep. Beheercode zetten: `select tc_private.set_admin_code('…');` in de SQL Editor.
@@ -20,7 +20,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
   - `results/m{1..60}d{1..3}` en `results/m{n}sd`
   - `archive/r{1..99}`
   - maximaal 64 KB per document
-- **SQL:** `supabase/1_database.sql`, dan `3_meerdere_competities.sql`, dan `4_archief.sql`, dan `5_ronde_bewaken.sql`. Script 2 bestond alleen voor de eerste installatie en bevatte namen; het staat bewust niet in de repo.
+- **SQL:** `supabase/1_database.sql`, dan `3_meerdere_competities.sql`, dan `4_archief.sql`, dan `5_ronde_bewaken.sql`, dan `6_ronde_uitslagen.sql` (opnieuw uitvoeren als 3 of 5 opnieuw is uitgevoerd). Script 2 bestond alleen voor de eerste installatie en bevatte namen; het staat bewust niet in de repo.
 - **Keep-alive:** `.github/workflows/supabase-wakker.yml` roept elke 3 dagen `tc_list` aan. Supabase Free pauzeert na 7 dagen zonder gebruik; dat is op 29 november 2026 gebeurd. GitHub schakelt geplande workflows uit na 60 dagen zonder repo-activiteit.
 
 ## Spelregels in de app
@@ -34,7 +34,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
   - `laag2`: letters A, B, C; het duonummer volgt uit de gezamenlijke handicap; de twee laagste handicaps mogen niet in duo 3.
   - `auto`: 1+2, 3+4, 5+6 op handicap.
 - **Speeldagen** (`cfg.sessions[i]`: `{label, date, start, end}`): starten vult de datum in. Een afgeronde speeldag (`end`) is vergrendeld. Heropenen kan.
-- **Nieuwe competitieronde:** vergrendelt eerst alle apparaten (`cfg.closing`, wachtscherm, vervalt na 2 minuten), wacht 5 seconden na de laatste vergrendeling, haalt de verse stand op en archiveert dan stand en uitslagen in `archive/r<n>`. Wist uitslagen en opstellingen en verhoogt `cfg.round`. Kan met de invoer- of beheercode. `tc_put` weigert een config met een lagere ronde (`verouderd`, script 5).
+- **Nieuwe competitieronde:** vergrendelt eerst alle apparaten (`cfg.closing`, wachtscherm, vervalt na 2 minuten), wacht 5 seconden na de laatste vergrendeling, haalt de verse stand op en archiveert dan stand en uitslagen in `archive/r<n>`. Wist uitslagen en opstellingen en verhoogt `cfg.round`. Kan met de invoer- of beheercode. `tc_put` weigert een config met een lagere ronde (`verouderd`, script 5) en uitslagen of opstellingen uit een andere ronde of van een oude app (script 6).
 
 ## Privacy (hard)
 - In de database staan alleen verkorte namen ("Rob H.", bij dubbelen "Jan Ko."). Volledige namen uit plakken of Excel-import worden alleen in de browser omgezet (`anonNames`, `parseTeams`).

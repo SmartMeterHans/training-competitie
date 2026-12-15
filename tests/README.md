@@ -11,7 +11,7 @@ De app (`index.html`) heeft geen build-stap. Deze tests draaien lokaal; er gaan 
 | `srv.js` | Nagebootste Supabase-API: voert `public.tc_*` uit als rol `anon` via `psql` | psql |
 | `browser.js` | Herbruikbaar voor e2e: `open` (optie `scale` voor scherpe schermafdrukken), `login`, `state`, `put`, `importDocs`, `reset` (beginstand testcompetitie) | Playwright |
 | `e2e-speeldag.js` | Chromium-test: inloggen, uitslag invoeren, speeldag starten/afronden/heropenen | Playwright + `setup-db.sh` |
-| `e2e-competitieronde.js` | Nieuwe competitieronde: archief, wissen, behouden, oudere archieven, uitslag die nog onderweg is, tweede apparaat (wachtscherm), servercontrole op verouderde config | Playwright + `setup-db.sh` |
+| `e2e-competitieronde.js` | Nieuwe competitieronde: archief, wissen, behouden, oudere archieven, uitslag die nog onderweg is, tweede apparaat (wachtscherm), servercontrole op verouderde config, uitslagen uit een andere ronde of van een oude app (script 6) | Playwright + `setup-db.sh` |
 
 ```bash
 node tests/unit.js && node tests/stand.js
