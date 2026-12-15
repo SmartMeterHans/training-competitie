@@ -6,9 +6,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/herinner-skills.js",
-            "timeout": 10,
-            "statusMessage": "Controle: skills vóór main"
+            "command": "node qa/hook.js",
+            "timeout": 60,
+            "statusMessage": "QA-Center"
           }
         ]
       }

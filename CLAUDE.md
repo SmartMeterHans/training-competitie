@@ -41,21 +41,22 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 - De repository is **openbaar** (vereist voor gratis Pages). Daarom nooit spelersnamen, codes, Excel-bestanden, exports of de secret key of het database-wachtwoord committen.
 
 ## Werkwijze
-- Test vóór elke push: `node kit/controleer.js && node tests/unit.js && node tests/stand.js && node tests/hook.js`, en bij logica- of UI-wijzigingen `bash tests/setup-db.sh && node tests/e2e-speeldag.js && node tests/e2e-competitieronde.js` (zie `tests/README.md`). Herbruikbare testhulpen: `tests/lib.js` en `tests/browser.js`.
+- Testen via het QA-Center (zie hieronder): `node qa/qa.js snel` bij elke commit, `node qa/qa.js auto` vóór een merge naar `main` (draait bij logica-, UI- of databasewijzigingen ook de e2e-tests). Herbruikbare testhulpen: `tests/lib.js` en `tests/browser.js`.
 - Een databasewijziging gaat via een nieuw genummerd script in `supabase/` (bijvoorbeeld `5_….sql`), idempotent (`create or replace`, `if not exists`). Hans voert het uit in de Supabase SQL Editor; Claude kan Supabase niet rechtstreeks bereiken. Zet het script live vóórdat de app die het nodig heeft online komt.
 - Na een push staat GitHub Pages binnen ongeveer een minuut live. Controleer de live versie, bijvoorbeeld door een nieuwe functienaam op te zoeken in de opgehaalde `index.html`.
 - Stijl: huisstijl hans-kit v0.11 (zie de kit en zijn `README.md`). `kit/` is een ongewijzigde kopie, gemaakt met het kopieergereedschap van de kit; `node kit/controleer.js` bewaakt dat. Niet in `kit/` wijzigen: verbeteringen eerst in de kit, dan opnieuw kopiëren. App-eigen stijl (wedstrijdpanelen, stappers) staat in `<style>` in `index.html`, alleen met kleurtokens. Geen donkere modus. Alles van een competitie op één scherm, onnodige info verborgen; hergebruik van functies.
 - Handleidingen (Word, .docx) staan buiten de repo: H:\My Drive\- NGF Golf Competitie\z-ideeen\Appje\handleidingen en C:\Users\KardolH\Apps\golf-competitie\handleidingen. Een cloudsessie kan daar niet bij: Hans uploadt ze, schermafdrukken met `node tests/handleiding-schermen.js`. Werk ze bij als de functionaliteit verandert (hoofdstukken: Uitslagen, Opstelling, Stand, Startlijst, Instellingen, Beheer, Nieuwe competitieronde, Bijlage techniek).
 
-## Skills: vaste momenten
-Voer deze skills altijd uit op het genoemde moment, zonder dat Hans erom vraagt. Meld kort welke skill je hebt gebruikt en wat eruit kwam. Een hook (`.claude/hooks/herinner-skills.js`, Node, ingesteld in `.claude/settings.json`) herinnert hieraan bij een `git merge` of een push naar `main`. Het is alleen een herinnering, geen blokkade; de regel hierboven blijft leidend. De hook draait vanuit de projectmap.
-- **Vóór een scherm, knop, kleur of indeling maken of wijzigen:** `anthropic-skills:zakelijke-ui` (huisstijl).
-- **Vóór een nieuwe functie of stijlregel:** `anthropic-skills:hans-bouwstenen` (bestaat het al in de kit of in `index.html`?).
-- **Na een codewijziging, vóór de commit:** `/simplify` (hergebruik, eenvoud, efficiëntie).
-- **Vóór de merge naar `main`:** `/code-review` op de branch (niveau `medium`; `high` bij database- of telwijzigingen). Bevindingen eerst oplossen of aan Hans voorleggen.
-- **Bij publiceren naar `main`:** `anthropic-skills:publish-github-site` (controle, push, fast-forward, live-check).
-- **Bij de Word-handleidingen:** `anthropic-skills:docx` (valideren en als pdf bekijken vóór levering).
-- **Bij een plan, tekst of voorstel van Hans:** `anthropic-skills:brutal` (eerlijke kritiek).
+## QA-Center
+Alle controles en tests in logische blokken, met vaste momenten: zie de skill `qa-center` (`.claude/skills/qa-center/`), `qa/README.md` en `qa.config.json`. Kort:
+- **Bij elke commit:** de hook (`qa/hook.js`) draait `node qa/qa.js snel`.
+- **Na een codewijziging, vóór de commit:** `/simplify`.
+- **Vóór een merge naar `main`:** `node qa/qa.js auto` (kiest de blokken bij de gewijzigde bestanden) en `/code-review` (medium; high bij database of telling). De hook controleert bij merge of push naar `main` of de blokken voor die versie zijn geslaagd. Alleen een herinnering, geen blokkade.
+- **Direct na de push naar `main`:** `node qa/qa.js publiceren` (live gelijk aan main), skill `anthropic-skills:publish-github-site`.
+- **Schermen of functies gewijzigd:** `node qa/qa.js handleiding`, skill `anthropic-skills:docx`, `qa/hulp/docxhulp.py`.
+- **Na afloop:** nieuwe les in `qa/LESSEN.md`, liefst met een controle of regel erbij.
+
+Overige vaste skills: `anthropic-skills:zakelijke-ui` vóór een scherm, knop, kleur of indeling; `anthropic-skills:hans-bouwstenen` vóór een nieuwe functie of stijlregel; `anthropic-skills:brutal` bij een plan, tekst of voorstel van Hans. Meld kort welke skill of welk blok je hebt gebruikt en wat eruit kwam.
 
 ## Voorgeschiedenis (kort)
 - **Okt 2026:** Excel-planner (.xlsm) voor de NGF-competitie, daarna een 9-holes Training Competitie met 4 teams, eerst als claude.ai-artifact.

@@ -2,3 +2,5 @@ schermafdrukken/
 node_modules/
 ~$*
 .claude/settings.local.json
+qa/.laatste.json
+__pycache__/
