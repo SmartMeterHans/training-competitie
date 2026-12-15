@@ -29,7 +29,10 @@ button,input,select{font:inherit;color:inherit}
 .csel{width:auto;max-width:260px;height:28px;padding:0 6px;border:1px solid rgba(255,255,255,.45);border-radius:var(--radius);background:var(--shell);color:var(--shell-text);font-weight:600;font-size:var(--fs-s)}
 
 main{max-width:1100px;margin:0 auto;padding:var(--pad) var(--pad) 48px}
-@media (max-width:700px){main{padding:8px 8px 48px}.top-in{padding:0 8px}}
+@media (max-width:700px){main{padding:8px 8px 48px}.top-in{padding:0 8px}
+  /* telefoon: baan en data op een eigen regel, keuzelijst en knop samen op de regel eronder */
+  .brand-r{width:100%;flex-wrap:wrap;gap:6px 8px}.brand-r .sub{flex-basis:100%}
+  .brand-r .csel{flex:1 1 0;min-width:0;max-width:none}.shell .knop-kop{white-space:nowrap}}
 .note{color:var(--muted);margin:0 0 12px}
 .note.warn{color:var(--neg)}
 .strip{margin-bottom:14px}
@@ -91,7 +94,7 @@ tbody tr:hover{background:var(--surface-alt)}
 td.num,th.num{text-align:right}
 .rank{font-weight:600;font-size:var(--fs-l);color:var(--text-sterk)}
 .check-grid td{font-size:var(--fs-s)}
-.sl-time{font-weight:600;font-size:var(--fs-l)}
+.sl-time{font-weight:600;font-size:var(--fs-l)} .nw{white-space:nowrap}
 
 /* Opstelling en lijsten */
 .pl{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px var(--pad);border-top:1px solid var(--row-line)}
@@ -645,13 +648,13 @@ function vStartlijst(){
   const st=standings(); let h=banner();
   const groups=[]; for(let s=1;s<=PLAN.nSess;s++){const d=sessDate(s), g=groups[groups.length-1]; if(d&&g&&g.date===d) g.ss.push(s); else groups.push({date:d,ss:[s]});}
   for(const g of groups){
-    h+=`<h2>${g.ss.map(s=>esc(sessLabel(s))).join(" en ")}${g.date?" · "+fmtDate(g.date):""}</h2><div class="card tbl-wrap"><table><thead><tr><th>Tijd</th><th>Tee</th><th>Wedstrijd</th><th>Duo</th><th>Links</th><th>Rechts</th></tr></thead><tbody>`;
+    h+=`<h2>${g.ss.map(s=>esc(sessLabel(s))).join(" en ")}${g.date?" · "+fmtDate(g.date):""}</h2><div class="card tbl-wrap"><table><thead><tr><th>Tijd</th><th>Tee</th><th title="Wedstrijd">Wedstr.</th><th>Duo</th><th>Links</th><th>Rechts</th></tr></thead><tbody>`;
     const rows=[];
     for(const mt of PLAN.matches.filter(x=>g.ss.includes(x.s))){
       const [a,b]=teamsOf(mt,st), la=a?lineup(a,mt.s):null, lb=b?lineup(b,mt.s):null, sc=cfg().sched[mt.m-1]||{};
       for(let d=1;d<=3;d++){
-        const nm=(lu,t,seed)=>!t?`Nr ${seed} poule`:`<b>${esc(tname(t))}</b><br>`+(lu&&lu.duos.length===3?lu.duos[d-1].players.map(p=>esc(p.name)).join(" / "):"<span class='cap'>opstelling niet compleet</span>");
-        rows.push({t:startTime(mt,d),html:`<tr><td class="sl-time">${startTime(mt,d)}</td><td>${esc(sc.tee||1)}</td><td>${mt.fase||"Wedstrijd "+mt.m}</td><td>${d}</td><td>${nm(la,a,mt.seeds&&mt.seeds[0])}</td><td>${nm(lb,b,mt.seeds&&mt.seeds[1])}</td></tr>`});
+        const nm=(lu,t,seed)=>!t?`Nr ${seed} poule`:`<b>${esc(tname(t))}</b><br>`+(lu&&lu.duos.length===3?lu.duos[d-1].players.map(p=>`<span class="nw">${esc(p.name)}</span>`).join(" / "):"<span class='cap'>opstelling niet compleet</span>");
+        rows.push({t:startTime(mt,d),html:`<tr><td class="sl-time">${startTime(mt,d)}</td><td>${esc(sc.tee||1)}</td><td>${mt.fase||mt.m}</td><td>${d}</td><td>${nm(la,a,mt.seeds&&mt.seeds[0])}</td><td>${nm(lb,b,mt.seeds&&mt.seeds[1])}</td></tr>`});
       }
     }
     rows.sort((x,y)=>x.t.localeCompare(y.t)); h+=rows.map(r=>r.html).join("")+`</tbody></table></div>`;

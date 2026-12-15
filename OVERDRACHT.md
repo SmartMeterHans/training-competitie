@@ -12,7 +12,6 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 ## Openstaand
 - **Handleidingen neerzetten (Hans):** de bijgewerkte bestanden in `C:\Users\KardolH\Apps\golf-competitie\handleidingen` zetten (en op H:, zie `CLAUDE.md`). Bij openen in Word **Ja** kiezen bij velden bijwerken, dan vult de inhoudsopgave zich.
 - **Eigen keuze, niet uit het reglement:** bonuspunt bij een gelijk aantal holes 0,5 elk; "onderling" bij 3 of meer gelijke teams telt alleen tegen de gelijk staande teams. Staat nu in de handleiding (hoofdstuk 11); laten bevestigen door de wedstrijdcommissie.
-- **Kleine weergavepunten (uit de schermafdrukken):** op de telefoon valt "Invoer aan · stoppen" naar een tweede regel als de keuzelijst van competities er staat; in de startlijst breekt "Wedstrijd 1" over twee regels.
 
 ## Handleidingen bijwerken
 1. Hans uploadt de huidige .docx-bestanden in de sessie.
