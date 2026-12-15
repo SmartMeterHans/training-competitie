@@ -5,13 +5,12 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 ## Stand per 15 december 2026
 - **Live:** GitHub Pages vanuit `main`, https://smartmeterhans.github.io/training-competitie/.
 - **Functies live:** stand volgens NGF Competitiereglement 2026 art. 7.12–7.14, vergrendeling bij nieuwe competitieronde, herstelde tester-bevindingen, huisstijl hans-kit v0.11 (zie `CLAUDE.md`), één melding per wedstrijd voor een onvolledige opstelling, winnend duo vet, finaleplaatsen in de stand.
-- **Database (Supabase):** scripts 1, 3, 4 en 5 uitgevoerd. Script 5 (`tc_put` weigert een config met een lagere ronde) staat live sinds 4 december 2026.
+- **Database (Supabase):** scripts 1, 3, 4, 5 en 6 uitgevoerd. Script 5 (`tc_put` weigert een config met een lagere ronde) staat live sinds 4 december 2026. Script 6 (uitslagen en opstellingen alleen in de huidige ronde; een oude app kan niets meer opslaan) staat live sinds 15 december 2026, samen met de app die `p_round` meestuurt. Daarmee is het restrisico bij een nieuwe competitieronde gesloten.
 - **Tests:** draaien bij elke push en pull request via GitHub Actions (`.github/workflows/tests.yml`). Faalt de stap die de browser installeert op een pakketbron (403), dan ligt het aan GitHub: de mislukte job één keer opnieuw starten.
 - **Handleidingen (Word):** bijgewerkt op 15 december 2026 naar "versie december 2026": nieuwe look, alle schermafdrukken, bonuspunt, Stand volgens art. 7.13 met Loting, wachtscherm, eigen keuzes van de club, script 5 en de keep-alive. De installatiehandleiding is ook gecorrigeerd: de SQL-scripts staan wel in de repo en de map `kit` moet mee bij uploaden.
 
 ## Openstaand
 - **Handleidingen neerzetten (Hans):** de bijgewerkte bestanden in `C:\Users\KardolH\Apps\golf-competitie\handleidingen` zetten (en op H:, zie `CLAUDE.md`). Bij openen in Word **Ja** kiezen bij velden bijwerken, dan vult de inhoudsopgave zich.
-- **Script 6 (`supabase/6_ronde_uitslagen.sql`) invoeren:** dicht het restrisico bij een nieuwe competitieronde. De database weigert uitslagen en opstellingen uit een andere ronde, en van een oude versie van de app. Hans voert het uit in de SQL Editor, op een moment dat er niet wordt gespeeld; meteen daarna gaat de nieuwe app naar `main`. Tussen die twee stappen (ongeveer een minuut) kan de live app geen uitslagen opslaan.
 - **Eigen keuze, niet uit het reglement:** bonuspunt bij een gelijk aantal holes 0,5 elk; "onderling" bij 3 of meer gelijke teams telt alleen tegen de gelijk staande teams. Staat nu in de handleiding (hoofdstuk 11); laten bevestigen door de wedstrijdcommissie.
 - **Kleine weergavepunten (uit de schermafdrukken):** op de telefoon valt "Invoer aan · stoppen" naar een tweede regel als de keuzelijst van competities er staat; in de startlijst breekt "Wedstrijd 1" over twee regels.
 
