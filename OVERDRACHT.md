@@ -7,14 +7,13 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 - **Functies live:** stand volgens NGF Competitiereglement 2026 art. 7.12–7.14, vergrendeling bij nieuwe competitieronde, herstelde tester-bevindingen, huisstijl hans-kit v0.11 (zie `CLAUDE.md`), één melding per wedstrijd voor een onvolledige opstelling, winnend duo vet, finaleplaatsen in de stand.
 - **Database (Supabase):** scripts 1, 3, 4, 5 en 6 uitgevoerd. Script 5 (`tc_put` weigert een config met een lagere ronde) staat live sinds 4 december 2026. Script 6 (uitslagen en opstellingen alleen in de huidige ronde; een oude app kan niets meer opslaan) staat live sinds 15 december 2026, samen met de app die `p_round` meestuurt. Daarmee is het restrisico bij een nieuwe competitieronde gesloten.
 - **Tests:** draaien bij elke push en pull request via GitHub Actions (`.github/workflows/tests.yml`). Faalt de stap die de browser installeert op een pakketbron (403), dan ligt het aan GitHub: de mislukte job één keer opnieuw starten.
+- **Clubregels naast het reglement (op verzoek van de wedstrijdcommissie):** bonuspunt bij een gelijk aantal holes 0,5 elk; "onderling" bij 3 of meer gelijke teams telt alleen tegen de gelijk staande teams. Staat in de handleiding (hoofdstuk 11).
 - **QA-Center (stap 1, 15 december 2026):** alle controles en tests in blokken met vaste momenten: `qa.config.json`, `node qa/qa.js snel|auto|volledig|publiceren|handleiding`, hook `qa/hook.js`, skill `qa-center`, lessen in `qa/LESSEN.md`. De GitHub Action draait dezelfde blokken. Zie `qa/README.md`.
 - **Handleidingen (Word):** bijgewerkt op 15 december 2026 naar "versie december 2026": nieuwe look, alle schermafdrukken, bonuspunt, Stand volgens art. 7.13 met Loting, wachtscherm, eigen keuzes van de club, script 5 en de keep-alive. De installatiehandleiding is ook gecorrigeerd: de SQL-scripts staan wel in de repo en de map `kit` moet mee bij uploaden.
 
 ## Openstaand
-- **Handleidingen neerzetten (Hans):** de bijgewerkte bestanden in `C:\Users\KardolH\Apps\golf-competitie\handleidingen` zetten (en op H:, zie `CLAUDE.md`). Bij openen in Word **Ja** kiezen bij velden bijwerken, dan vult de inhoudsopgave zich.
-- **Eigen keuze, niet uit het reglement:** bonuspunt bij een gelijk aantal holes 0,5 elk; "onderling" bij 3 of meer gelijke teams telt alleen tegen de gelijk staande teams. Staat nu in de handleiding (hoofdstuk 11); laten bevestigen door de wedstrijdcommissie.
 
-- **QA-Center stap 2 en 3:** het generieke deel (`qa/`, de hook, de skill `qa-center`, lessen met *kit*) naar `hans-kit` verhuizen met een kopieerstap zoals bij `kit/`, en daarna de andere apps aansluiten. Hook nog testen op Hans' Windows-pc (vraagt Git Bash vanwege `$CLAUDE_PROJECT_DIR`).
+- **QA-Center stap 2 en 3:** het generieke deel (`qa/`, de hook, de skill `qa-center`, lessen met *kit*) naar `hans-kit` verhuizen met een kopieerstap zoals bij `kit/`, en daarna de andere apps aansluiten. Hook werkt in cloudsessies (getest 15 december 2026); nog testen op Hans' Windows-pc (vraagt Git Bash vanwege `$CLAUDE_PROJECT_DIR`).
 
 ## Handleidingen bijwerken
 1. Hans uploadt de huidige .docx-bestanden in de sessie.
