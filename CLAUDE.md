@@ -48,7 +48,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 - Handleidingen (Word, .docx) staan buiten de repo: H:\My Drive\- NGF Golf Competitie\z-ideeen\Appje\handleidingen en C:\Users\KardolH\Apps\golf-competitie\handleidingen. Een cloudsessie kan daar niet bij: Hans uploadt ze, schermafdrukken met `node tests/handleiding-schermen.js`. Werk ze bij als de functionaliteit verandert (hoofdstukken: Uitslagen, Opstelling, Stand, Startlijst, Instellingen, Beheer, Nieuwe competitieronde, Bijlage techniek).
 
 ## Skills: vaste momenten
-Voer deze skills altijd uit op het genoemde moment, zonder dat Hans erom vraagt. Meld kort welke skill je hebt gebruikt en wat eruit kwam.
+Voer deze skills altijd uit op het genoemde moment, zonder dat Hans erom vraagt. Meld kort welke skill je hebt gebruikt en wat eruit kwam. Een hook (`.claude/hooks/herinner-skills.sh`, ingesteld in `.claude/settings.json`) herinnert hieraan bij elke merge of push naar `main`.
 - **Vóór een scherm, knop, kleur of indeling maken of wijzigen:** `anthropic-skills:zakelijke-ui` (huisstijl).
 - **Vóór een nieuwe functie of stijlregel:** `anthropic-skills:hans-bouwstenen` (bestaat het al in de kit of in `index.html`?).
 - **Na een codewijziging, vóór de commit:** `/simplify` (hergebruik, eenvoud, efficiëntie).
