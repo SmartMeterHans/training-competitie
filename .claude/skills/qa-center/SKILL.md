@@ -29,6 +29,7 @@ De hook (`qa/hook.js`) herinnert aan de meeste van deze momenten, maar blokkeert
 gedraaid en wat eruit kwam.
 
 ## Bij een mislukking
+- Werkt de hook niet na een wijziging in `.claude/settings.json`? Claude Code leest die bij de start: laat Hans `/hooks` openen of een nieuwe sessie starten. Test de hook los met `echo '{"tool_input":{"command":"git commit -m x"}}' | node qa/hook.js`.
 - Lees de laatste regels die de runner toont, of draai het blok zonder `--stil`. Repareer de oorzaak; schakel nooit een test uit om groen te krijgen.
 - Faalt de GitHub Action op het installeren van de browser met een 403 van een pakketbron, dan ligt het aan GitHub: start de mislukte job één keer opnieuw.
 - De testdatabase verdwijnt bij een nieuwe cloudcontainer; de controle "Testdatabase" start hem zelf opnieuw.

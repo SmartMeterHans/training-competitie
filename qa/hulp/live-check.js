@@ -4,8 +4,8 @@
 const qa=require('../qa');
 const live=qa.cfg().live||{}, url=process.argv[2]||live.url, bestand=process.argv[3]||live.bestand;
 if(!url||!bestand){console.error('Geen live-adres: zet "live": {"url","bestand"} in qa.config.json.');process.exit(1);}
-const [remote,...tak]=qa.hoofdtak().split('/');
-qa.git(`fetch -q ${remote} ${tak.join('/')}`);
+const {remote,tak}=qa.hoofdtakDelen();
+if(remote) qa.git(`fetch -q ${remote} ${tak}`);
 const verwacht=qa.git(`show ${qa.hoofdtak()}:${bestand}`);
 (async()=>{
   for(let i=0;i<12;i++){

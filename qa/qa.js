@@ -11,13 +11,22 @@ const ROOT=path.join(__dirname,'..'), LAATSTE=path.join(__dirname,'.laatste.json
 let _cfg;
 const cfg=()=>_cfg||(_cfg=JSON.parse(fs.readFileSync(path.join(ROOT,'qa.config.json'),'utf8')));
 const hoofdtak=()=>cfg().hoofdtak||'origin/main';                 // bijv. origin/main
+// Remote en branch van de hoofdtak: "origin/release/v2" → {remote:'origin', tak:'release/v2'}; "main" → {remote:'', tak:'main'}.
+const hoofdtakDelen=()=>{const h=hoofdtak(), i=h.indexOf('/');return i<0?{remote:'',tak:h}:{remote:h.slice(0,i),tak:h.slice(i+1)};};
 const sh=(cmd,opts={})=>spawnSync(cmd,{shell:true,cwd:ROOT,encoding:'utf8',...opts});
-const git=(args,env)=>{const r=sh('git '+args,env?{env:{...process.env,...env}}:{});return r.status===0?r.stdout.trim():'';};
+const gitR=(args,env)=>sh('git '+args,env?{env:{...process.env,...env}}:{});
+const git=(args,env)=>{const r=gitR(args,env);return r.status===0?r.stdout.trim():'';};
 
 // Gewijzigde bestanden t.o.v. de hoofdtak. Zonder ref: de branch plus niet-gecommitte en nieuwe bestanden.
+// Lukt de vergelijking niet (hoofdtak ontbreekt, ondiepe kloon), dan eerst ophalen; lukt het dan nog niet,
+// dan telt alles als gewijzigd: liever te veel testen dan stil overslaan.
 function gewijzigd(ref){
-  if(ref) return git(`diff --name-only ${hoofdtak()}...${ref}`).split('\n').filter(Boolean);
-  const uit=[git(`diff --name-only ${hoofdtak()}...HEAD`),git('diff --name-only HEAD'),git('ls-files --others --exclude-standard')].join('\n');
+  const diff=()=>gitR(`diff --name-only ${hoofdtak()}...${ref||'HEAD'}`);
+  let r=diff();
+  if(r.status!==0){const {remote,tak}=hoofdtakDelen();if(remote)git(`fetch -q ${remote} ${tak}`);r=diff();}
+  if(r.status!==0){console.error(`QA: vergelijken met ${hoofdtak()} lukt niet; alles telt als gewijzigd.`);return git('ls-files').split('\n').filter(Boolean);}
+  if(ref) return r.stdout.split('\n').filter(Boolean);
+  const uit=[r.stdout,git('diff --name-only HEAD'),git('ls-files --others --exclude-standard')].join('\n');
   return [...new Set(uit.split('\n').map(s=>s.trim()).filter(Boolean))];
 }
 // Inhoud van de werkmap als git tree-hash (zoals hij gecommit zou worden), zonder de echte index te raken.
@@ -47,6 +56,7 @@ function draai(naam,{stil=false,gedaan=new Set()}={}){
   let ok=true;
   for(const o of b.ook||[]) if(!gedaan.has(o)) ok=draai(o,{stil,gedaan})&&ok;
   gedaan.add(naam);
+  const boom=inhoud();                                  // de inhoud waarop de controles draaien (vóór, niet na)
   const log=stil?()=>{}:console.log;
   log(`\n== QA ${naam} ==  ${b.wanneer}`);
   const fouten=[];
@@ -58,7 +68,7 @@ function draai(naam,{stil=false,gedaan=new Set()}={}){
     log(`  ✗  ${k.naam} (${s} s): ${k.cmd}`);
     log(((r.stdout||'')+(r.stderr||'')).trim().split('\n').slice(-12).map(l=>'     '+l).join('\n'));
   }
-  const res={ok:ok&&!fouten.length,fouten,inhoud:inhoud(),tijd:new Date().toISOString()};
+  const res={ok:ok&&!fouten.length,fouten,inhoud:boom,tijd:new Date().toISOString()};
   let alles={};try{alles=JSON.parse(fs.readFileSync(LAATSTE,'utf8'));}catch(e){}
   alles[naam]=res;fs.writeFileSync(LAATSTE,JSON.stringify(alles,null,2));
   log(res.ok?`  => ${naam}: geslaagd`:`  => ${naam}: MISLUKT (${fouten.join(', ')||'zie hierboven'})`);
@@ -69,7 +79,7 @@ function draai(naam,{stil=false,gedaan=new Set()}={}){
 // Laatste resultaat van een blok: {ok, fouten, inhoud, tijd} of null.
 function laatste(naam){try{return JSON.parse(fs.readFileSync(LAATSTE,'utf8'))[naam]||null;}catch(e){return null;}}
 
-module.exports={cfg,git,hoofdtak,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste};
+module.exports={cfg,git,hoofdtak,hoofdtakDelen,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste};
 
 if(require.main===module){
   const args=process.argv.slice(2), stil=args.includes('--stil'), wat=args.find(a=>!a.startsWith('--'))||'lijst';

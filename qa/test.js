@@ -1,15 +1,23 @@
 // Test van het QA-Center zelf: hook (welke git-acties, raakt het de hoofdtak) en blokkeuze uit regels.
 // Generiek: gebruikt een eigen testconfiguratie, niet die van de app. Gebruik: node qa/test.js
-const assert=require('assert');const {gitActies,raaktMain}=require('./hook');const {kiesBlokken}=require('./qa');
-const naarMain=(cmd,branch)=>gitActies(cmd).some(a=>raaktMain(a,()=>branch,'main'));
-const wel=[['git merge --ff-only origin/claude/x && git push origin main','claude/x'],['git merge --ff-only fix-startlijst','main'],
+const assert=require('assert');const {gitActies,naarHoofdtak}=require('./hook');const {kiesBlokken}=require('./qa');
+const bron=(cmd,branch,tak='main')=>gitActies(cmd).map(a=>naarHoofdtak(a,()=>branch,tak)).find(Boolean)||null;
+const naarMain=(cmd,branch)=>!!bron(cmd,branch);
+const wel=[['git merge --ff-only origin/claude/x && git push origin main','main'],['git merge --ff-only fix-startlijst','main'],
+  ['git push origin claude/x main','claude/x'],
   ['git push -q origin main','claude/x'],['git push origin HEAD:main','claude/x'],['git push','main'],['git push origin','main'],
   ['cd /tmp && git push origin main','claude/x']];
 const niet=[['git push -u origin claude/main-fix','claude/main-fix'],['git push -u origin claude/x','claude/x'],['git status','main'],
-  ['echo "git push origin main" > /dev/null','main'],['git checkout -q main','main'],['grep -n main index.html','main']];
+  ['echo "git push origin main" > /dev/null','main'],['git checkout -q main','main'],['grep -n main index.html','main'],
+  ['git merge origin/main','claude/x'],['git merge --abort','main'],['git push','claude/x']];
 for(const [c,b] of wel) assert.ok(naarMain(c,b),'zou de hoofdtak moeten raken: '+c);
 for(const [c,b] of niet) assert.ok(!naarMain(c,b),'zou de hoofdtak niet moeten raken: '+c);
-assert.ok(gitActies('git push origin productie').some(a=>raaktMain(a,()=>'x','productie')),'andere hoofdtak');
+assert.strictEqual(bron('git push origin productie','x','productie'),'productie','andere hoofdtak');
+// De bron is wat er echt naar de hoofdtak gaat, niet de werkmap.
+assert.strictEqual(bron('git push origin HEAD:main','claude/x'),'HEAD');
+assert.strictEqual(bron('git push origin main','claude/x'),'main');
+assert.strictEqual(bron('git push','main'),'HEAD');
+assert.strictEqual(bron('git merge --ff-only origin/claude/y','main'),'origin/claude/y');
 assert.deepStrictEqual(gitActies('git add -A && git commit -qm "x"').map(a=>a.soort),['commit']);
 assert.deepStrictEqual(gitActies('git merge --ff-only -q origin/claude/y')[0].ref,'origin/claude/y');
 // Blokkeuze met een testconfiguratie: tekst → alleen "altijd"; code → ook volledig, met aandachtspunten.

@@ -12,12 +12,12 @@ Alles wat controleert en test, op één plek, in logische blokken. Niet alles al
 | `node qa/qa.js lijst` | Altijd | Overzicht van de blokken. |
 
 ## Automatisch
-- **Hook** (`qa/hook.js`, ingesteld in `.claude/settings.json`): bij `git commit` draait hij `snel`; bij een merge of push naar main controleert hij of de blokken die bij de wijzigingen horen, voor precies die inhoud zijn geslaagd (git tree-hash in `qa/.laatste.json`; een commit van geteste inhoud houdt zijn resultaat), en noemt hij de skills. Hij herinnert en blokkeert niets, tenzij `"blokkeren": true` in `qa.config.json` staat.
+- **Hook** (`qa/hook.js`, ingesteld in `.claude/settings.json` als `node "$CLAUDE_PROJECT_DIR/qa/hook.js"`): bij `git commit` draait hij `snel`; bij een merge in of push naar main (wat er echt naartoe gaat, niet de werkmap) controleert hij of de blokken die bij de wijzigingen horen, voor precies die inhoud zijn geslaagd (git tree-hash in `qa/.laatste.json`; een commit van geteste inhoud houdt zijn resultaat), en noemt hij de skills. Hij herinnert en blokkeert niets, tenzij `"blokkeren": true` in `qa.config.json` staat.
 - **GitHub Action** (`.github/workflows/tests.yml`) draait dezelfde blokken `snel` en `volledig`: één definitie.
 - **Skill** `qa-center` (`.claude/skills/qa-center/`) vertelt Claude de momenten.
 
 ## Per app instellen (`qa.config.json`)
-`hoofdtak` (bijv. `origin/main`), `altijd` (blokken die `auto` altijd draait), `bijCommit` (blok dat de hook bij een commit draait), `blokkeren` (hook mag weigeren), `naarMainMelding`, `live` (adres en bestand voor `publiceren`), `blokken` en `regels`. De code in `qa/` is generiek en kan ongewijzigd naar een andere app.
+`hoofdtak` (bijv. `origin/main`), `altijd` (blokken die `auto` altijd draait), `bijCommit` (blok dat de hook bij een commit draait), `blokkeren` (hook mag weigeren), `naarMainSkills` (altijd genoemd bij een merge of push naar de hoofdtak), `naarMainMelding`, `live` (adres en bestand voor `publiceren`), `blokken` en `regels`. De code in `qa/` is generiek en kan ongewijzigd naar een andere app.
 
 ## Uitbreiden
 - **Nieuwe controle:** voeg in `qa.config.json` bij het juiste blok `{ "naam", "cmd" }` toe (optioneel `overslaanAls`: een opdracht die slaagt als de stap al in orde is). De runner hoeft niet te veranderen.
