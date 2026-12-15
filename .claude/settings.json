@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/herinner-skills.sh",
+            "command": "node .claude/hooks/herinner-skills.js",
             "timeout": 10,
             "statusMessage": "Controle: skills vóór main"
           }

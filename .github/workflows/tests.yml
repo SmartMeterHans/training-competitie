@@ -30,7 +30,7 @@ jobs:
         run: node kit/controleer.js
 
       - name: Unit- en standtests
-        run: node tests/unit.js && node tests/stand.js
+        run: node tests/unit.js && node tests/stand.js && node tests/hook.js
 
       - name: PostgreSQL aanwezig
         run: ls /usr/lib/postgresql/*/bin/initdb || (sudo apt-get update && sudo apt-get install -y postgresql)
