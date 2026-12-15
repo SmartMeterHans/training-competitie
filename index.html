@@ -94,7 +94,7 @@ tbody tr:hover{background:var(--surface-alt)}
 td.num,th.num{text-align:right}
 .rank{font-weight:600;font-size:var(--fs-l);color:var(--text-sterk)}
 .check-grid td{font-size:var(--fs-s)}
-.sl-time{font-weight:600;font-size:var(--fs-l)} .nw{white-space:nowrap}
+.sl-time{font-weight:600;font-size:var(--fs-l)}
 
 /* Opstelling en lijsten */
 .pl{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px var(--pad);border-top:1px solid var(--row-line)}
@@ -323,14 +323,14 @@ async function rpc(fn,args){
 const putDoc=(comp,code,path,data,round)=>rpc("tc_put",{p_comp:comp,p_code:code,p_path:path,p_data:data,p_round:round||1});
 function save(path,data,delay){
   if(!canWrite||(closingActive()&&!ui.closingSelf)) return;
-  const c=compId, code=authCode(), key=c+"|"+path, round=(S.cfg&&S.cfg.round)||1;
+  const c=compId, code=authCode(), key=c+"|"+path, round=S.cfg&&S.cfg.round;
   clearTimeout(timers[key]); pending.add(key);
   queued[key]=()=>{ delete queued[key];
     chains[key]=(chains[key]||Promise.resolve()).then(()=>putDoc(c,code,path,data,round)).then(()=>pending.delete(key)).catch(err=>{
       pending.delete(key);
       if(err&&err.code==="toegang_geweigerd"){canWrite=false;render();toast("Opslaan geweigerd: je invoercode is niet (meer) geldig.");}
       else if(err&&err.code==="ongeldige_gegevens") toast("Opslaan geweigerd: ongeldige gegevens.");
-      else if(err&&(err.code==="verouderd"||err.code==="app_verouderd")) toast(codeErr(err));
+      else if(err&&err.code==="verouderd") toast(codeErr(err));
       else toast("Opslaan mislukt. Controleer je internetverbinding en probeer het opnieuw.");
       poll();
     });
@@ -653,7 +653,7 @@ function vStartlijst(){
     for(const mt of PLAN.matches.filter(x=>g.ss.includes(x.s))){
       const [a,b]=teamsOf(mt,st), la=a?lineup(a,mt.s):null, lb=b?lineup(b,mt.s):null, sc=cfg().sched[mt.m-1]||{};
       for(let d=1;d<=3;d++){
-        const nm=(lu,t,seed)=>!t?`Nr ${seed} poule`:`<b>${esc(tname(t))}</b><br>`+(lu&&lu.duos.length===3?lu.duos[d-1].players.map(p=>`<span class="nw">${esc(p.name)}</span>`).join(" / "):"<span class='cap'>opstelling niet compleet</span>");
+        const nm=(lu,t,seed)=>!t?`Nr ${seed} poule`:`<b>${esc(tname(t))}</b><br>`+(lu&&lu.duos.length===3?lu.duos[d-1].players.map(p=>`<span class="nowrap">${esc(p.name)}</span>`).join(" / "):"<span class='cap'>opstelling niet compleet</span>");
         rows.push({t:startTime(mt,d),html:`<tr><td class="sl-time">${startTime(mt,d)}</td><td>${esc(sc.tee||1)}</td><td>${mt.fase||mt.m}</td><td>${d}</td><td>${nm(la,a,mt.seeds&&mt.seeds[0])}</td><td>${nm(lb,b,mt.seeds&&mt.seeds[1])}</td></tr>`});
       }
     }
@@ -1038,8 +1038,7 @@ async function runImport(){
 function codeErr(err){const c=err&&err.code;return ({invoercode_te_kort:"De invoercode moet minstens 8 tekens hebben.",kijkcode_te_kort:"De kijkcode moet minstens 6 tekens hebben (of leeg laten).",
   codes_gelijk:"Invoercode en kijkcode moeten verschillen.",zelfde_als_beheercode:"Gebruik voor de competitie een andere code dan de beheercode.",toegang_geweigerd:"Geweigerd: de beheercode klopt niet (meer).",
   ongeldige_gegevens:"De gegevens zijn ongeldig.",te_veel_competities:"Maximaal 50 competities.",onbekende_competitie:"Deze competitie bestaat niet meer.",
-  verouderd:"Niet opgeslagen: er is intussen een nieuwe competitieronde gestart. Het scherm is bijgewerkt.",
-  app_verouderd:"Niet opgeslagen: deze versie van de app is verouderd. Ververs de pagina (of sluit de app en open hem opnieuw)."})[c]||"Opslaan mislukt. Controleer je internetverbinding.";}
+  verouderd:"Niet opgeslagen: er is intussen een nieuwe competitieronde gestart. Het scherm is bijgewerkt."})[c]||"Opslaan mislukt. Controleer je internetverbinding.";}
 function ncError(){
   const name=ui.nc.name.trim(), n=parseTeams(ui.nc.text,true).length, edit=ui.nc.edit.trim(), view=ui.nc.view.trim();
   if(!name) return "Vul een naam voor de competitie in.";

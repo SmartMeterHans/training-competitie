@@ -3,7 +3,7 @@
 // Gebruik: node tests/handleiding-schermen.js [map]   (standaard: schermafdrukken/handleiding/, staat in .gitignore)
 // Bestandsnamen volgen de hoofdstukken van de handleiding (bijv. 4-2-wedstrijd.png).
 const path=require('path');const fs=require('fs');
-const {open,login,reset,done,BASE_CFG,call}=require('./browser');
+const {open,login,click,tab,reset,done,BASE_CFG,call}=require('./browser');
 const DIR=path.resolve(process.argv[2]||path.join(__dirname,'..','schermafdrukken','handleiding'));
 const PHONE={width:390,height:844}, WIDE={width:1100,height:900};
 
@@ -27,13 +27,10 @@ function scenario(extraCfg={}){
 }
 const ADMIN='beheer-geheim', LIVE='https://smartmeterhans.github.io/training-competitie/';
 const admin=(action,args)=>{const r=JSON.parse(call('tc_admin',{p_code:ADMIN,p_action:action,p_args:args}));if(r.error)throw new Error(action+': '+r.error);return r;};
-// Zonder meldingen (toast) en met het echte adres in plaats van het testadres.
-const tidy=pg=>pg.evaluate(live=>{const t=document.getElementById('toast');if(t)t.style.display='none';
-  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;(n=w.nextNode());)n.nodeValue=n.nodeValue.replace('http://local/index.html',live);},LIVE);
-const shot=async(pg,name,sel)=>{await tidy(pg);const f=path.join(DIR,name+'.png');
-  if(sel) await pg.locator(sel).first().screenshot({path:f}); else await pg.screenshot({path:f});};
-const tab=async(pg,k)=>{await pg.click(`[data-tab="${k}"]`);await pg.waitForTimeout(400);};
-const clickText=async(pg,txt)=>{await pg.getByText(txt,{exact:false}).first().click();await pg.waitForTimeout(400);};
+// App op het live adres (dus ook de echte links in Beheer), scherp (2x) en zonder meldingen (toast) in beeld.
+const start=async viewport=>{const t=await open(undefined,{scale:2,viewport,base:LIVE});
+  await t.pg.addStyleTag({content:'#toast{display:none!important}'});return t;};
+const shot=(pg,name,sel)=>{const f=path.join(DIR,name+'.png');return sel?pg.locator(sel).first().screenshot({path:f}):pg.screenshot({path:f});};
 
 (async()=>{
   fs.mkdirSync(DIR,{recursive:true});
@@ -41,16 +38,21 @@ const clickText=async(pg,txt)=>{await pg.getByText(txt,{exact:false}).first().cl
   // Tweede competitie, zodat de keuzelijst bovenaan verschijnt; wordt aan het eind weer verwijderd.
   const extra=admin('create',{edit:'invoer-vrijdag-1',view:'',docs:{'config/main':{name:'Winter Heren Vrijdag',teams:['Vrijdag A','Vrijdag B','Vrijdag C'].map(name=>({name,rule:'vrij'}))}}}).id;
   try{
-  scenario();
   // Telefoon: wat spelers en captains zien.
-  let t=await open(undefined,{scale:2});const pg=t.pg;await pg.setViewportSize(PHONE);await pg.reload();await pg.waitForTimeout(1500);
-  await pg.click('[data-login]');await pg.waitForTimeout(300);await shot(pg,'3-inloggen');
-  await pg.fill('#code-in','invoer-test-1');await pg.press('#code-in','Enter');await pg.waitForTimeout(1500);
-  await tab(pg,'uitslagen');await pg.click('[data-sess="3"]');await pg.waitForTimeout(400);await shot(pg,'4-1-speeldag-starten');
-  await pg.click('[data-sess="2"]');await pg.waitForTimeout(400);await shot(pg,'4-2-wedstrijd','section.card');
-  await pg.click('[data-sess="1"]');await pg.waitForTimeout(400);await shot(pg,'4-4-afgerond');
-  await tab(pg,'opstelling');await pg.click('[data-team="1"]');await pg.click('[data-round="3"]');await pg.waitForTimeout(300);
-  await pg.click('[data-assign="t1p1|A"]');await pg.click('[data-assign="t1p2|A"]');for(const [p,k] of [[3,'B'],[4,'B'],[5,'C'],[6,'C']]) await pg.click(`[data-assign="t1p${p}|${k}"]`);await pg.waitForTimeout(600);
+  scenario();
+  let t=await start(PHONE);const pg=t.pg;
+  await click(pg,'[data-login]',300);
+  await shot(pg,'3-inloggen');
+  await pg.click('[data-logincancel]');
+  await login(pg);
+  await tab(pg,'uitslagen');
+  await click(pg,'[data-sess="3"]');await shot(pg,'4-1-speeldag-starten');
+  await click(pg,'[data-sess="2"]');await shot(pg,'4-2-wedstrijd','section.card');
+  await click(pg,'[data-sess="1"]');await shot(pg,'4-4-afgerond');
+  await tab(pg,'opstelling');
+  await click(pg,'[data-team="1"]');
+  await click(pg,'[data-round="3"]');
+  for(const [p,k] of [[1,'A'],[2,'A'],[3,'B'],[4,'B'],[5,'C'],[6,'C']]) await click(pg,`[data-assign="t1p${p}|${k}"]`,100);
   await shot(pg,'5-opstelling');
   await tab(pg,'stand');await shot(pg,'6-stand');
   await tab(pg,'startlijst');await shot(pg,'7-startlijst');
@@ -58,28 +60,30 @@ const clickText=async(pg,txt)=>{await pg.getByText(txt,{exact:false}).first().cl
 
   // Breed: instellingen en beheer (organisator werkt meestal op een computer).
   scenario();
-  t=await open(undefined,{scale:2});const p2=t.pg;await p2.setViewportSize(WIDE);await shot(p2,'2-2-bovenbalk','header');await login(p2);
+  t=await start(WIDE);const p2=t.pg;
+  await shot(p2,'2-2-bovenbalk','header');
+  await login(p2);
   await tab(p2,'stand');await shot(p2,'6-stand-breed');
-  await tab(p2,'instellingen');await p2.click('[data-pastetoggle="1"]');await p2.waitForTimeout(300);
+  await tab(p2,'instellingen');
+  await click(p2,'[data-pastetoggle="1"]',300);
   await p2.fill('#paste-1','Hendrik Verbeek 12,4\nOtto Lammers 18');await p2.waitForTimeout(600);
   await shot(p2,'8-5-spelers-plakken','section.card:has(#paste-1)');
-  await tab(p2,'stand');await p2.click('[data-nrgo="1"]');await p2.waitForTimeout(400);
-  await shot(p2,'10-bevestiging','section.card:has([data-nrok])');
-  await p2.click('[data-logout]');await p2.waitForTimeout(500);
-  await p2.click('[data-login]');await p2.fill('#code-in','beheer-geheim');await p2.press('#code-in','Enter');await p2.waitForTimeout(1500);
+  await tab(p2,'stand');
+  await click(p2,'[data-nrgo="1"]');await shot(p2,'10-bevestiging','section.card:has([data-nrok])');
+  await click(p2,'[data-logout]',500);
+  await login(p2,ADMIN,'Beheer aan');
   await tab(p2,'beheer');await shot(p2,'9-1-beheer');
   const csv=path.join(DIR,'..','import-voorbeeld.csv');
   fs.writeFileSync(csv,'Competitie;Voornaam;Achternaam;Handicap;Team\nWinter Heren Zondag;Hendrik;Verbeek;12,4;Heren 1\nWinter Heren Zondag;Jaap;Smit;9,7;Heren 1\n'+
     'Winter Heren Vrijdag;Otto;Lammers;8,1;Vrijdag A\nWinter Heren Vrijdag;Ger;van der Laan ©;15,0;Vrijdag A\nWinter Heren Vrijdag;Bram;de Wit;22,3;Vrijdag B\n');
   await p2.setInputFiles('#imp-sheet',csv);await p2.waitForTimeout(1200);fs.unlinkSync(csv);
-  await shot(p2,'9-2-import',`section.card:has(#imp-sheet)`);
+  await shot(p2,'9-2-import','section.card:has(#imp-sheet)');
   await done(t,'Breed klaar.');
 
   // Wachtscherm op een tweede apparaat tijdens een nieuwe competitieronde.
   scenario({closing:new Date().toISOString()});
-  t=await open(undefined,{scale:2});await t.pg.setViewportSize(PHONE);await t.pg.reload();await t.pg.waitForTimeout(1500);await shot(t.pg,'10-wachtscherm');
+  t=await start(PHONE);await shot(t.pg,'10-wachtscherm');
   await done(t,'Wachtscherm klaar.');
-
   } finally { admin('delete',{comp:extra}); reset(ORIG); }
   console.log('Opgeslagen in '+DIR+' (testcompetitie teruggezet).');
 })();

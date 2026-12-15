@@ -9,7 +9,7 @@ De app (`index.html`) heeft geen build-stap. Deze tests draaien lokaal; er gaan 
 | `stand.js` | Telling en rangorde volgens NGF-reglement art. 7.12–7.14 (elk criterium apart), finale-indeling, eindrangschikking | Node |
 | `setup-db.sh` | Lokale PostgreSQL met de scripts uit `supabase/`, beheercode `beheer-geheim`, testcompetitie `test` (invoercode `invoer-test-1`, fictieve spelers) | PostgreSQL 15+ |
 | `srv.js` | Nagebootste Supabase-API: voert `public.tc_*` uit als rol `anon` via `psql` | psql |
-| `browser.js` | Herbruikbaar voor e2e: `open` (optie `scale` voor scherpe schermafdrukken), `login`, `state`, `put`, `importDocs`, `reset` (beginstand testcompetitie) | Playwright |
+| `browser.js` | Herbruikbaar voor e2e: `open` (opties `scale`, `viewport`, `base`), `login` (met verwachte knoptekst, ook voor de beheercode), `click`, `tab`, `login`, `state`, `put`, `importDocs`, `reset` (beginstand testcompetitie) | Playwright |
 | `e2e-speeldag.js` | Chromium-test: inloggen, uitslag invoeren, speeldag starten/afronden/heropenen | Playwright + `setup-db.sh` |
 | `e2e-competitieronde.js` | Nieuwe competitieronde: archief, wissen, behouden, oudere archieven, uitslag die nog onderweg is, tweede apparaat (wachtscherm), servercontrole op verouderde config, uitslagen uit een andere ronde of van een oude app (script 6) | Playwright + `setup-db.sh` |
 

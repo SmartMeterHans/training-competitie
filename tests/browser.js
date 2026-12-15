@@ -6,23 +6,29 @@ const {chromium}=require('playwright');const path=require('path');const {call}=r
 const ROOT=path.join(__dirname,'..');
 const COMP='test', CODE='invoer-test-1';
 
-// scale: deviceScaleFactor (2 voor scherpe schermafdrukken in documenten).
-async function open(comp=COMP,{scale=1}={}){
-  const browser=await chromium.launch();const ctx=await browser.newContext({viewport:{width:1100,height:900},deviceScaleFactor:scale});const pg=await ctx.newPage();
+// Opties: scale = deviceScaleFactor (2 voor scherpe schermafdrukken), viewport = schermmaat,
+// base = adres waarop de app vanaf schijf wordt geserveerd (bijv. het live adres voor schermafdrukken).
+async function open(comp=COMP,{scale=1,viewport={width:1100,height:900},base='http://local/'}={}){
+  const browser=await chromium.launch();const ctx=await browser.newContext({viewport,deviceScaleFactor:scale});const pg=await ctx.newPage();
+  const basePath=new URL(base).pathname;
   const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await ctx.route('https://x.supabase.co/**',async r=>{const fn=r.request().url().split('/').pop();const body=JSON.parse(r.request().postData()||'{}');
     try{r.fulfill({contentType:'application/json',body:call(fn,body)});}catch(e){r.fulfill({status:500,body:String(e)});}});
-  await ctx.route('http://local/**',r=>{const f=path.normalize(decodeURIComponent(new URL(r.request().url()).pathname)).replace(/^[\/\\]+/,'')||'index.html';
+  await ctx.route(base+'**',r=>{const f=path.normalize(decodeURIComponent(new URL(r.request().url()).pathname.slice(basePath.length))).replace(/^[\/\\]+/,'')||'index.html';
     if(f.startsWith('..')) return r.fulfill({status:404});
     if(f==='config.js') return r.fulfill({contentType:'application/javascript',body:'window.TC_CONFIG={supabaseUrl:"https://x.supabase.co",supabaseAnonKey:"sb_publishable_test"};'});
     r.fulfill({path:path.join(ROOT,f)});});
-  await pg.goto('http://local/index.html?c='+comp);await pg.waitForTimeout(1500);
+  await pg.goto(base+'index.html?c='+comp);await pg.waitForTimeout(1500);
   return {browser,ctx,pg,errs};
 }
-async function login(pg,code=CODE){
+// Inloggen; expect = tekst op de knop daarna ('Beheer aan' bij de beheercode).
+async function login(pg,code=CODE,expect='Invoer aan'){
   await pg.click('[data-login]');await pg.fill('#code-in',code);await pg.press('#code-in','Enter');await pg.waitForTimeout(1500);
-  if(!(await pg.innerText('#authbtn')).includes('Invoer aan')) fail('inloggen');
+  if(!(await pg.innerText('#authbtn')).includes(expect)) fail('inloggen');
 }
+// Klikken en de app even laten tekenen; tab = tabblad openen.
+const click=async(pg,sel,ms=400)=>{await pg.click(sel);await pg.waitForTimeout(ms);};
+const tab=(pg,k)=>click(pg,`[data-tab="${k}"]`);
 // Database-stand rechtstreeks (zonder de app): {version, docs, canEdit}
 const state=(comp=COMP,code=CODE)=>JSON.parse(call('tc_state',{p_comp:comp,p_code:code,p_since:-1}));
 // round: competitieronde van de invoer (zoals de app); null = oude app zonder rondenummer.
@@ -39,4 +45,4 @@ async function done(t,okMsg){
   if(!process.exitCode) console.log(okMsg);
   await t.browser.close();
 }
-module.exports={reset,BASE_CFG,open,login,state,put,importDocs,fail,done,call,COMP,CODE};
+module.exports={reset,BASE_CFG,open,login,click,tab,state,put,importDocs,fail,done,call,COMP,CODE};
