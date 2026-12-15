@@ -22,7 +22,7 @@ function gewijzigd(ref){
 }
 // Inhoud van de werkmap als git tree-hash (zoals hij gecommit zou worden), zonder de echte index te raken.
 function inhoud(){
-  const env={GIT_INDEX_FILE:path.join(__dirname,'.index-qa')};
+  const env={GIT_INDEX_FILE:path.resolve(ROOT,git('rev-parse --git-dir'),'index-qa')};   // in .git, anders telt hij zelf mee
   git('read-tree HEAD',env);git('add -A',env);const t=git('write-tree',env);
   try{fs.unlinkSync(env.GIT_INDEX_FILE);}catch(e){}
   return t;

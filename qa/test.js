@@ -19,4 +19,7 @@ assert.deepStrictEqual(kiesBlokken(['OVERDRACHT.md'],C).blokken,['snel']);
 assert.deepStrictEqual(kiesBlokken(['qa/LESSEN.md'],C).blokken,['snel'],'tekst in een codemap vraagt geen e2e');
 const k=kiesBlokken(['index.html','supabase/7_x.sql'],C);
 assert.deepStrictEqual(k.blokken,['snel','volledig']); assert.deepStrictEqual(k.letOp,['script eerst','handleiding']);
+// Inhoud: een schone werkmap heeft dezelfde tree-hash als HEAD (zo houdt een commit van geteste inhoud zijn resultaat).
+const qa=require('./qa');
+if(!qa.git('status --porcelain')) assert.strictEqual(qa.inhoud(),qa.inhoudVan('HEAD'),'inhoud() moet bij een schone werkmap gelijk zijn aan HEAD');
 console.log('QA-Center-test geslaagd.');
