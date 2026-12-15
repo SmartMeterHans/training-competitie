@@ -6,8 +6,9 @@ const {chromium}=require('playwright');const path=require('path');const {call}=r
 const ROOT=path.join(__dirname,'..');
 const COMP='test', CODE='invoer-test-1';
 
-async function open(comp=COMP){
-  const browser=await chromium.launch();const ctx=await browser.newContext({viewport:{width:1100,height:900}});const pg=await ctx.newPage();
+// scale: deviceScaleFactor (2 voor scherpe schermafdrukken in documenten).
+async function open(comp=COMP,{scale=1}={}){
+  const browser=await chromium.launch();const ctx=await browser.newContext({viewport:{width:1100,height:900},deviceScaleFactor:scale});const pg=await ctx.newPage();
   const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await ctx.route('https://x.supabase.co/**',async r=>{const fn=r.request().url().split('/').pop();const body=JSON.parse(r.request().postData()||'{}');
     try{r.fulfill({contentType:'application/json',body:call(fn,body)});}catch(e){r.fulfill({status:500,body:String(e)});}});

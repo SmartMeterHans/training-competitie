@@ -9,7 +9,7 @@ De app (`index.html`) heeft geen build-stap. Deze tests draaien lokaal; er gaan 
 | `stand.js` | Telling en rangorde volgens NGF-reglement art. 7.12–7.14 (elk criterium apart), finale-indeling, eindrangschikking | Node |
 | `setup-db.sh` | Lokale PostgreSQL met de scripts uit `supabase/`, beheercode `beheer-geheim`, testcompetitie `test` (invoercode `invoer-test-1`, fictieve spelers) | PostgreSQL 15+ |
 | `srv.js` | Nagebootste Supabase-API: voert `public.tc_*` uit als rol `anon` via `psql` | psql |
-| `browser.js` | Herbruikbaar voor e2e: `open`, `login`, `state`, `put`, `importDocs`, `reset` (beginstand testcompetitie) | Playwright |
+| `browser.js` | Herbruikbaar voor e2e: `open` (optie `scale` voor scherpe schermafdrukken), `login`, `state`, `put`, `importDocs`, `reset` (beginstand testcompetitie) | Playwright |
 | `e2e-speeldag.js` | Chromium-test: inloggen, uitslag invoeren, speeldag starten/afronden/heropenen | Playwright + `setup-db.sh` |
 | `e2e-competitieronde.js` | Nieuwe competitieronde: archief, wissen, behouden, oudere archieven, uitslag die nog onderweg is, tweede apparaat (wachtscherm), servercontrole op verouderde config | Playwright + `setup-db.sh` |
 
@@ -24,7 +24,9 @@ Gebruik nooit echte spelersnamen of codes in tests of fixtures: de repository is
 Elke e2e-test zet de testcompetitie eerst terug met `reset()`, zodat de volgorde niet uitmaakt.
 
 ## Schermafdrukken
-`node tests/schermafdrukken.js [map]` maakt na `bash tests/setup-db.sh` van elk tabblad een schermafdruk (breed en telefoon) met fictieve gegevens. Standaardmap `schermafdrukken/` (in `.gitignore`). Handig voor de handleidingen en om een ontwerpwijziging te bekijken.
+`node tests/schermafdrukken.js [map]` maakt na `bash tests/setup-db.sh` van elk tabblad een schermafdruk (breed en telefoon) met fictieve gegevens. Standaardmap `schermafdrukken/` (in `.gitignore`). Handig om een ontwerpwijziging te bekijken.
+
+`node tests/handleiding-schermen.js [map]` maakt de afbeeldingen voor de Word-handleidingen: één scherpe PNG (2x) per plaatsaanduiding, genoemd naar het hoofdstuk (bijv. `4-2-wedstrijd.png`). Het script zet een vast scenario met verzonnen namen klaar en maakt tijdelijk een tweede competitie aan; aan het eind zet het de testcompetitie terug. Standaardmap `schermafdrukken/handleiding/`.
 
 ## Kitkopie
 `node kit/controleer.js` controleert of `kit/` nog gelijk is aan de hans-kit-versie in `kit/KIT-VERSIE.json`. Draait ook in de GitHub Action.
