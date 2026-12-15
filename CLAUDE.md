@@ -47,6 +47,16 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 - Stijl: huisstijl hans-kit v0.11 (zie de kit en zijn `README.md`). `kit/` is een ongewijzigde kopie, gemaakt met het kopieergereedschap van de kit; `node kit/controleer.js` bewaakt dat. Niet in `kit/` wijzigen: verbeteringen eerst in de kit, dan opnieuw kopiëren. App-eigen stijl (wedstrijdpanelen, stappers) staat in `<style>` in `index.html`, alleen met kleurtokens. Geen donkere modus. Alles van een competitie op één scherm, onnodige info verborgen; hergebruik van functies.
 - Handleidingen (Word, .docx) staan buiten de repo: H:\My Drive\- NGF Golf Competitie\z-ideeen\Appje\handleidingen en C:\Users\KardolH\Apps\golf-competitie\handleidingen. Een cloudsessie kan daar niet bij: Hans uploadt ze, schermafdrukken met `node tests/handleiding-schermen.js`. Werk ze bij als de functionaliteit verandert (hoofdstukken: Uitslagen, Opstelling, Stand, Startlijst, Instellingen, Beheer, Nieuwe competitieronde, Bijlage techniek).
 
+## Skills: vaste momenten
+Voer deze skills altijd uit op het genoemde moment, zonder dat Hans erom vraagt. Meld kort welke skill je hebt gebruikt en wat eruit kwam.
+- **Vóór een scherm, knop, kleur of indeling maken of wijzigen:** `anthropic-skills:zakelijke-ui` (huisstijl).
+- **Vóór een nieuwe functie of stijlregel:** `anthropic-skills:hans-bouwstenen` (bestaat het al in de kit of in `index.html`?).
+- **Na een codewijziging, vóór de commit:** `/simplify` (hergebruik, eenvoud, efficiëntie).
+- **Vóór de merge naar `main`:** `/code-review` op de branch (niveau `medium`; `high` bij database- of telwijzigingen). Bevindingen eerst oplossen of aan Hans voorleggen.
+- **Bij publiceren naar `main`:** `anthropic-skills:publish-github-site` (controle, push, fast-forward, live-check).
+- **Bij de Word-handleidingen:** `anthropic-skills:docx` (valideren en als pdf bekijken vóór levering).
+- **Bij een plan, tekst of voorstel van Hans:** `anthropic-skills:brutal` (eerlijke kritiek).
+
 ## Voorgeschiedenis (kort)
 - **Okt 2026:** Excel-planner (.xlsm) voor de NGF-competitie, daarna een 9-holes Training Competitie met 4 teams, eerst als claude.ai-artifact.
 - **7 nov 2026:**

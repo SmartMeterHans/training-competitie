@@ -20,7 +20,8 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 
 ## Publiceren
 1. Werk op een branch, nooit direct op `main`.
-2. Wacht tot de GitHub Action **Tests** groen is (of draai de tests lokaal, zie `tests/README.md`).
-3. Een databasewijziging: eerst het nieuwe script in de Supabase SQL Editor uitvoeren.
-4. Alleen fast-forward naar `main`, na akkoord van Hans.
-5. Controleer de live versie: zoek een nieuwe functienaam in de opgehaalde `index.html`.
+2. Na de wijziging en vóór de commit: `/simplify`. Vóór de merge: `/code-review` (zie "Skills: vaste momenten" in `CLAUDE.md`).
+3. Wacht tot de GitHub Action **Tests** groen is (of draai de tests lokaal, zie `tests/README.md`).
+4. Een databasewijziging: eerst het nieuwe script in de Supabase SQL Editor uitvoeren.
+5. Alleen fast-forward naar `main`, na akkoord van Hans.
+6. Controleer de live versie: zoek een nieuwe functienaam in de opgehaalde `index.html`.
