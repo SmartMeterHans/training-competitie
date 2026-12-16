@@ -1,4 +1,4 @@
-// QA-Center · v1.4 (hans-kit) — draait de controles uit qa.config.json in logische blokken.
+// QA-Center · v1.5 (hans-kit) — draait de controles uit qa.config.json in logische blokken.
 // Gebruik:  node qa/qa.js <blok>        bijv. snel, volledig, publiceren, handleiding
 //           node qa/qa.js auto          kiest de blokken op grond van wat er is gewijzigd t.o.v. de hoofdtak
 //           node qa/qa.js lijst         toont de blokken, wanneer ze horen en welke skills erbij horen
@@ -16,7 +16,9 @@ const hoofdtak=()=>cfg().hoofdtak||'origin/main';                 // bijv. origi
 // Remote en branch van de hoofdtak: "origin/release/v2" → {remote:'origin', tak:'release/v2'}; "main" → {remote:'', tak:'main'}.
 const hoofdtakDelen=()=>{const h=hoofdtak(), i=h.indexOf('/');return i<0?{remote:'',tak:h}:{remote:h.slice(0,i),tak:h.slice(i+1)};};
 const sh=(cmd,opts={})=>spawnSync(cmd,{shell:true,cwd:ROOT,encoding:'utf8',...opts});
-const gitR=(args,env)=>sh('git '+args,env?{env:{...process.env,...env}}:{});
+// git zonder shell: op Windows is de shell cmd, en die eet tekens als ^ op (HEAD^{tree} werd HEAD{tree}).
+// Daarom alleen argumenten zonder spaties of aanhalingstekens.
+const gitR=(args,env)=>spawnSync('git',args.split(/\s+/).filter(Boolean),{cwd:ROOT,encoding:'utf8',...(env?{env:{...process.env,...env}}:{})});
 const git=(args,env)=>{const r=gitR(args,env);return r.status===0?r.stdout.trim():'';};
 
 // Gewijzigde bestanden t.o.v. de hoofdtak. Zonder ref: de branch plus niet-gecommitte en nieuwe bestanden.

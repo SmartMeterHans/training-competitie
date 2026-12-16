@@ -29,6 +29,7 @@ const k=kiesBlokken(['index.html','supabase/7_x.sql'],C);
 assert.deepStrictEqual(k.blokken,['snel','volledig']); assert.deepStrictEqual(k.letOp,['script eerst','handleiding']);
 // Inhoud: een schone werkmap heeft dezelfde tree-hash als HEAD (zo houdt een commit van geteste inhoud zijn resultaat).
 const qa=require('./qa');
+assert.match(qa.inhoudVan('HEAD'),/^[0-9a-f]{40,64}$/,'inhoudVan(HEAD) geeft een tree-hash (op Windows faalde ^ via cmd)');
 if(!qa.git('status --porcelain')) assert.strictEqual(qa.inhoud(),qa.inhoudVan('HEAD'),'inhoud() moet bij een schone werkmap gelijk zijn aan HEAD');
 // Algemene git-opties vóór het subcommando (zoals de publicatie-skill ze gebruikt).
 assert.strictEqual(bron('git -c push.negotiate=true push -q origin main','claude/x'),'main','git -c … push');
