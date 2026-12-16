@@ -15,7 +15,9 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 
 ## Openstaand
 
-- **Wedstrijden op eigen datum (idee, 16 dec):** de teams plannen hun poulewedstrijden zelf. De app gaat uit van één speeldag per ronde (datum bij starten, startlijst per datum). Werkt, maar een datum per wedstrijd zou beter passen (startlijst en uitslagen per gespeelde datum). Pas bouwen als Hans erom vraagt.
+- **Datum per wedstrijd (gebouwd, 16 dec):** standaard per ronde; zie CLAUDE.md, Spelregels.
+- **Poules (gebouwd, 17 dec):** één Wintercompetitie met poule A (Heren 1-4, Dames 1) en B (Heren 50+ S.2, 65+ S.1-3, Dames S.1), 20 poulewedstrijden en 4 finales op één finaledag. Oude competities Zondag en Vrijdag verwijderd (back-up naar Hans). De poules zijn na de import met SQL gezet, omdat de import ze niet had opgeslagen (vermoedelijk oude app in de browsercache).
+- **Idee voor later (Hans, 17 dec):** het importvoorbeeld bij Beheer per team de herkende poule laten tonen ("Heren 1 · poule A"), zodat ontbrekende poules vóór het importeren opvallen. Vriendschappelijke wedstrijden van vrije teams komen bewust niet in de app.
 - **QA-Center stap 3:** andere apps aansluiten (ritboek, reparatie-bonnen, the-dividend), elk in een eigen sessie op die repo met `node <hans-kit>/tools/qa-naar-app.js .` (zie skill `qa-center`, "Een app aansluiten"). Hook nog testen op Hans' Windows-pc (vraagt Git Bash vanwege `$CLAUDE_PROJECT_DIR`).
 - **QA-Center verbeterpunten (in hans-kit):** tekst met `&& git commit` binnen aanhalingstekens telt nog als git-opdracht (alleen een overbodige herinnering). Skill `publish-github-site` bijwerken: pushen vanuit de cloud kan nu wel (staat op claude.ai).
 
