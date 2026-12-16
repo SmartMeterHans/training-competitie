@@ -2,16 +2,18 @@
 
 Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `CLAUDE.md`; de tests in `tests/README.md`.
 
-## Stand per 15 december 2026
+## Stand per 16 december 2026
 - **Live:** GitHub Pages vanuit `main`, https://smartmeterhans.github.io/training-competitie/.
 - **Functies live:** stand volgens NGF Competitiereglement 2026 art. 7.12–7.14, vergrendeling bij nieuwe competitieronde, herstelde tester-bevindingen, huisstijl hans-kit v0.11 (zie `CLAUDE.md`), één melding per wedstrijd voor een onvolledige opstelling, winnend duo vet, finaleplaatsen in de stand.
 - **Database (Supabase):** scripts 1, 3, 4, 5 en 6 uitgevoerd. Script 5 (`tc_put` weigert een config met een lagere ronde) staat live sinds 4 december 2026. Script 6 (uitslagen en opstellingen alleen in de huidige ronde; een oude app kan niets meer opslaan) staat live sinds 15 december 2026, samen met de app die `p_round` meestuurt. Daarmee is het restrisico bij een nieuwe competitieronde gesloten.
 - **Tests:** draaien bij elke push en pull request via GitHub Actions (`.github/workflows/tests.yml`). Faalt de stap die de browser installeert op een pakketbron (403), dan ligt het aan GitHub: de mislukte job één keer opnieuw starten.
 - **Clubregels naast het reglement (op verzoek van de wedstrijdcommissie):** bonuspunt bij een gelijk aantal holes 0,5 elk; "onderling" bij 3 of meer gelijke teams telt alleen tegen de gelijk staande teams. Staat in de handleiding (hoofdstuk 11).
-- **QA-Center (stap 1 en 2, 15 en 16 december 2026):** alle controles en tests in blokken met vaste momenten: `qa.config.json`, `node qa/qa.js snel|auto|volledig|publiceren|handleiding`, hook `qa/hook.js`, skill `qa-center`, lessen in `qa/LESSEN.md`. De GitHub Action draait dezelfde blokken. Het generieke deel komt sinds 16 december uit hans-kit (QA-Center v1.3, `tools/qa-naar-app.js`). Zie `qa/README.md`.
+- **QA-Center (stap 1 en 2, 15 en 16 december 2026):** alle controles en tests in blokken met vaste momenten: `qa.config.json`, `node qa/qa.js snel|auto|volledig|publiceren|handleiding`, hook `qa/hook.js`, skill `qa-center`, lessen in `qa/LESSEN.md`. De GitHub Action draait dezelfde blokken. Het generieke deel komt sinds 16 december uit hans-kit (QA-Center v1.4, `tools/qa-naar-app.js`). Zie `qa/README.md`.
 - **Handleidingen (Word):** bijgewerkt op 15 december 2026 naar "versie december 2026": nieuwe look, alle schermafdrukken, bonuspunt, Stand volgens art. 7.13 met Loting, wachtscherm, eigen keuzes van de club, script 5 en de keep-alive. De installatiehandleiding is ook gecorrigeerd: de SQL-scripts staan wel in de repo en de map `kit` moet mee bij uploaden.
 
 ## Openstaand
+
+- **Opruimen (Hans, laptop):** alle `claude/...`-branches op GitHub zitten volledig in `main` (gecontroleerd 16 december) en mogen weg; een cloudsessie mag geen branches verwijderen. Opdracht in de chat van 16 december, of op GitHub via Branches.
 
 - **QA-Center stap 3:** andere apps aansluiten (ritboek, reparatie-bonnen, the-dividend), elk in een eigen sessie op die repo met `node <hans-kit>/tools/qa-naar-app.js .` (zie skill `qa-center`, "Een app aansluiten"). Hook nog testen op Hans' Windows-pc (vraagt Git Bash vanwege `$CLAUDE_PROJECT_DIR`).
 - **QA-Center verbeterpunten (in hans-kit):** tekst met `&& git commit` binnen aanhalingstekens telt nog als git-opdracht (alleen een overbodige herinnering). Skill `publish-github-site` bijwerken: pushen vanuit de cloud kan nu wel (staat op claude.ai).
