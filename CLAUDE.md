@@ -42,7 +42,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 
 ## Werkwijze
 - Testen via het QA-Center (zie hieronder): `node qa/qa.js snel` bij elke commit, `node qa/qa.js auto` vóór een merge naar `main` (draait bij logica-, UI- of databasewijzigingen ook de e2e-tests). Herbruikbare testhulpen: `tests/lib.js` en `tests/browser.js`.
-- Een databasewijziging gaat via een nieuw genummerd script in `supabase/` (bijvoorbeeld `5_….sql`), idempotent (`create or replace`, `if not exists`). Hans voert het uit in de Supabase SQL Editor; Claude kan Supabase niet rechtstreeks bereiken. Zet het script live vóórdat de app die het nodig heeft online komt.
+- Een databasewijziging gaat via een nieuw genummerd script in `supabase/` (bijvoorbeeld `5_….sql`), idempotent (`create or replace`, `if not exists`). Hans voert het uit in de Supabase SQL Editor, of Claude via de Supabase-koppeling als die in de sessie beschikbaar is (project-id `dzcjvyaokxclnjntorvx`). Wijzigen of verwijderen in de database alleen na expliciet akkoord van Hans en na een reservekopie (het gratis abonnement maakt er geen). Zet het script live vóórdat de app die het nodig heeft online komt.
 - Na een push staat GitHub Pages binnen ongeveer een minuut live. Controleer de live versie, bijvoorbeeld door een nieuwe functienaam op te zoeken in de opgehaalde `index.html`.
 - Stijl: huisstijl hans-kit v0.11 (zie de kit en zijn `README.md`). `kit/` is een ongewijzigde kopie, gemaakt met het kopieergereedschap van de kit; `node kit/controleer.js` bewaakt dat. Niet in `kit/` wijzigen: verbeteringen eerst in de kit, dan opnieuw kopiëren. App-eigen stijl (wedstrijdpanelen, stappers) staat in `<style>` in `index.html`, alleen met kleurtokens. Geen donkere modus. Alles van een competitie op één scherm, onnodige info verborgen; hergebruik van functies.
 - Handleidingen (Word, .docx) staan buiten de repo: H:\My Drive\- NGF Golf Competitie\z-ideeen\Appje\handleidingen en C:\Users\KardolH\Apps\golf-competitie\handleidingen. Een cloudsessie kan daar niet bij: Hans uploadt ze, schermafdrukken met `node tests/handleiding-schermen.js`. Werk ze bij als de functionaliteit verandert (hoofdstukken: Uitslagen, Opstelling, Stand, Startlijst, Instellingen, Beheer, Nieuwe competitieronde, Bijlage techniek).
@@ -71,4 +71,5 @@ Overige vaste skills: `anthropic-skills:zakelijke-ui` vóór een scherm, knop, k
 
   Competities: Winter Heren Zondag (`?c=training`, 4 teams) en Winter Heren Vrijdag (3 teams).
 - **29 nov 2026:** project gepauzeerd en hersteld, keep-alive-workflow toegevoegd.
-- **2 dec 2026:** ontwikkeling verhuisd naar Claude Code. Openstaand: bevindingen van een externe tester.
+- **2 dec 2026:** ontwikkeling verhuisd naar Claude Code.
+- **16 dec 2026:** database leeggemaakt voor de nieuwe wintercompetitie (teamindeling): alle competities, spelers, opstellingen, uitslagen, archief en de oude tabel `docs` verwijderd; beheercode behouden. Reservekopie (zonder codes) bij Hans. Nieuwe competities via Beheer, met nieuwe links en invoercodes.
