@@ -439,9 +439,9 @@ function winner(mt,stand){const [a,b]=teamsOf(mt,stand);if(!a)return null;const 
 function startTime(mt,d){const sc=cfg().sched[mt.m-1]||{};return addMin(sc.t||"09:00",(d-1)*(num(cfg().interval)||10));}
 const sessLabel=s=>(cfg().sessions[s-1]||{}).label||("Ronde "+s);
 const sessDate=s=>(cfg().sessions[s-1]||{}).date||"";
-// Datum per wedstrijd: de eigen datum (sched[].date), anders de datum van de wedstrijd in dezelfde groep (poule of finales)
+// Datum per wedstrijd: de eigen datum (sched[].date), anders de datum van de wedstrijd in dezelfde ronde
 // waarvoor als eerste een datum is ingevoerd (sched[].dateAt), anders de datum van de speeldag.
-const groepVan=mt=>mt.fase?"finale":"poule";
+const groepVan=mt=>mt.s;   // groep = ronde (Ronde 1, …, Finales)
 function standaardDatum(groep){let eerst=null;
   for(const mt of PLAN.matches){const sc=cfg().sched[mt.m-1]||{};
     if(groepVan(mt)===groep&&sc.date&&(!eerst||(sc.dateAt||"")<(eerst.dateAt||""))) eerst=sc;}
@@ -701,7 +701,7 @@ function vInstellingen(){
   h+=`<p class="note" style="margin:0">Vrij: koppels en volgorde vrij, je kiest zelf wie duo 1, 2 en 3 is. Laagste twee niet in duo 3: regel uit de 18-holes competitie. Automatisch: spelers op handicap, 1+2, 3+4, 5+6.</p>
     <div class="actions" style="padding:0"><button class="btn" data-addteam="1" ${N>=MAXT||locked?"disabled":dis}>Team toevoegen</button><button class="btn danger" data-delteam="1" ${N<=2||locked?"disabled":dis}>Laatste team verwijderen</button></div>
     ${locked?`<p class="note" style="margin:0">Teams toevoegen of verwijderen kan alleen zolang er nog geen uitslagen zijn, omdat het speelschema dan verandert.</p>`:""}</div></section>`;
-  h+=`<h2>Speelschema</h2><p class="note">De tee times zijn een voorstel; pas ze hier aan. De teams plannen hun wedstrijden zelf: vul per wedstrijd de speeldatum in. Zonder eigen datum geldt de datum van de eerste wedstrijd in de poule (of bij de finales) waarvoor een datum is ingevuld.</p><section class="card tbl-wrap"><table><thead><tr><th>Wedstrijd</th><th>Ronde</th><th>Teams</th><th>Datum</th><th>Start duo 1</th><th>Tee</th></tr></thead><tbody>`;
+  h+=`<h2>Speelschema</h2><p class="note">De tee times zijn een voorstel; pas ze hier aan. De teams plannen hun wedstrijden zelf: vul per wedstrijd de speeldatum in. Zonder eigen datum geldt de datum van de eerste wedstrijd in dezelfde ronde waarvoor een datum is ingevuld.</p><section class="card tbl-wrap"><table><thead><tr><th>Wedstrijd</th><th>Ronde</th><th>Teams</th><th>Datum</th><th>Start duo 1</th><th>Tee</th></tr></thead><tbody>`;
   for(const mt of PLAN.matches){const sc=c.sched[mt.m-1]||{};h+=`<tr><td>${mt.fase||"Wedstrijd "+mt.m}</td><td>${esc(sessLabel(mt.s))}</td><td>${mt.L?esc(tname(mt.L))+" – "+esc(tname(mt.R)):"Nr "+mt.seeds.join(" – nr ")}</td>
     <td>${datumVeld(mt,"s")}</td><td><input type="time" id="s-t${mt.m}" data-sched="${mt.m}|t" value="${esc(sc.t)}" ${dis}></td><td><select id="s-tee${mt.m}" data-sched="${mt.m}|tee" ${dis}><option ${String(sc.tee)==="1"?"selected":""}>1</option><option ${String(sc.tee)==="10"?"selected":""}>10</option></select></td></tr>`;}
   h+=`</tbody></table></section><h2>Spelers</h2><p class="note">Maximaal ${MAXP} spelers per team. Typ je een volledige naam (bijvoorbeeld Rob Hendriks), dan maakt de app er zelf Rob H. van; de volledige naam wordt niet opgeslagen. Met <b>Spelers plakken</b> zet je een hele lijst in één keer over, bijvoorbeeld uit Excel.</p>`;

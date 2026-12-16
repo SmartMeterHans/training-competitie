@@ -34,7 +34,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
   - `laag2`: letters A, B, C; het duonummer volgt uit de gezamenlijke handicap; de twee laagste handicaps mogen niet in duo 3.
   - `auto`: 1+2, 3+4, 5+6 op handicap.
 - **Speeldagen** (`cfg.sessions[i]`: `{label, date, start, end}`): starten vult de datum in. Een afgeronde speeldag (`end`) is vergrendeld. Heropenen kan.
-- **Datum per wedstrijd** (`cfg.sched[m-1].date`, met `dateAt` = moment van eerste invoer; functie `wedDatum`): de teams plannen zelf. Zonder eigen datum geldt de datum van de wedstrijd in dezelfde groep (poule of finales) die als eerste een datum kreeg, anders de speeldagdatum. Invoeren in de wedstrijdkaart (Uitslagen) en in het speelschema (Instellingen); de startlijst groepeert per datum.
+- **Datum per wedstrijd** (`cfg.sched[m-1].date`, met `dateAt` = moment van eerste invoer; functie `wedDatum`): de teams plannen zelf. Zonder eigen datum geldt de datum van de wedstrijd in dezelfde ronde die als eerste een datum kreeg, anders de speeldagdatum. Invoeren in de wedstrijdkaart (Uitslagen) en in het speelschema (Instellingen); de startlijst groepeert per datum.
 - **Nieuwe competitieronde:** vergrendelt eerst alle apparaten (`cfg.closing`, wachtscherm, vervalt na 2 minuten), wacht 5 seconden na de laatste vergrendeling, haalt de verse stand op en archiveert dan stand en uitslagen in `archive/r<n>`. Wist uitslagen en opstellingen en verhoogt `cfg.round`. Kan met de invoer- of beheercode. `tc_put` weigert een config met een lagere ronde (`verouderd`, script 5) en uitslagen of opstellingen uit een andere ronde of van een oude app (script 6).
 
 ## Privacy (hard)
