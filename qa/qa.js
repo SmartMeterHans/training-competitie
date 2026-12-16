@@ -1,4 +1,4 @@
-// QA-Center · v1.3 (hans-kit) — draait de controles uit qa.config.json in logische blokken.
+// QA-Center · v1.4 (hans-kit) — draait de controles uit qa.config.json in logische blokken.
 // Gebruik:  node qa/qa.js <blok>        bijv. snel, volledig, publiceren, handleiding
 //           node qa/qa.js auto          kiest de blokken op grond van wat er is gewijzigd t.o.v. de hoofdtak
 //           node qa/qa.js lijst         toont de blokken, wanneer ze horen en welke skills erbij horen
@@ -22,10 +22,12 @@ const git=(args,env)=>{const r=gitR(args,env);return r.status===0?r.stdout.trim(
 // Gewijzigde bestanden t.o.v. de hoofdtak. Zonder ref: de branch plus niet-gecommitte en nieuwe bestanden.
 // Lukt de vergelijking niet (hoofdtak ontbreekt, ondiepe kloon), dan eerst ophalen; lukt het dan nog niet,
 // dan telt alles als gewijzigd: liever te veel testen dan stil overslaan.
+// De hoofdtak vers ophalen (als hij op een remote staat).
+const haalHoofdtak=()=>{const {remote,tak}=hoofdtakDelen();if(remote)git(`fetch -q ${remote} ${tak}`);};
 function gewijzigd(ref,{ophalen=true}={}){
   const diff=()=>gitR(`diff --name-only ${hoofdtak()}...${ref||'HEAD'}`);
   let r=diff();
-  if(r.status!==0&&ophalen){const {remote,tak}=hoofdtakDelen();if(remote)git(`fetch -q ${remote} ${tak}`);r=diff();}
+  if(r.status!==0&&ophalen){haalHoofdtak();r=diff();}
   if(r.status!==0){console.error(`QA: vergelijken met ${hoofdtak()} lukt niet; alles telt als gewijzigd.`);return git('ls-files').split('\n').filter(Boolean);}
   if(ref) return r.stdout.split('\n').filter(Boolean);
   const uit=[r.stdout,git('diff --name-only HEAD'),git('ls-files --others --exclude-standard')].join('\n');
@@ -111,6 +113,7 @@ if(require.main===module){
     console.log(`QA-kopie ongewijzigd: hans-kit QA-Center v${info.versie} (${info.commit}), ${Object.keys(info.bestanden).length} bestanden.`);process.exit(0);
   }
   if(wat==='auto'){
+    haalHoofdtak();                                     // verouderde hoofdtak geeft valse "let op"-meldingen
     const f=gewijzigd(), k=kiesBlokken(f);
     console.log(`Gewijzigd t.o.v. ${hoofdtak()}: ${f.length} bestand(en). Blokken: ${k.blokken.join(', ')}.`);
     for(const r of k.redenen) console.log('  Reden: '+r);
