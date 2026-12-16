@@ -52,11 +52,11 @@ Alle controles en tests in logische blokken, met vaste momenten: zie de skill `q
 - **Bij elke commit:** de hook (`qa/hook.js`) draait `node qa/qa.js snel`.
 - **Na een codewijziging, vóór de commit:** `/simplify`.
 - **Vóór een merge naar `main`:** `node qa/qa.js auto` (kiest de blokken bij de gewijzigde bestanden) en `/code-review` (medium; high bij database of telling). De hook controleert bij merge of push naar `main` of de blokken voor die versie zijn geslaagd. Alleen een herinnering, geen blokkade.
-- **Direct na de push naar `main`:** `node qa/qa.js publiceren` (live gelijk aan main), skill `anthropic-skills:publish-github-site`.
+- **Direct na de push naar `main`:** `node qa/qa.js publiceren` (live gelijk aan main), skill `publish-github-site:publish-github-site`.
 - **Schermen of functies gewijzigd:** `node qa/qa.js handleiding`, skill `anthropic-skills:docx`, `qa/hulp/docxhulp.py`.
 - **Na afloop:** nieuwe les in `qa/LESSEN.md`, liefst met een controle of regel erbij.
 
-Overige vaste skills: `anthropic-skills:zakelijke-ui` vóór een scherm, knop, kleur of indeling; `anthropic-skills:hans-bouwstenen` vóór een nieuwe functie of stijlregel; `anthropic-skills:brutal` bij een plan, tekst of voorstel van Hans. Meld kort welke skill of welk blok je hebt gebruikt en wat eruit kwam.
+Overige vaste skills: `hans-toolbox:zakelijke-ui` vóór een scherm, knop, kleur of indeling; `hans-toolbox:hans-bouwstenen` vóór een nieuwe functie of stijlregel; `brutal:brutal` bij een plan, tekst of voorstel van Hans. Meld kort welke skill of welk blok je hebt gebruikt en wat eruit kwam.
 
 ## Voorgeschiedenis (kort)
 - **Okt 2026:** Excel-planner (.xlsm) voor de NGF-competitie, daarna een 9-holes Training Competitie met 4 teams, eerst als claude.ai-artifact.

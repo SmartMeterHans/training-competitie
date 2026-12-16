@@ -4,7 +4,7 @@
   "altijd": ["snel"],
   "bijCommit": "snel",
   "blokkeren": false,
-  "naarMainSkills": ["/code-review op de branch (medium; high bij database of telling)", "anthropic-skills:publish-github-site"],
+  "naarMainSkills": ["/code-review op de branch (medium; high bij database of telling)", "publish-github-site:publish-github-site"],
   "naarMainMelding": "Naar main alleen met akkoord van Hans, fast-forward. Daarna: node qa/qa.js publiceren. Al gedaan? Meld het kort en ga door.",
   "live": { "url": "https://smartmeterhans.github.io/training-competitie/index.html", "bestand": "index.html" },
   "blokken": {
@@ -38,7 +38,7 @@
       "controles": [
         { "naam": "Live versie gelijk aan main", "cmd": "node qa/hulp/live-check.js" }
       ],
-      "skills": ["anthropic-skills:publish-github-site"],
+      "skills": ["publish-github-site:publish-github-site"],
       "daarna": "Les geleerd? Zet hem in qa/LESSEN.md (probleem → oorzaak → oplossing → waar), liefst met een controle in qa.config.json."
     },
     "handleiding": {
