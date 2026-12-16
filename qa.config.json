@@ -11,6 +11,7 @@
     "snel": {
       "wanneer": "Bij elke commit (de hook draait dit zelf). Duurt een paar seconden.",
       "controles": [
+        { "naam": "QA-kopie ongewijzigd (hans-kit)", "cmd": "node qa/qa.js controleer" },
         { "naam": "Kitkopie ongewijzigd", "cmd": "node kit/controleer.js" },
         { "naam": "Unit-tests", "cmd": "node tests/unit.js" },
         { "naam": "Stand en telling (NGF-reglement)", "cmd": "node tests/stand.js" },

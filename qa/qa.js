@@ -1,12 +1,14 @@
-// QA-Center: draait de controles uit qa.config.json in logische blokken.
+// QA-Center · v1.1 (hans-kit) — draait de controles uit qa.config.json in logische blokken.
 // Gebruik:  node qa/qa.js <blok>        bijv. snel, volledig, publiceren, handleiding
 //           node qa/qa.js auto          kiest de blokken op grond van wat er is gewijzigd t.o.v. de hoofdtak
 //           node qa/qa.js lijst         toont de blokken, wanneer ze horen en welke skills erbij horen
+//           node qa/qa.js controleer    is de QA-kopie uit hans-kit ongewijzigd? (qa/QA-VERSIE.json)
 //   --stil  alleen de samenvatting (voor de hook)
 // Het resultaat per blok komt in qa/.laatste.json (niet in git), met de inhoud (git tree-hash) waarop het draaide:
 // een commit van geteste inhoud houdt zo zijn resultaat.
 // Generiek: alles wat per app verschilt, staat in qa.config.json. Uitbreiden zonder deze code te wijzigen.
-const {spawnSync}=require('child_process');const fs=require('fs');const path=require('path');
+// Wijzig deze code niet in een app: verbeter hem in hans-kit en kopieer opnieuw (tools/qa-naar-app.js).
+const {spawnSync}=require('child_process');const fs=require('fs');const path=require('path');const crypto=require('crypto');
 const ROOT=path.join(__dirname,'..'), LAATSTE=path.join(__dirname,'.laatste.json');
 let _cfg;
 const cfg=()=>_cfg||(_cfg=JSON.parse(fs.readFileSync(path.join(ROOT,'qa.config.json'),'utf8')));
@@ -20,10 +22,10 @@ const git=(args,env)=>{const r=gitR(args,env);return r.status===0?r.stdout.trim(
 // Gewijzigde bestanden t.o.v. de hoofdtak. Zonder ref: de branch plus niet-gecommitte en nieuwe bestanden.
 // Lukt de vergelijking niet (hoofdtak ontbreekt, ondiepe kloon), dan eerst ophalen; lukt het dan nog niet,
 // dan telt alles als gewijzigd: liever te veel testen dan stil overslaan.
-function gewijzigd(ref){
+function gewijzigd(ref,{ophalen=true}={}){
   const diff=()=>gitR(`diff --name-only ${hoofdtak()}...${ref||'HEAD'}`);
   let r=diff();
-  if(r.status!==0){const {remote,tak}=hoofdtakDelen();if(remote)git(`fetch -q ${remote} ${tak}`);r=diff();}
+  if(r.status!==0&&ophalen){const {remote,tak}=hoofdtakDelen();if(remote)git(`fetch -q ${remote} ${tak}`);r=diff();}
   if(r.status!==0){console.error(`QA: vergelijken met ${hoofdtak()} lukt niet; alles telt als gewijzigd.`);return git('ls-files').split('\n').filter(Boolean);}
   if(ref) return r.stdout.split('\n').filter(Boolean);
   const uit=[r.stdout,git('diff --name-only HEAD'),git('ls-files --others --exclude-standard')].join('\n');
@@ -76,10 +78,23 @@ function draai(naam,{stil=false,gedaan=new Set()}={}){
   if(b.daarna) log(`  Daarna: ${b.daarna}`);
   return res.ok;
 }
+// Is de QA-kopie ongewijzigd? Vergelijkt de bestanden met de hashes in qa/QA-VERSIE.json (geschreven door
+// hans-kit tools/qa-naar-app.js). Geeft een lijst met afwijkingen (leeg = in orde) en de versie-info.
+function controleerKopie(){
+  const p=path.join(__dirname,'QA-VERSIE.json');
+  if(!fs.existsSync(p)) return {info:null,fout:['qa/QA-VERSIE.json ontbreekt (kopie niet gemaakt met tools/qa-naar-app.js)']};
+  const info=JSON.parse(fs.readFileSync(p,'utf8')), fout=[];
+  for(const [f,h] of Object.entries(info.bestanden||{})){
+    const q=path.join(ROOT,f);
+    if(!fs.existsSync(q)){fout.push(f+' ontbreekt');continue;}
+    if(crypto.createHash('sha256').update(fs.readFileSync(q)).digest('hex')!==h) fout.push(f+' is gewijzigd');
+  }
+  return {info,fout};
+}
 // Laatste resultaat van een blok: {ok, fouten, inhoud, tijd} of null.
 function laatste(naam){try{return JSON.parse(fs.readFileSync(LAATSTE,'utf8'))[naam]||null;}catch(e){return null;}}
 
-module.exports={cfg,git,hoofdtak,hoofdtakDelen,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste};
+module.exports={cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste};
 
 if(require.main===module){
   const args=process.argv.slice(2), stil=args.includes('--stil'), wat=args.find(a=>!a.startsWith('--'))||'lijst';
@@ -87,6 +102,11 @@ if(require.main===module){
     console.log(`QA-Center voor ${cfg().app}. Blokken:`);
     for(const [n,b] of Object.entries(cfg().blokken)) console.log(`- ${n}: ${b.wanneer}${b.skills?' Skills: '+b.skills.join('; ')+'.':''}`);
     console.log('Automatisch kiezen: node qa/qa.js auto');process.exit(0);
+  }
+  if(wat==='controleer'){
+    const {info,fout}=controleerKopie();
+    if(fout.length){console.error(`QA-kopie wijkt af${info?' van hans-kit QA-Center v'+info.versie:''}: ${fout.join(', ')}. Verbeter in hans-kit en kopieer opnieuw.`);process.exit(1);}
+    console.log(`QA-kopie ongewijzigd: hans-kit QA-Center v${info.versie} (${info.commit}), ${Object.keys(info.bestanden).length} bestanden.`);process.exit(0);
   }
   if(wat==='auto'){
     const f=gewijzigd(), k=kiesBlokken(f);

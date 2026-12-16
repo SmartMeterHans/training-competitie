@@ -2,7 +2,7 @@
 
 Wat we geleerd hebben, in het formaat van `hans-kit/LESSEN.md`: **probleem → oorzaak → oplossing → waar**.
 Een les is pas af als er een controle of regel uit volgt (kolom "Borging"). Lessen met *kit* zijn ook bruikbaar
-voor andere apps en verhuizen in stap 2 naar `hans-kit/LESSEN.md`.
+voor andere apps en staan ook in `hans-kit/LESSEN.md` (Kwaliteit, testen en publiceren).
 
 | # | Probleem | Oorzaak | Oplossing | Waar | Borging | Kit |
 |---|---|---|---|---|---|---|

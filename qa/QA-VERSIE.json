@@ -1,0 +1,15 @@
+{
+  "kit": "hans-kit",
+  "onderdeel": "QA-Center",
+  "versie": "1.1",
+  "commit": "4c4dbdc",
+  "bestanden": {
+    "qa/qa.js": "0f80a307106375a02aeb07bbde3804a805a1c466b74fd212386fd7ebf9b96210",
+    "qa/hook.js": "c3ecaefd026af7577f849da1457b33a32f39134bc968ffb8dede3f93cc9d212e",
+    "qa/test.js": "5665633141d189500ae8b727e9f8ebe52e97d014a04ee60a1fcfdd2bf9b57780",
+    "qa/README.md": "8cf87700f375374af88da6e8f0adb683d7e64d1391741d07f58b85b211720093",
+    "qa/hulp/live-check.js": "21e5981e332bde0cb9dda6d987a76a68a535d951133a8a58c0104c26ccb8c162",
+    "qa/hulp/docxhulp.py": "b0389aa2e3c65c615a38a2a1c9bafb7216d9a5a3a20fb42c6c6c043dfe7e62f6",
+    ".claude/skills/qa-center/SKILL.md": "dfe7ea878ed0fdb4d38f3ac88206bfe0e51232b2aef79dc01339826e4230bbc3"
+  }
+}

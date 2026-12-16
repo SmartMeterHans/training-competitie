@@ -3,14 +3,22 @@
 // - merge in / push naar de hoofdtak: controleert of de blokken die bij de wijzigingen horen ("regels") voor
 //                                precies de gemergede of gepushte inhoud zijn geslaagd, en noemt de skills.
 // Herinnert en informeert; blokkeert niets, tenzij "blokkeren": true in qa.config.json staat.
-const qa=require('./qa');
-
+const path=require('path');const qa=require('./qa');
+const HOME=process.env.HOME||process.env.USERPROFILE||'~';
+// Pad uit een shell-opdracht: aanhalingstekens weg, ~ naar de thuismap.
+const pad=s=>s.replace(/^["']|["']$/g,'').replace(/^~(?=[\/\\]|$)/,HOME);
 // Welke git-acties zitten er in een Bash-commando? [{soort:'commit'|'merge'|'push', ref, refs}]
-function gitActies(cmd){
-  const uit=[];
+// Alleen git in dit project telt: een `cd` naar of `git -C` met een map buiten `project` wordt overgeslagen.
+function gitActies(cmd,start=process.cwd(),project=start){
+  const uit=[], binnen=d=>{const r=path.relative(path.resolve(project),d);return !r.startsWith('..')&&!path.isAbsolute(r);};
+  let map=path.resolve(start);
   for(const deel of String(cmd).split(/&&|\|\||[;|\n]/)){
-    const w=deel.trim().split(/\s+/);
+    let w=deel.trim().split(/\s+/);
+    if(w[0]==='cd'){map=path.resolve(map,pad(w[1]||'~'));continue;}
     if(w[0]!=='git') continue;                        // alleen echte git-commando's, geen echo of grep
+    let waar=map;
+    if(w[1]==='-C'&&w[2]){waar=path.resolve(map,pad(w[2]));w=['git',...w.slice(3)];}
+    if(!binnen(waar)) continue;                       // git in een andere repo
     const opties=w.slice(1).filter(x=>x.startsWith('-')), args=w.slice(1).filter(x=>!x.startsWith('-'));
     if(args[0]==='commit') uit.push({soort:'commit'});
     if(args[0]==='merge'&&args.length>1&&!opties.some(o=>/^--(abort|continue|quit)$/.test(o))) uit.push({soort:'merge',ref:args[args.length-1]});
@@ -32,7 +40,7 @@ function naarHoofdtak(a,huidigeBranch,tak='main'){
 }
 // Welke blokken ontbreken nog voor ref? Geslaagd telt als de inhoud (tree-hash van die ref) gelijk is.
 function ontbrekend(ref){
-  const boom=qa.inhoudVan(ref), {blokken,letOp}=qa.kiesBlokken(qa.gewijzigd(ref));
+  const boom=qa.inhoudVan(ref), {blokken,letOp}=qa.kiesBlokken(qa.gewijzigd(ref,{ophalen:false}));   // geen netwerk in de hook
   const mis=blokken.filter(b=>{const l=qa.laatste(b);return !(l&&l.ok&&l.inhoud===boom);});
   return {mis,letOp,blokken};
 }
@@ -41,7 +49,7 @@ module.exports={gitActies,naarHoofdtak};
 if(require.main===module){
   let input='';process.stdin.on('data',d=>input+=d).on('end',()=>{
     let cmd='';try{cmd=(JSON.parse(input).tool_input||{}).command||'';}catch(e){}
-    const acties=gitActies(cmd);if(!acties.length) return;
+    const acties=gitActies(cmd,process.cwd(),process.env.CLAUDE_PROJECT_DIR||path.join(__dirname,'..'));if(!acties.length) return;
     const c=qa.cfg(), {tak}=qa.hoofdtakDelen(), regels=[];let melding='', weiger=false;
     if(c.bijCommit&&acties.some(a=>a.soort==='commit')){
       const ok=qa.draai(c.bijCommit,{stil:true});
