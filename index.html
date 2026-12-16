@@ -800,7 +800,7 @@ function vBeheer(){
   }
   const busy=ui.busy?"disabled":"";
   h+=`<h2>Importeren uit Excel of CSV</h2><section class="card"><div class="form">
-    <p class="note" style="margin:0">Kolommen: <b>Competitie</b>, <b>Voornaam</b>, <b>Achternaam</b>, <b>Handicap</b>, <b>Team</b> (een kolom <b>Naam</b> met de volledige naam mag ook). Per competitienaam in het bestand: bestaat de competitie al, dan worden de spelers van de genoemde teams vervangen; anders wordt ze aangemaakt. Het bestand wordt alleen in deze browser gelezen; volledige namen worden niet opgeslagen.</p>
+    <p class="note" style="margin:0">Kolommen: <b>Competitie</b>, <b>Voornaam</b>, <b>Achternaam</b>, <b>Handicap</b>, <b>Team</b> (een kolom <b>Naam</b> met de volledige naam mag ook; een kolom <b>Poule</b> met A t/m D is optioneel). Per competitienaam in het bestand: bestaat de competitie al, dan worden de spelers van de genoemde teams vervangen; anders wordt ze aangemaakt. Het bestand wordt alleen in deze browser gelezen; volledige namen worden niet opgeslagen.</p>
     <div class="actions" style="padding:0"><label class="btn" for="imp-sheet" style="display:inline-block">Bestand kiezen…</label><input type="file" id="imp-sheet" accept=".xlsx,.xls,.csv,.txt,text/csv" hidden></div>
     <div id="imp-prev" style="display:grid;gap:10px">${impPreview()}</div></div></section>`;
   h+=`<h2>Nieuwe competitie</h2><section class="card"><div class="form">
@@ -1008,9 +1008,9 @@ function rowsToComps(rows){
   if(!rows.length) return {comps:[],err:"Het bestand is leeg."};
   const hd=rows[0].map(x=>x.toLowerCase());
   const find=(...ks)=>hd.findIndex(x=>ks.some(k=>x===k||x.startsWith(k)));
-  let col={comp:find("competitie"),first:find("voornaam"),tv:find("tussenvoegsel"),last:find("achternaam"),name:find("naam","speler"),hcp:find("handicap","hcp","playing"),team:find("team")};
+  let col={comp:find("competitie"),first:find("voornaam"),tv:find("tussenvoegsel"),last:find("achternaam"),name:find("naam","speler"),hcp:find("handicap","hcp","playing"),team:find("team"),poule:find("poule")};
   let start=1;
-  if(col.comp<0&&col.team<0&&col.hcp<0){col={comp:0,first:1,tv:-1,last:2,name:-1,hcp:3,team:4};start=0;}
+  if(col.comp<0&&col.team<0&&col.hcp<0){col={comp:0,first:1,tv:-1,last:2,name:-1,hcp:3,team:4,poule:-1};start=0;}
   if(col.comp<0) col.comp=0;
   if(col.first>=0&&col.name===col.first) col.name=-1;
   if(col.team<0) return {comps:[],err:"Geen kolom Team gevonden."};
@@ -1022,6 +1022,7 @@ function rowsToComps(rows){
     if(!comp||!team||!raw){warn.push(`Regel ${i+start+1} overgeslagen: competitie, team of naam ontbreekt.`);return;}
     const key=comp.toLowerCase(); if(!map.has(key)) map.set(key,{name:comp,teams:new Map()});
     const c=map.get(key), tk=team.toLowerCase(); if(!c.teams.has(tk)) c.teams.set(tk,{name:team,players:[]});
+    const pv=col.poule>=0?(r[col.poule]||"").trim().toUpperCase():""; if(POULES.includes(pv)&&!c.teams.get(tk).poule) c.teams.get(tk).poule=pv;
     const hv=col.hcp>=0?toHcp(r[col.hcp]):null;
     c.teams.get(tk).players.push({raw,hcp:hv});
   });
@@ -1055,7 +1056,7 @@ async function runImport(){
     try{
       if(!c.existing){
         const teams=anonTeams(c.teams,[]);
-        const cfgN=normCfg({name:c.name,teams:teams.map(t=>({name:t.name,rule:"vrij"}))});
+        const cfgN=normCfg({name:c.name,teams:teams.map((t,i)=>({name:t.name,rule:"vrij",poule:c.teams[i].poule}))});
         const docs={"config/main":cfgN};
         teams.forEach((t,i)=>{docs["rosters/t"+(i+1)]={players:t.players.slice(0,MAXP).map(p=>({id:rid(),name:p.name,hcp:p.hcp==null?"":p.hcp}))};});
         await rpc("tc_admin",{p_code:store.admin,p_action:"create",p_args:{docs,edit:c.edit.trim(),view:c.view.trim()}});
