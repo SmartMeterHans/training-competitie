@@ -1,24 +1,41 @@
-// QA-Center · v1.5 (hans-kit) — draait de controles uit qa.config.json in logische blokken.
-// Gebruik:  node qa/qa.js <blok>        bijv. snel, volledig, publiceren, handleiding
-//           node qa/qa.js auto          kiest de blokken op grond van wat er is gewijzigd t.o.v. de hoofdtak
-//           node qa/qa.js lijst         toont de blokken, wanneer ze horen en welke skills erbij horen
-//           node qa/qa.js controleer    is de QA-kopie uit hans-kit ongewijzigd? (qa/QA-VERSIE.json)
+// QA-Center (hans-kit, plugin hans-toolbox; versie: .claude-plugin/plugin.json) — draait de controles uit qa.config.json in logische blokken.
+// Gebruik (vanuit de app-map; <qa> = deze map: de plugin hans-toolbox, of qa/ in een app met een kopie):
+//           node <qa>/qa.js <blok>      bijv. snel, volledig, publiceren, handleiding
+//           node <qa>/qa.js auto        kiest de blokken op grond van wat er is gewijzigd t.o.v. de hoofdtak
+//           node <qa>/qa.js lijst       toont de blokken, wanneer ze horen en welke skills erbij horen
+//           node <qa>/qa.js controleer  is een QA-kopie in de app ongewijzigd? (qa/QA-VERSIE.json; zonder kopie: niets te doen)
 //   --stil  alleen de samenvatting (voor de hook)
-// Het resultaat per blok komt in qa/.laatste.json (niet in git), met de inhoud (git tree-hash) waarop het draaide:
-// een commit van geteste inhoud houdt zo zijn resultaat.
+// App-map: $QA_PROJECT, anders $CLAUDE_PROJECT_DIR (de hook), anders de git-repo van de huidige map.
+// In een controle in qa.config.json staat {qa} voor deze map, bijv. "node \"{qa}/live-check.js\"".
+// Het resultaat per blok komt in .git/qa-laatste.json van de app (nooit in een commit), met de inhoud (git tree-hash)
+// waarop het draaide: een commit van geteste inhoud houdt zo zijn resultaat.
 // Generiek: alles wat per app verschilt, staat in qa.config.json. Uitbreiden zonder deze code te wijzigen.
-// Wijzig deze code niet in een app: verbeter hem in hans-kit en kopieer opnieuw (tools/qa-naar-app.js).
+// Bron: hans-kit/plugins/hans-toolbox/skills/qa-center/scripts/. Niet in een app wijzigen.
 const {spawnSync}=require('child_process');const fs=require('fs');const path=require('path');const crypto=require('crypto');
-const ROOT=path.join(__dirname,'..'), LAATSTE=path.join(__dirname,'.laatste.json');
-let _cfg;
-const cfg=()=>_cfg||(_cfg=JSON.parse(fs.readFileSync(path.join(ROOT,'qa.config.json'),'utf8')));
+// Een kopie in een app (tools/qa-naar-app.js, voor een GitHub Action) heeft qa/QA-VERSIE.json naast zich.
+const KOPIE=fs.existsSync(path.join(__dirname,'QA-VERSIE.json'));
+let _root,_gitDir,_cfg;
+function root(){
+  if(_root) return _root;
+  const p=process.env.QA_PROJECT||process.env.CLAUDE_PROJECT_DIR;
+  if(p) return _root=path.resolve(p);
+  const r=spawnSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'});
+  return _root=r.status===0?path.resolve(r.stdout.trim()):process.cwd();
+}
+const gitDir=()=>_gitDir||(_gitDir=path.resolve(root(),git('rev-parse --git-dir')||'.git'));
+// De opdracht om deze runner te starten, voor meldingen (volledig pad: klopt als plugin en als kopie).
+const opdracht=()=>'node '+JSON.stringify(__filename);
+const heeftConfig=()=>fs.existsSync(path.join(root(),'qa.config.json'));
+const cfg=()=>_cfg||(_cfg=JSON.parse(fs.readFileSync(path.join(root(),'qa.config.json'),'utf8')));
+const laatstePad=()=>path.join(gitDir(),'qa-laatste.json');
 const hoofdtak=()=>cfg().hoofdtak||'origin/main';                 // bijv. origin/main
 // Remote en branch van de hoofdtak: "origin/release/v2" → {remote:'origin', tak:'release/v2'}; "main" → {remote:'', tak:'main'}.
 const hoofdtakDelen=()=>{const h=hoofdtak(), i=h.indexOf('/');return i<0?{remote:'',tak:h}:{remote:h.slice(0,i),tak:h.slice(i+1)};};
-const sh=(cmd,opts={})=>spawnSync(cmd,{shell:true,cwd:ROOT,encoding:'utf8',...opts});
+// {qa} in een opdracht wordt deze map. Zet hem in de configuratie tussen aanhalingstekens: "node \"{qa}/live-check.js\"".
+const sh=(cmd,opts={})=>spawnSync(cmd.replace(/\{qa\}/g,()=>__dirname),{shell:true,cwd:root(),encoding:'utf8',...opts});
 // git zonder shell: op Windows is de shell cmd, en die eet tekens als ^ op (HEAD^{tree} werd HEAD{tree}).
 // Daarom alleen argumenten zonder spaties of aanhalingstekens.
-const gitR=(args,env)=>spawnSync('git',args.split(/\s+/).filter(Boolean),{cwd:ROOT,encoding:'utf8',...(env?{env:{...process.env,...env}}:{})});
+const gitR=(args,env)=>spawnSync('git',args.split(/\s+/).filter(Boolean),{cwd:root(),encoding:'utf8',...(env?{env:{...process.env,...env}}:{})});
 const git=(args,env)=>{const r=gitR(args,env);return r.status===0?r.stdout.trim():'';};
 
 // Gewijzigde bestanden t.o.v. de hoofdtak. Zonder ref: de branch plus niet-gecommitte en nieuwe bestanden.
@@ -26,18 +43,18 @@ const git=(args,env)=>{const r=gitR(args,env);return r.status===0?r.stdout.trim(
 // dan telt alles als gewijzigd: liever te veel testen dan stil overslaan.
 // De hoofdtak vers ophalen (als hij op een remote staat).
 const haalHoofdtak=()=>{const {remote,tak}=hoofdtakDelen();if(remote)git(`fetch -q ${remote} ${tak}`);};
-function gewijzigd(ref,{ophalen=true}={}){
+function gewijzigd(ref,{ophalen=true,stil=false}={}){
   const diff=()=>gitR(`diff --name-only ${hoofdtak()}...${ref||'HEAD'}`);
   let r=diff();
   if(r.status!==0&&ophalen){haalHoofdtak();r=diff();}
-  if(r.status!==0){console.error(`QA: vergelijken met ${hoofdtak()} lukt niet; alles telt als gewijzigd.`);return git('ls-files').split('\n').filter(Boolean);}
+  if(r.status!==0){if(!stil)console.error(`QA: vergelijken met ${hoofdtak()} lukt niet; alles telt als gewijzigd.`);return git('ls-files').split('\n').filter(Boolean);}
   if(ref) return r.stdout.split('\n').filter(Boolean);
   const uit=[r.stdout,git('diff --name-only HEAD'),git('ls-files --others --exclude-standard')].join('\n');
   return [...new Set(uit.split('\n').map(s=>s.trim()).filter(Boolean))];
 }
 // Inhoud van de werkmap als git tree-hash (zoals hij gecommit zou worden), zonder de echte index te raken.
 function inhoud(){
-  const env={GIT_INDEX_FILE:path.resolve(ROOT,git('rev-parse --git-dir'),'index-qa')};   // in .git, anders telt hij zelf mee
+  const env={GIT_INDEX_FILE:path.join(gitDir(),'index-qa')};   // in .git, anders telt hij zelf mee
   git('read-tree HEAD',env);git('add -A',env);const t=git('write-tree',env);
   try{fs.unlinkSync(env.GIT_INDEX_FILE);}catch(e){}
   return t;
@@ -75,8 +92,8 @@ function draai(naam,{stil=false,gedaan=new Set()}={}){
     log(((r.stdout||'')+(r.stderr||'')).trim().split('\n').slice(-12).map(l=>'     '+l).join('\n'));
   }
   const res={ok:ok&&!fouten.length,fouten,inhoud:boom,tijd:new Date().toISOString()};
-  let alles={};try{alles=JSON.parse(fs.readFileSync(LAATSTE,'utf8'));}catch(e){}
-  alles[naam]=res;fs.writeFileSync(LAATSTE,JSON.stringify(alles,null,2));
+  let alles={};try{alles=JSON.parse(fs.readFileSync(laatstePad(),'utf8'));}catch(e){}
+  alles[naam]=res;fs.writeFileSync(laatstePad(),JSON.stringify(alles,null,2));
   log(res.ok?`  => ${naam}: geslaagd`:`  => ${naam}: MISLUKT (${fouten.join(', ')||'zie hierboven'})`);
   for(const s of b.skills||[]) log(`  Skill: ${s}`);
   if(b.daarna) log(`  Daarna: ${b.daarna}`);
@@ -89,7 +106,7 @@ function controleerKopie(){
   if(!fs.existsSync(p)) return {info:null,fout:['qa/QA-VERSIE.json ontbreekt (kopie niet gemaakt met tools/qa-naar-app.js)']};
   const info=JSON.parse(fs.readFileSync(p,'utf8')), fout=[];
   for(const [f,h] of Object.entries(info.bestanden||{})){
-    const q=path.join(ROOT,f);
+    const q=path.join(root(),f);
     if(!fs.existsSync(q)){fout.push(f+' ontbreekt');continue;}
     // Zelfde hash als hans-kit tools/kopie.js: tekst met LF-regeleinden (een CRLF-checkout op Windows telt niet als wijziging).
     const b=fs.readFileSync(q), tekst=Buffer.from(b.toString('utf8').replace(/\r\n/g,'\n'),'utf8');
@@ -98,18 +115,20 @@ function controleerKopie(){
   return {info,fout};
 }
 // Laatste resultaat van een blok: {ok, fouten, inhoud, tijd} of null.
-function laatste(naam){try{return JSON.parse(fs.readFileSync(LAATSTE,'utf8'))[naam]||null;}catch(e){return null;}}
+function laatste(naam){try{return JSON.parse(fs.readFileSync(laatstePad(),'utf8'))[naam]||null;}catch(e){return null;}}
 
-module.exports={cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste};
+module.exports={KOPIE,opdracht,root,heeftConfig,cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste};
 
 if(require.main===module){
+  if(!heeftConfig()){console.error(`QA: geen qa.config.json in ${root()}. Draai vanuit de app-map, of zet QA_PROJECT. Aansluiten: zie skill qa-center.`);process.exit(2);}
   const args=process.argv.slice(2), stil=args.includes('--stil'), wat=args.find(a=>!a.startsWith('--'))||'lijst';
   if(wat==='lijst'){
     console.log(`QA-Center voor ${cfg().app}. Blokken:`);
     for(const [n,b] of Object.entries(cfg().blokken)) console.log(`- ${n}: ${b.wanneer}${b.skills?' Skills: '+b.skills.join('; ')+'.':''}`);
-    console.log('Automatisch kiezen: node qa/qa.js auto');process.exit(0);
+    console.log(`Automatisch kiezen: ${opdracht()} auto`);process.exit(0);
   }
   if(wat==='controleer'){
+    if(!KOPIE){console.log('QA-Center draait als plugin (hans-toolbox): geen kopie te controleren.');process.exit(0);}
     const {info,fout}=controleerKopie();
     if(fout.length){console.error(`QA-kopie wijkt af${info?' van hans-kit QA-Center v'+info.versie:''}: ${fout.join(', ')}. Verbeter in hans-kit en kopieer opnieuw.`);process.exit(1);}
     console.log(`QA-kopie ongewijzigd: hans-kit QA-Center v${info.versie} (${info.commit}), ${Object.keys(info.bestanden).length} bestanden.`);process.exit(0);

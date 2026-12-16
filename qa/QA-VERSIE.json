@@ -1,15 +1,13 @@
 {
   "kit": "hans-kit",
   "onderdeel": "QA-Center",
-  "versie": "1.5",
-  "commit": "efd9daf",
+  "versie": "1.0.3",
+  "commit": "16c4456",
   "bestanden": {
-    "qa/qa.js": "8912cf303ed1f388341a2ad786c07c7c3e647ec611c095692f50557ea9d59927",
-    "qa/hook.js": "507c46a5ca58eecb02643b3b996c3d536cae8eeb8bbd69cb09235288103636d3",
-    "qa/test.js": "89b01e16bc0386eb27eab36a9da419428a2002e9e2908a55275b481b7b0598fe",
-    "qa/README.md": "bfa78e5f4e6b8829d5fd95677a7c10c7599f9cfb1f5518922735a23c0337529d",
-    "qa/hulp/live-check.js": "21e5981e332bde0cb9dda6d987a76a68a535d951133a8a58c0104c26ccb8c162",
-    "qa/hulp/docxhulp.py": "b0389aa2e3c65c615a38a2a1c9bafb7216d9a5a3a20fb42c6c6c043dfe7e62f6",
-    ".claude/skills/qa-center/SKILL.md": "75755c399e7dd61b7049ce79ab7c30ee04cd185fce11744af3c71a09117f3c1d"
+    "qa/qa.js": "c22c14f525e1677b19edf1953eb21309466c20b661bdbfcd76bf4e2a89245505",
+    "qa/hook.js": "1808035d0254afbb976bf44caafd323272d2aa4767867c0fba9d828eaa3bdfa5",
+    "qa/test.js": "31169326a5c5f323d98456b8c5cbd826090d615d4d83d027c1e6a29e03f63b83",
+    "qa/live-check.js": "bff17fa92aa3836ad37ed40e71abc3023b46c337db2fb7b5d8d2cf0cbe4c8c19",
+    "qa/docxhulp.py": "b0389aa2e3c65c615a38a2a1c9bafb7216d9a5a3a20fb42c6c6c043dfe7e62f6"
   }
 }

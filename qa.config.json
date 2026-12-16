@@ -15,7 +15,7 @@
         { "naam": "Kitkopie ongewijzigd", "cmd": "node kit/controleer.js" },
         { "naam": "Unit-tests", "cmd": "node tests/unit.js" },
         { "naam": "Stand en telling (NGF-reglement)", "cmd": "node tests/stand.js" },
-        { "naam": "QA-Center zelf", "cmd": "node qa/test.js" }
+        { "naam": "QA-Center zelf", "cmd": "node \"{qa}/test.js\"" }
       ]
     },
     "testdb": {
@@ -36,7 +36,7 @@
     "publiceren": {
       "wanneer": "Direct na de push naar main.",
       "controles": [
-        { "naam": "Live versie gelijk aan main", "cmd": "node qa/hulp/live-check.js" }
+        { "naam": "Live versie gelijk aan main", "cmd": "node \"{qa}/live-check.js\"" }
       ],
       "skills": ["publish-github-site:publish-github-site"],
       "daarna": "Les geleerd? Zet hem in qa/LESSEN.md (probleem → oorzaak → oplossing → waar), liefst met een controle in qa.config.json."

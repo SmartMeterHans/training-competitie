@@ -1,4 +1,4 @@
-# Draait bij elke push en pull request de QA-blokken snel en volledig uit qa.config.json (zie qa/README.md):
+# Draait bij elke push en pull request de QA-blokken snel en volledig uit qa.config.json (scriptkopie in qa/, uit hans-kit; skill qa-center in de plugin hans-toolbox):
 # unit- en standtests, en de e2e-tests in Chromium tegen een lokale PostgreSQL met fictieve testgegevens.
 # Er gaat niets naar Supabase en er zijn geen geheimen nodig.
 name: Tests

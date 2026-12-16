@@ -48,12 +48,12 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 - Handleidingen (Word, .docx) staan buiten de repo: H:\My Drive\- NGF Golf Competitie\z-ideeen\Appje\handleidingen en C:\Users\KardolH\Apps\golf-competitie\handleidingen. Een cloudsessie kan daar niet bij: Hans uploadt ze, schermafdrukken met `node tests/handleiding-schermen.js`. Werk ze bij als de functionaliteit verandert (hoofdstukken: Uitslagen, Opstelling, Stand, Startlijst, Instellingen, Beheer, Nieuwe competitieronde, Bijlage techniek).
 
 ## QA-Center
-Alle controles en tests in logische blokken, met vaste momenten: zie de skill `qa-center` (`.claude/skills/qa-center/`), `qa/README.md` en `qa.config.json`. Het generieke deel (`qa/qa.js`, `qa/hook.js`, `qa/test.js`, `qa/hulp/`, `qa/README.md`, de skill) is een kopie uit hans-kit QA-Center v1.5, gemaakt met `tools/qa-naar-app.js`; `node qa/qa.js controleer` bewaakt dat. Niet in die kopie wijzigen: verbeteringen eerst in hans-kit, dan opnieuw kopiëren. App-eigen: `qa.config.json`, `qa/LESSEN.md`, `qa/handleiding/`. Kort:
-- **Bij elke commit:** de hook (`qa/hook.js`) draait `node qa/qa.js snel`.
+Alle controles en tests in logische blokken, met vaste momenten: zie de skill `qa-center` en `qa.config.json`. **Vereist de plugin hans-toolbox** (skills en hook; bron hans-kit, installeren: README van hans-kit, kopje Toolbox). Zonder plugin geen QA-melding bij een commit. In `qa/` staat alleen een scriptkopie (`qa.js`, `hook.js`, `test.js`, `live-check.js`, `docxhulp.py`) voor de GitHub Action, gemaakt met `tools/qa-naar-app.js` van hans-kit; `node qa/qa.js controleer` bewaakt dat. Niet in die kopie wijzigen: verbeteringen in hans-kit, dan opnieuw kopiëren. App-eigen: `qa.config.json`, `qa/LESSEN.md`, `qa/handleiding/`. Kort:
+- **Bij elke commit:** de hook van de plugin draait het blok `snel`.
 - **Na een codewijziging, vóór de commit:** `/simplify`.
 - **Vóór een merge naar `main`:** `node qa/qa.js auto` (kiest de blokken bij de gewijzigde bestanden) en `/code-review` (medium; high bij database of telling). De hook controleert bij merge of push naar `main` of de blokken voor die versie zijn geslaagd. Alleen een herinnering, geen blokkade.
 - **Direct na de push naar `main`:** `node qa/qa.js publiceren` (live gelijk aan main), skill `publish-github-site:publish-github-site`.
-- **Schermen of functies gewijzigd:** `node qa/qa.js handleiding`, skill `anthropic-skills:docx`, `qa/hulp/docxhulp.py`.
+- **Schermen of functies gewijzigd:** `node qa/qa.js handleiding`, skill `anthropic-skills:docx`, `qa/docxhulp.py`.
 - **Na afloop:** nieuwe les in `qa/LESSEN.md`, liefst met een controle of regel erbij.
 
 Overige vaste skills: `hans-toolbox:zakelijke-ui` vóór een scherm, knop, kleur of indeling; `hans-toolbox:hans-bouwstenen` vóór een nieuwe functie of stijlregel; `brutal:brutal` bij een plan, tekst of voorstel van Hans. Meld kort welke skill of welk blok je hebt gebruikt en wat eruit kwam.

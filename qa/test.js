@@ -1,5 +1,5 @@
 // Test van het QA-Center zelf: hook (welke git-acties, raakt het de hoofdtak) en blokkeuze uit regels.
-// Generiek: gebruikt een eigen testconfiguratie, niet die van de app. Gebruik: node qa/test.js
+// Generiek: gebruikt een eigen testconfiguratie, niet die van de app. Gebruik: node <qa>/test.js
 const assert=require('assert');const {gitActies,naarHoofdtak}=require('./hook');const {kiesBlokken}=require('./qa');
 const bron=(cmd,branch,tak='main')=>gitActies(cmd,"/p","/p").map(a=>naarHoofdtak(a,()=>branch,tak)).find(Boolean)||null;
 const naarMain=(cmd,branch)=>!!bron(cmd,branch);
@@ -42,4 +42,35 @@ assert.strictEqual(anders('git -C /werk/kit commit -m x'),0,'git -C met een ande
 assert.strictEqual(anders('cd sub && git commit -m x'),1,'submap van het project telt wel');
 assert.strictEqual(anders('git commit -m x','/werk/kit'),0,'shell staat al in een andere repo');
 assert.strictEqual(anders('cd /werk/kit && git status; cd /werk/app && git commit -m x'),1,'terug naar het project');
-console.log('QA-Center-test geslaagd.');
+assert.strictEqual(anders('A=/werk/kit; cd $A && git commit -m x'),0,'cd naar een variabele: onbekende map, niet meetellen');
+assert.strictEqual(anders('cd "$A" && git commit -m x; cd /werk/app && git commit -m y'),1,'na cd naar een echte map telt het weer');
+// Geforceerd of met volledige ref naar main (toolbox 1.0.2).
+assert.strictEqual(bron('git push origin +HEAD:main','claude/x'),'HEAD','+HEAD:main');
+assert.strictEqual(bron('git push --force origin HEAD:refs/heads/main','claude/x'),'HEAD','HEAD:refs/heads/main');
+assert.strictEqual(bron('git push origin refs/heads/main','claude/x'),'main','refs/heads/main');
+assert.strictEqual(bron('git push origin +main','claude/x'),'main','+main');
+assert.ok(!naarMain('git push origin HEAD:refs/heads/claude/main-x','claude/x'),'branch met main in de naam');
+// PowerShell en cmd: Set-Location/sl/chdir wisselen van map, git.exe telt als git (toolbox 1.0.2).
+assert.strictEqual(anders('Set-Location /werk/kit; git commit -m x'),0,'Set-Location naar een andere repo');
+assert.strictEqual(anders('Set-Location -Path /werk/kit; git commit -m x'),0,'Set-Location -Path');
+assert.strictEqual(anders('sl $env:TEMP; git commit -m x'),0,'PowerShell-variabele: onbekende map');
+assert.strictEqual(anders('git.exe commit -m x'),1,'git.exe');
+// live-check (toolbox 1.0.3): achter een proxy opnieuw starten met NODE_USE_ENV_PROXY; netwerkfout ≠ "wijkt af".
+const {moetOpnieuw,vergelijkLive}=require('./live-check');
+assert.ok(moetOpnieuw({HTTPS_PROXY:'http://p:1'})&&moetOpnieuw({https_proxy:'http://p:1'}),'proxy: opnieuw starten');
+assert.ok(!moetOpnieuw({})&&!moetOpnieuw({HTTPS_PROXY:'http://p:1',NODE_USE_ENV_PROXY:'1'}),'geen proxy of al ingesteld: niet');
+const antw=(tekst,status=200)=>async()=>({ok:status<300,status,text:async()=>tekst});
+const netfout=async()=>{const e=new Error('fetch failed');e.cause={code:'ENOTFOUND'};throw e;};
+const rij=(...h)=>{let i=0;return(...a)=>h[Math.min(i++,h.length-1)](...a);};
+const L=o=>vergelijkLive({url:'https://x/i.html',verwacht:'v2',naam:'origin/main',wacht:0,...o});
+(async()=>{
+  assert.ok((await L({haal:antw('v2\n')})).ok,'gelijk (witruimte telt niet)');
+  assert.ok((await L({haal:rij(antw('v1'),antw('',404),antw('v2'))})).ok,'na publicatievertraging gelijk');
+  let n=0;const r=await L({haal:(...a)=>{n++;return netfout(...a);}});
+  assert.ok(!r.ok&&/niet bereikbaar \(ENOTFOUND\)/.test(r.melding)&&n===3,'netwerkfout: na 3 pogingen stoppen met duidelijke melding');
+  const a=await L({haal:rij(antw('v1'),netfout),pogingen:4});
+  assert.ok(!a.ok&&/wijkt na/.test(a.melding),'eerst wel antwoord, daarna netwerkfout: geen "niet bereikbaar"');
+  const b=await L({haal:antw('v1'),pogingen:2});
+  assert.ok(!b.ok&&/inhoud wijkt af/.test(b.melding),'blijft afwijken: reden in de melding');
+  console.log('QA-Center-test geslaagd.');
+})().catch(e=>{console.error(e);process.exit(1);});

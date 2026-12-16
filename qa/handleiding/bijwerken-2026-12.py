@@ -5,7 +5,7 @@ Gebruik: python3 qa/handleiding/bijwerken-2026-12.py <map-met-originelen> <map-s
 Daarna controleren met de docx-skill (valideren en als pdf bekijken)."""
 import sys, os, glob
 import docx
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hulp'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))   # docxhulp.py staat in qa/ (toolbox 1.0.3)
 from docxhulp import update_fields_on_open, find, set_text, insert_after, remove, image, cell, add_row, table_after
 
 SRC, IMG, OUT = sys.argv[1:4]
