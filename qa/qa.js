@@ -1,4 +1,4 @@
-// QA-Center · v1.2 (hans-kit) — draait de controles uit qa.config.json in logische blokken.
+// QA-Center · v1.3 (hans-kit) — draait de controles uit qa.config.json in logische blokken.
 // Gebruik:  node qa/qa.js <blok>        bijv. snel, volledig, publiceren, handleiding
 //           node qa/qa.js auto          kiest de blokken op grond van wat er is gewijzigd t.o.v. de hoofdtak
 //           node qa/qa.js lijst         toont de blokken, wanneer ze horen en welke skills erbij horen

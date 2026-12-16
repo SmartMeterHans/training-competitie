@@ -15,7 +15,7 @@ Deze map is een kopie uit `hans-kit` (`tools/qa-naar-app.js`); wijzig hem niet i
 Een app kan eigen blokken toevoegen (bijv. `handleiding`, `testdb`).
 
 ## Automatisch
-- **Hook** (`qa/hook.js`, ingesteld in `.claude/settings.json` als `node "$CLAUDE_PROJECT_DIR/qa/hook.js"`): bij `git commit` draait hij het blok uit `bijCommit`; bij een merge in of push naar de hoofdtak (wat er echt naartoe gaat, niet de werkmap) controleert hij of de blokken die bij de wijzigingen horen voor precies die inhoud zijn geslaagd (git tree-hash in `qa/.laatste.json`; een commit van geteste inhoud houdt zijn resultaat) en noemt hij de skills. Hij herinnert en blokkeert niets, tenzij `"blokkeren": true`.
+- **Hook** (`qa/hook.js`, ingesteld in `.claude/settings.json` als `node "$CLAUDE_PROJECT_DIR/qa/hook.js"`): bij `git commit` draait hij het blok uit `bijCommit`; bij een merge in of push naar de hoofdtak (wat er echt naartoe gaat, niet de werkmap) controleert hij of de blokken die bij de wijzigingen horen voor precies die inhoud zijn geslaagd (git tree-hash in `qa/.laatste.json`; een commit van geteste inhoud houdt zijn resultaat) en noemt hij de skills. Hij herinnert en blokkeert niets, tenzij `"blokkeren": true`. Hij beoordeelt een opdracht vóórdat die draait: doe merge en push naar main daarom in aparte opdrachten.
 - **GitHub Action** van de app draait dezelfde blokken (`node qa/qa.js snel`, `node qa/qa.js volledig`): één definitie.
 - **Skill** `qa-center` (`.claude/skills/qa-center/`) vertelt Claude de momenten.
 - Na een wijziging in `.claude/settings.json`: `/hooks` openen of een nieuwe sessie starten, anders draait nog de oude hook.
