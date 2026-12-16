@@ -7,7 +7,9 @@ const fout = [];
 for (const [f, h] of Object.entries(info.bestanden)) {
   const p = path.join(map, f);
   if (!fs.existsSync(p)) { fout.push(f + ' ontbreekt'); continue; }
-  if (crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex') !== h) fout.push(f + ' is gewijzigd');
+  // Zelfde hash als tools/kopie.js: tekst met LF-regeleinden (CRLF-checkout op Windows telt niet als wijziging)
+  const b = fs.readFileSync(p), inhoud = /\.(woff2?|png|jpg|pdf|zip|docx)$/i.test(f) ? b : Buffer.from(b.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
+  if (crypto.createHash('sha256').update(inhoud).digest('hex') !== h) fout.push(f + ' is gewijzigd');
 }
 if (fout.length) { console.error('Kitkopie wijkt af van hans-kit v' + info.versie + ': ' + fout.join(', ') + '. Wijzig de kit en kopieer opnieuw.'); process.exit(1); }
 console.log('Kitkopie ongewijzigd: hans-kit v' + info.versie + ' (' + info.commit + '), ' + Object.keys(info.bestanden).length + ' bestanden.');

@@ -1,4 +1,4 @@
-// QA-Center · v1.1 (hans-kit) — draait de controles uit qa.config.json in logische blokken.
+// QA-Center · v1.2 (hans-kit) — draait de controles uit qa.config.json in logische blokken.
 // Gebruik:  node qa/qa.js <blok>        bijv. snel, volledig, publiceren, handleiding
 //           node qa/qa.js auto          kiest de blokken op grond van wat er is gewijzigd t.o.v. de hoofdtak
 //           node qa/qa.js lijst         toont de blokken, wanneer ze horen en welke skills erbij horen
@@ -87,7 +87,9 @@ function controleerKopie(){
   for(const [f,h] of Object.entries(info.bestanden||{})){
     const q=path.join(ROOT,f);
     if(!fs.existsSync(q)){fout.push(f+' ontbreekt');continue;}
-    if(crypto.createHash('sha256').update(fs.readFileSync(q)).digest('hex')!==h) fout.push(f+' is gewijzigd');
+    // Zelfde hash als hans-kit tools/kopie.js: tekst met LF-regeleinden (een CRLF-checkout op Windows telt niet als wijziging).
+    const b=fs.readFileSync(q), tekst=Buffer.from(b.toString('utf8').replace(/\r\n/g,'\n'),'utf8');
+    if(crypto.createHash('sha256').update(tekst).digest('hex')!==h) fout.push(f+' is gewijzigd');
   }
   return {info,fout};
 }

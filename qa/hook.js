@@ -16,8 +16,14 @@ function gitActies(cmd,start=process.cwd(),project=start){
     let w=deel.trim().split(/\s+/);
     if(w[0]==='cd'){map=path.resolve(map,pad(w[1]||'~'));continue;}
     if(w[0]!=='git') continue;                        // alleen echte git-commando's, geen echo of grep
-    let waar=map;
-    if(w[1]==='-C'&&w[2]){waar=path.resolve(map,pad(w[2]));w=['git',...w.slice(3)];}
+    // Algemene opties vóór het subcommando overslaan: -C <map> (onthouden), -c <x=y>, --git-dir=…, --no-pager enz.
+    let waar=map, i=1;
+    while(i<w.length&&w[i].startsWith('-')){
+      if(w[i]==='-C'&&w[i+1]){waar=path.resolve(map,pad(w[i+1]));i+=2;}
+      else if(w[i]==='-c'||w[i]==='--git-dir'||w[i]==='--work-tree'||w[i]==='--namespace') i+=2;
+      else i+=1;
+    }
+    w=['git',...w.slice(i)];
     if(!binnen(waar)) continue;                       // git in een andere repo
     const opties=w.slice(1).filter(x=>x.startsWith('-')), args=w.slice(1).filter(x=>!x.startsWith('-'));
     if(args[0]==='commit') uit.push({soort:'commit'});

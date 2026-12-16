@@ -30,6 +30,10 @@ assert.deepStrictEqual(k.blokken,['snel','volledig']); assert.deepStrictEqual(k.
 // Inhoud: een schone werkmap heeft dezelfde tree-hash als HEAD (zo houdt een commit van geteste inhoud zijn resultaat).
 const qa=require('./qa');
 if(!qa.git('status --porcelain')) assert.strictEqual(qa.inhoud(),qa.inhoudVan('HEAD'),'inhoud() moet bij een schone werkmap gelijk zijn aan HEAD');
+// Algemene git-opties vóór het subcommando (zoals de publicatie-skill ze gebruikt).
+assert.strictEqual(bron('git -c push.negotiate=true push -q origin main','claude/x'),'main','git -c … push');
+assert.deepStrictEqual(gitActies('git -c core.autocrlf=true commit -m x',"/p","/p").map(a=>a.soort),['commit'],'git -c … commit');
+assert.deepStrictEqual(gitActies('git --no-pager -c a=b commit -m x',"/p","/p").map(a=>a.soort),['commit']);
 // Alleen git in het eigen project telt.
 const P='/werk/app', anders=(cmd,start=P)=>gitActies(cmd,start,P).length;
 assert.strictEqual(anders('cd /werk/kit && git commit -m x'),0,'cd naar een andere repo');
