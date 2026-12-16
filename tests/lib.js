@@ -29,12 +29,12 @@ function pick(names,extra=''){
 // Rekenkern van de stand met een eigen, nagebootste toestand S.
 // set(cfg, results): cfg is een (gedeeltelijke) config/main, results is {"m1d1":{l,r}, "m7sd":{w:"L"}}.
 // Teams mag ook een getal zijn: teams:4 wordt Team 1..4.
-const LOGIC=['finalsFor','normCfg','buildPlan','duoRes','tot','rankTeams','wpOf','standings','teamsOf','seedTeam','winner','finalMatch','finalRanking'];
+const LOGIC=['finalsFor','POULES','pouleGroups','pouleNaam','rondsysteem','normCfg','buildPlan','planVan','standVan','duoRes','tot','rankTeams','wpOf','standings','teamsOf','seedTeam','winner','finalMatch','finalRanking'];
 function loadLogic(){
   const pre=`const S={cfg:null,rosters:{},lineups:{},results:{}};let PLAN;
     const cfg=()=>S.cfg||normCfg(null);const NT=()=>cfg().teams.length;const tname=t=>(cfg().teams[t-1]||{}).name||("Team "+t);
     function set(c,results){c=Object.assign({},c);if(typeof c.teams==="number")c.teams=Array.from({length:c.teams},(_,i)=>({name:"Team "+(i+1)}));
-      S.cfg=normCfg(c);PLAN=buildPlan(S.cfg.teams.length,S.cfg.finals);S.results=JSON.parse(JSON.stringify(results||{}));return PLAN;}
+      S.cfg=normCfg(c);PLAN=planVan(S.cfg);S.results=JSON.parse(JSON.stringify(results||{}));return PLAN;}
     const plan=()=>PLAN;`;
   return new Function(pre+[...HELPERS,...LOGIC].map(source).join('')+`;return {set,plan,S,${LOGIC.join(',')}};`)();
 }

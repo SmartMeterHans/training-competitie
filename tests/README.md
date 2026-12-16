@@ -12,6 +12,7 @@ De app (`index.html`) heeft geen build-stap. Deze tests draaien lokaal; er gaan 
 | `browser.js` | Herbruikbaar voor e2e: `open` (opties `scale`, `viewport`, `base`), `login` (met verwachte knoptekst, ook voor de beheercode), `click`, `tab`, `login`, `state`, `put`, `importDocs`, `reset` (beginstand testcompetitie) | Playwright |
 | `e2e-speeldag.js` | Chromium-test: inloggen, uitslag invoeren, speeldag starten/afronden/heropenen | Playwright + `setup-db.sh` |
 | `e2e-datum.js` | Datum per wedstrijd: invoeren in kaart en speelschema, standaard = eerst ingevoerde datum in dezelfde ronde, startlijst per datum, wissen | Playwright + `setup-db.sh` |
+| `e2e-poules.js` | Poules: poule kiezen per team, schema per poule met vrije teams, stand en finales per poule, poule vast na uitslagen | Playwright + `setup-db.sh` |
 | `e2e-competitieronde.js` | Nieuwe competitieronde: archief, wissen, behouden, oudere archieven, uitslag die nog onderweg is, tweede apparaat (wachtscherm), servercontrole op verouderde config, uitslagen uit een andere ronde of van een oude app (script 6) | Playwright + `setup-db.sh` |
 
 Normaal via het QA-Center (skill `qa-center`, plugin hans-toolbox): `node qa/qa.js snel`, `node qa/qa.js auto`. Los:

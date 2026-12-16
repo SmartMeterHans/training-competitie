@@ -158,5 +158,22 @@ test('3 teams, alleen grote finale: nummer 3 uit de poulestand',()=>{
   assert.strictEqual(fr[2][2],'Poulestand'); assert.strictEqual(fr[2][1],3);
 });
 
+// ---- poules: stand en finales per poule ----
+test('poules: aparte stand en finales per poule',()=>{
+  const teams=[1,2,3,4,5,6,7,8].map(i=>({name:'Team '+i,poule:i<=4?'A':'B'}));
+  app.set({teams,finals:'beide'},{});
+  const P=app.plan(); const pm=P.matches.filter(m=>!m.fase);
+  // Steeds wint het team met het laagste nummer (L).
+  app.set({teams,finals:'beide'},allLeft(pm.map(m=>m.m)));
+  const A=app.standings('A'), B=app.standings('B');
+  assert.deepStrictEqual(order(A),[1,2,3,4]); assert.deepStrictEqual(order(B),[5,6,7,8]);
+  assert.ok(A.complete&&B.complete); assert.strictEqual(A.total,18);
+  const f=(fs,p)=>P.matches.find(x=>x.fase===fs&&x.p===p);
+  assert.deepStrictEqual(app.teamsOf(f('Grote finale','B'),A),[5,6]);   // stand van een andere poule: eigen poule telt
+  assert.deepStrictEqual(app.teamsOf(f('Troostfinale','A')),[3,4]);
+  assert.deepStrictEqual(app.finalRanking(B).map(x=>x[2]).slice(0,1),['Winnaar grote finale: kampioen']);
+  assert.strictEqual(app.finalRanking(B).length,4);
+});
+
 if(fails.length){console.error(fails.map(f=>'MISLUKT: '+f).join('\n'));process.exitCode=1;}
 else console.log('Alle stand-tests geslaagd.');

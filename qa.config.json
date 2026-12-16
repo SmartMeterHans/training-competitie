@@ -30,7 +30,8 @@
       "controles": [
         { "naam": "E2E speeldag", "cmd": "node tests/e2e-speeldag.js" },
         { "naam": "E2E nieuwe competitieronde", "cmd": "node tests/e2e-competitieronde.js" },
-        { "naam": "E2E datum per wedstrijd", "cmd": "node tests/e2e-datum.js" }
+        { "naam": "E2E datum per wedstrijd", "cmd": "node tests/e2e-datum.js" },
+        { "naam": "E2E poules", "cmd": "node tests/e2e-poules.js" }
       ],
       "skills": ["/simplify (na de wijziging, vóór de commit)", "/code-review op de branch (medium; high bij database of telling)"]
     },
