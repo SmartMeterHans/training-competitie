@@ -95,6 +95,9 @@ td.num,th.num{text-align:right}
 .rank{font-weight:600;font-size:var(--fs-l);color:var(--text-sterk)}
 .check-grid td{font-size:var(--fs-s)}
 .sl-time{font-weight:600;font-size:var(--fs-l)}
+.wd-datum{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:6px 12px;border-bottom:1px solid var(--border)}
+.wd-datum label{font-size:var(--fs-s);color:var(--muted)} .wd-datum input{background:var(--field);width:auto}
+td .wd-datum{padding:0;border:0} td .wd-datum label{display:none}
 
 /* Opstelling en lijsten */
 .pl{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px var(--pad);border-top:1px solid var(--row-line)}
@@ -436,6 +439,17 @@ function winner(mt,stand){const [a,b]=teamsOf(mt,stand);if(!a)return null;const 
 function startTime(mt,d){const sc=cfg().sched[mt.m-1]||{};return addMin(sc.t||"09:00",(d-1)*(num(cfg().interval)||10));}
 const sessLabel=s=>(cfg().sessions[s-1]||{}).label||("Ronde "+s);
 const sessDate=s=>(cfg().sessions[s-1]||{}).date||"";
+// Datum per wedstrijd: de eigen datum (sched[].date), anders de datum van de wedstrijd in dezelfde groep (poule of finales)
+// waarvoor als eerste een datum is ingevoerd (sched[].dateAt), anders de datum van de speeldag.
+const groepVan=mt=>mt.fase?"finale":"poule";
+function standaardDatum(groep){let eerst=null;
+  for(const mt of PLAN.matches){const sc=cfg().sched[mt.m-1]||{};
+    if(groepVan(mt)===groep&&sc.date&&(!eerst||(sc.dateAt||"")<(eerst.dateAt||""))) eerst=sc;}
+  return eerst?eerst.date:"";}
+const wedDatum=mt=>(cfg().sched[mt.m-1]||{}).date||standaardDatum(groepVan(mt))||sessDate(mt.s);
+// Periode van de competitie ("6-12-2026 t/m 13-12-2026") uit speeldagen en wedstrijddatums.
+function periode(){const ds=[...new Set([...cfg().sessions.map(s=>s.date),...PLAN.matches.map(wedDatum)].filter(Boolean))].sort();
+  return ds.length?(ds.length>1?fmtDate(ds[0])+" t/m "+fmtDate(ds[ds.length-1]):fmtDate(ds[0])):"";}
 const sessStatus=s=>{const x=cfg().sessions[s-1]||{};return x.end?"klaar":x.start?"bezig":"open";};
 const locked=s=>sessStatus(s)==="klaar";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
@@ -454,7 +468,7 @@ function renderHead(){
   $("#tabs").innerHTML=compId?tb.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${ui.tab===k}">${l}</button>`).join(""):"";
   const c=cfg(), name=compId?(S.cfg?c.name:((comps.find(x=>x.id===compId)||{}).name||"")):"Wintercompetities";
   $("#title").textContent=name||"Competitie"; document.title=name||"Competities";
-  const ds=[...new Set(c.sessions.map(s=>s.date).filter(Boolean))].sort(); const per=ds.length?(ds.length>1?fmtDate(ds[0])+" t/m "+fmtDate(ds[ds.length-1]):fmtDate(ds[0])):"";
+  const per=compId&&S.cfg?periode():"";
   $("#subtitle").textContent=compId&&S.cfg?([(c.round||1)>1?"Competitieronde "+c.round:"",c.baan,per].filter(Boolean).join(" · ")||`${NT()} teams · greensome over 9 holes`):"";
 }
 function banner(){
@@ -472,6 +486,9 @@ function lineupNote(mt,a,b,la,lb){
   const miss=[[a,la],[b,lb]].filter(([t,lu])=>t&&!luDone(lu)).map(([t])=>esc(tname(t)));
   return miss.length?`<div class="lu-miss"><span class="status crit">Opstelling nog niet compleet: ${miss.join(" en ")}</span></div>`:"";
 }
+// Invoerveld voor de datum van een wedstrijd; leeg = standaard (wordt erbij getoond).
+function datumVeld(mt,pre){const eigen=(cfg().sched[mt.m-1]||{}).date||"", std=standaardDatum(groepVan(mt))||sessDate(mt.s);
+  return `<div class="wd-datum"><label for="${pre}d${mt.m}">Speeldatum</label><input type="date" id="${pre}d${mt.m}" data-sched="${mt.m}|date" value="${esc(eigen)}" ${!canWrite?"disabled":""}>${!eigen&&std?`<span class="cap">standaard ${fmtDate(std)}</span>`:""}</div>`;}
 function stepper(m,d,side,val,win,lock){
   const dis=!canWrite||lock?"disabled":"";
   return `<div class="step${win?" win":""}" role="group" aria-label="Gewonnen holes">
@@ -498,16 +515,17 @@ function vUitslagen(){
   if(ui.sess==null||ui.sess>PLAN.nSess){ui.sess=ss.find(s=>sessStatus(s)==="bezig")||ss.find(s=>sessStatus(s)==="open"&&sessionState(s)!=="done")||ss.find(s=>sessStatus(s)!=="klaar")||1;}
   let h=banner()+`<div class="chips">${ss.map(s=>{const st=sessionState(s);return `<button class="chip" data-sess="${s}" aria-pressed="${ui.sess===s}">${esc(sessLabel(s))}<span class="dot ${st}"></span></button>`;}).join("")}</div>`;
   h+=sessBar(ui.sess);
-  const date=fmtDate(sessDate(ui.sess)), bye=PLAN.byes[ui.sess], lk=locked(ui.sess);
-  h+=`<p class="note">Tik op + of − voor het aantal gewonnen holes per duo. Per duo: winst 1 punt, gelijk 0,5, verlies 0. Na 3 duo's: 1 bonuspunt voor het team met de meeste gewonnen holes (gelijk: 0,5 elk).${date?" Speeldatum: "+date+".":""}${bye?` <b>${esc(tname(bye))}</b> is deze ronde vrij.`:""}</p><div class="grid2">`;
+  const bye=PLAN.byes[ui.sess], lk=locked(ui.sess);
+  h+=`<p class="note">Tik op + of − voor het aantal gewonnen holes per duo. Per duo: winst 1 punt, gelijk 0,5, verlies 0. Na 3 duo's: 1 bonuspunt voor het team met de meeste gewonnen holes (gelijk: 0,5 elk).${bye?` <b>${esc(tname(bye))}</b> is deze ronde vrij.`:""}</p><div class="grid2">`;
   for(const mt of PLAN.matches.filter(x=>x.s===ui.sess)){
     const [a,b]=teamsOf(mt,stand), x=tot(mt.m), fin=!!mt.fase;
     const la=a?lineup(a,mt.s):null, lb=b?lineup(b,mt.s):null;
     const ta=a?esc(tname(a)):`Nr ${mt.seeds[0]} poule`, tb=b?esc(tname(b)):`Nr ${mt.seeds[1]} poule`;
     const sc=cfg().sched[mt.m-1]||{};
-    h+=`<section class="card"><div class="card-h${fin?" final":""}"><div><div class="lbl">${fin?mt.fase:"Wedstrijd "+mt.m} · ${startTime(mt,1)} · tee ${esc(sc.tee||1)}</div><div class="teams">${ta} – ${tb}</div></div><div class="score">${x.n?nl(x.pl)+" – "+nl(x.pr):"–"}</div></div>`;
+    h+=`<section class="card"><div class="card-h${fin?" final":""}"><div><div class="lbl">${fin?mt.fase:"Wedstrijd "+mt.m}${wedDatum(mt)?" · "+fmtDate(wedDatum(mt)):""} · ${startTime(mt,1)} · tee ${esc(sc.tee||1)}</div><div class="teams">${ta} – ${tb}</div></div><div class="score">${x.n?nl(x.pl)+" – "+nl(x.pr):"–"}</div></div>`;
     if(fin&&!a){h+=`<div class="empty">${stand.complete?"De teams worden bekend zodra de gelijke stand is beslist (loting bij Stand).":`De teams worden bekend zodra alle ${stand.total} poulepartijen zijn ingevuld (${stand.entered} van ${stand.total}).`}</div></section>`;continue;}
     h+=lineupNote(mt,a,b,la,lb);
+    if(canWrite&&!lk) h+=datumVeld(mt,"u");
     for(let d=1;d<=3;d++){
       const r=duoRes(mt.m,d);
       h+=`<div class="duo"><div class="side">${namesHtml(la,d,r.done&&r.pl===1)}${stepper(mt.m,d,"l",r.l,r.done&&r.pl===1,lk)}</div>
@@ -628,8 +646,7 @@ async function newRound(){
   // Intussen naar een andere competitie gegaan: stoppen. De vergrendeling van de oude competitie vervalt vanzelf.
   if(compId!==comp||!S.cfg){ui.busy=false;ui.closingSelf=false;render();return;}
   const st=standings(), c=normCfg(S.cfg), n=c.round||1;
-  const ds=[...new Set(c.sessions.map(x=>x.date).filter(Boolean))].sort();
-  const arch={round:n,name:c.name,archivedAt:new Date().toISOString(),period:ds.length?(ds.length>1?fmtDate(ds[0])+" t/m "+fmtDate(ds[ds.length-1]):fmtDate(ds[0])):"",
+  const arch={round:n,name:c.name,archivedAt:new Date().toISOString(),period:periode(),
     ranking:finalRanking(st).map(([p,t,lab])=>[p,t?tname(t):"",lab]),
     poule:st.rows.map(r=>({team:tname(r.t),wp:r.wp,pts:r.pts,holes:r.holes,saldo:r.saldo,W:r.W,G:r.G,V:r.V})),
     sessions:c.sessions.map(x=>({label:x.label,date:x.date})),results:S.results,
@@ -645,21 +662,26 @@ async function newRound(){
   catch(err){ui.busy=false;if(S.cfg){delete S.cfg.closing;save("config/main",S.cfg,0);}ui.closingSelf=false;render();toast(err&&err.code==="ongeldige_gegevens"?"Mislukt: de database moet eerst worden bijgewerkt (archief).":codeErr(err));}
 }
 function vStartlijst(){
+  // Per speeldatum (eigen datum van de wedstrijd, zie wedDatum); wedstrijden zonder datum onderaan.
   const st=standings(); let h=banner();
-  const groups=[]; for(let s=1;s<=PLAN.nSess;s++){const d=sessDate(s), g=groups[groups.length-1]; if(d&&g&&g.date===d) g.ss.push(s); else groups.push({date:d,ss:[s]});}
-  for(const g of groups){
-    h+=`<h2>${g.ss.map(s=>esc(sessLabel(s))).join(" en ")}${g.date?" · "+fmtDate(g.date):""}</h2><div class="card tbl-wrap"><table><thead><tr><th>Tijd</th><th>Tee</th><th title="Wedstrijd">Wedstr.</th><th>Duo</th><th>Links</th><th>Rechts</th></tr></thead><tbody>`;
+  const groepen=new Map();
+  for(const mt of PLAN.matches){const d=wedDatum(mt);if(!groepen.has(d))groepen.set(d,[]);groepen.get(d).push(mt);}
+  const datums=[...groepen.keys()].sort((x,y)=>(!x)-(!y)||x.localeCompare(y));
+  for(const d of datums){
+    const ms=groepen.get(d), rondes=[...new Set(ms.map(mt=>mt.s))];
+    h+=`<h2>${d?fmtDate(d):"Nog geen datum"} · ${rondes.map(s=>esc(sessLabel(s))).join(" en ")}</h2><div class="card tbl-wrap"><table><thead><tr><th>Tijd</th><th>Tee</th><th title="Wedstrijd">Wedstr.</th><th>Duo</th><th>Links</th><th>Rechts</th></tr></thead><tbody>`;
     const rows=[];
-    for(const mt of PLAN.matches.filter(x=>g.ss.includes(x.s))){
+    for(const mt of ms){
       const [a,b]=teamsOf(mt,st), la=a?lineup(a,mt.s):null, lb=b?lineup(b,mt.s):null, sc=cfg().sched[mt.m-1]||{};
-      for(let d=1;d<=3;d++){
-        const nm=(lu,t,seed)=>!t?`Nr ${seed} poule`:`<b>${esc(tname(t))}</b><br>`+(lu&&lu.duos.length===3?lu.duos[d-1].players.map(p=>`<span class="nowrap">${esc(p.name)}</span>`).join(" / "):"<span class='cap'>opstelling niet compleet</span>");
-        rows.push({t:startTime(mt,d),html:`<tr><td class="sl-time">${startTime(mt,d)}</td><td>${esc(sc.tee||1)}</td><td>${mt.fase||mt.m}</td><td>${d}</td><td>${nm(la,a,mt.seeds&&mt.seeds[0])}</td><td>${nm(lb,b,mt.seeds&&mt.seeds[1])}</td></tr>`});
+      for(let du=1;du<=3;du++){
+        const nm=(lu,t,seed)=>!t?`Nr ${seed} poule`:`<b>${esc(tname(t))}</b><br>`+(lu&&lu.duos.length===3?lu.duos[du-1].players.map(p=>`<span class="nowrap">${esc(p.name)}</span>`).join(" / "):"<span class='cap'>opstelling niet compleet</span>");
+        rows.push({t:startTime(mt,du),html:`<tr><td class="sl-time">${startTime(mt,du)}</td><td>${esc(sc.tee||1)}</td><td>${mt.fase||mt.m}</td><td>${du}</td><td>${nm(la,a,mt.seeds&&mt.seeds[0])}</td><td>${nm(lb,b,mt.seeds&&mt.seeds[1])}</td></tr>`});
       }
     }
     rows.sort((x,y)=>x.t.localeCompare(y.t)); h+=rows.map(r=>r.html).join("")+`</tbody></table></div>`;
-    const byes=g.ss.map(s=>PLAN.byes[s]).filter(Boolean); if(byes.length) h+=`<p class="note" style="margin-top:6px">Vrij: ${byes.map(t=>esc(tname(t))).join(", ")}.</p>`;
   }
+  const byes=Object.entries(PLAN.byes||{}).filter(([,t])=>t);
+  if(byes.length) h+=`<p class="note" style="margin-top:6px">Vrij: ${byes.map(([s,t])=>esc(sessLabel(+s))+" "+esc(tname(t))).join(", ")}.</p>`;
   return h;
 }
 function vInstellingen(){
@@ -679,9 +701,9 @@ function vInstellingen(){
   h+=`<p class="note" style="margin:0">Vrij: koppels en volgorde vrij, je kiest zelf wie duo 1, 2 en 3 is. Laagste twee niet in duo 3: regel uit de 18-holes competitie. Automatisch: spelers op handicap, 1+2, 3+4, 5+6.</p>
     <div class="actions" style="padding:0"><button class="btn" data-addteam="1" ${N>=MAXT||locked?"disabled":dis}>Team toevoegen</button><button class="btn danger" data-delteam="1" ${N<=2||locked?"disabled":dis}>Laatste team verwijderen</button></div>
     ${locked?`<p class="note" style="margin:0">Teams toevoegen of verwijderen kan alleen zolang er nog geen uitslagen zijn, omdat het speelschema dan verandert.</p>`:""}</div></section>`;
-  h+=`<h2>Speelschema</h2><p class="note">De tee times zijn een voorstel; pas ze hier aan.</p><section class="card tbl-wrap"><table><thead><tr><th>Wedstrijd</th><th>Ronde</th><th>Teams</th><th>Start duo 1</th><th>Tee</th></tr></thead><tbody>`;
+  h+=`<h2>Speelschema</h2><p class="note">De tee times zijn een voorstel; pas ze hier aan. De teams plannen hun wedstrijden zelf: vul per wedstrijd de speeldatum in. Zonder eigen datum geldt de datum van de eerste wedstrijd in de poule (of bij de finales) waarvoor een datum is ingevuld.</p><section class="card tbl-wrap"><table><thead><tr><th>Wedstrijd</th><th>Ronde</th><th>Teams</th><th>Datum</th><th>Start duo 1</th><th>Tee</th></tr></thead><tbody>`;
   for(const mt of PLAN.matches){const sc=c.sched[mt.m-1]||{};h+=`<tr><td>${mt.fase||"Wedstrijd "+mt.m}</td><td>${esc(sessLabel(mt.s))}</td><td>${mt.L?esc(tname(mt.L))+" – "+esc(tname(mt.R)):"Nr "+mt.seeds.join(" – nr ")}</td>
-    <td><input type="time" id="s-t${mt.m}" data-sched="${mt.m}|t" value="${esc(sc.t)}" ${dis}></td><td><select id="s-tee${mt.m}" data-sched="${mt.m}|tee" ${dis}><option ${String(sc.tee)==="1"?"selected":""}>1</option><option ${String(sc.tee)==="10"?"selected":""}>10</option></select></td></tr>`;}
+    <td>${datumVeld(mt,"s")}</td><td><input type="time" id="s-t${mt.m}" data-sched="${mt.m}|t" value="${esc(sc.t)}" ${dis}></td><td><select id="s-tee${mt.m}" data-sched="${mt.m}|tee" ${dis}><option ${String(sc.tee)==="1"?"selected":""}>1</option><option ${String(sc.tee)==="10"?"selected":""}>10</option></select></td></tr>`;}
   h+=`</tbody></table></section><h2>Spelers</h2><p class="note">Maximaal ${MAXP} spelers per team. Typ je een volledige naam (bijvoorbeeld Rob Hendriks), dan maakt de app er zelf Rob H. van; de volledige naam wordt niet opgeslagen. Met <b>Spelers plakken</b> zet je een hele lijst in één keer over, bijvoorbeeld uit Excel.</p>`;
   for(let t=1;t<=N;t++){
     const r=S.rosters[t]||[], open=ui.paste&&ui.paste.t===t;
@@ -769,7 +791,7 @@ function vLogin(){
 function render(){
   renderHead();
   const v=$("#view"), a=document.activeElement;
-  if(a&&v.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&(ui.tab==="instellingen"||ui.tab==="beheer")&&!(needCode||ui.login)){render.pending=true;return;}
+  if(a&&v.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&(ui.tab==="instellingen"||ui.tab==="beheer"||a.type==="date")&&!(needCode||ui.login)){render.pending=true;return;}
   if(!configured){v.innerHTML=`<section class="card" style="max-width:560px;margin:24px auto"><div class="form"><b>De app is nog niet gekoppeld aan de database.</b><p class="note" style="margin:0">Vul in <code>config.js</code> het Project URL en de publishable key van je Supabase-project in (zie de installatiehandleiding).</p></div></section>`;return;}
   if(!listLoaded){v.innerHTML=`<div class="empty">${listErr?"Geen verbinding met de database. De app probeert het opnieuw…":"De competities worden geladen…"}</div>`;return;}
   if(needCode||ui.login){const f=document.getElementById("login"),sig=(!!ui.login&&!needCode?"1":"0")+(ui.badCode?"1":"0");if(f&&f.dataset.sig===sig)return;v.innerHTML=vLogin();const i=document.getElementById("code-in");if(i)i.focus();return;}
@@ -1078,7 +1100,9 @@ document.addEventListener("change",e=>{
   else if(d.sessD!=null){c.sessions[+d.sessD].date=el.value;saveCfg();}
   else if(d.tname!=null){c.teams[+d.tname].name=el.value.trim()||("Team "+(+d.tname+1));saveCfg();}
   else if(d.trule!=null){c.teams[+d.trule].rule=el.value;saveCfg();}
-  else if(d.sched){const [m,f]=d.sched.split("|");c.sched[m-1]=Object.assign({},c.sched[m-1],{[f]:f==="tee"?+el.value:el.value});saveCfg();}
+  else if(d.sched){const [m,f]=d.sched.split("|"), oud=c.sched[m-1]||{};
+    const nieuw=f==="date"?{date:el.value,dateAt:el.value?(oud.dateAt||new Date().toISOString()):""}:{[f]:f==="tee"?+el.value:el.value};
+    c.sched[m-1]=Object.assign({},oud,nieuw);saveCfg();if(f==="date"){el.blur();render();}}   // gekozen: direct bijwerken
   else if(d.po){c.playoff=Object.assign({},c.playoff,{[d.po]:el.value?+el.value:""});saveCfg();}
   else if(d.pl){const [t,pid,f]=d.pl.split("|");let v=el.value.trim();
     if(f==="name"&&v&&looksFull(v)){const nv=anonNames([v],allNames(pid))[0];if(nv!==v){el.value=nv;toast(`Opgeslagen als ${nv}.`);}v=nv;}
