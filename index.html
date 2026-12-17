@@ -96,7 +96,7 @@ td.num,th.num{text-align:right}
 .check-grid td{font-size:var(--fs-s)}
 .sl-time{font-weight:600;font-size:var(--fs-l)}
 .wd-datum{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:6px 12px;border-bottom:1px solid var(--border)}
-.wd-datum label{font-size:var(--fs-s);color:var(--muted)} .wd-datum input{background:var(--field);width:auto}
+.wd-datum label{font-size:var(--fs-s);color:var(--muted)} .wd-datum input,.wd-datum select{background:var(--field);width:auto}
 td .wd-datum{padding:0;border:0} td .wd-datum label{display:none}
 
 /* Opstelling en lijsten */
@@ -495,7 +495,7 @@ function renderHead(){
   const c=cfg(), name=compId?(S.cfg?c.name:((comps.find(x=>x.id===compId)||{}).name||"")):"Wintercompetities";
   $("#title").textContent=name||"Competitie"; document.title=name||"Competities";
   const per=compId&&S.cfg?periode():"";
-  $("#subtitle").textContent=compId&&S.cfg?([(c.round||1)>1?"Competitieronde "+c.round:"",c.baan,per].filter(Boolean).join(" · ")||`${NT()} teams · greensome over 9 holes`):"";
+  $("#subtitle").textContent=compId&&S.cfg?([(c.round||1)>1?"Competitieronde "+c.round:"",c.baan,per].filter(Boolean).join(" · ")||`${NT()} teams · ${cfg().sched.some(x=>x&&x.vorm==="fourball")?"greensome of fourball":"greensome"} over 9 holes`):"";
 }
 function banner(){
   if(offline) return `<div class="strip neg">Geen verbinding. De app probeert het automatisch opnieuw; wat je nu invoert wordt mogelijk niet bewaard.</div>`;
@@ -513,8 +513,14 @@ function lineupNote(mt,a,b,la,lb){
   return miss.length?`<div class="lu-miss"><span class="status crit">Opstelling nog niet compleet: ${miss.join(" en ")}</span></div>`:"";
 }
 // Invoerveld voor de datum van een wedstrijd; leeg = standaard (wordt erbij getoond).
-function datumVeld(mt,pre){const eigen=(cfg().sched[mt.m-1]||{}).date||"", std=standaardDatum(groepVan(mt))||sessDate(mt.s);
-  return `<div class="wd-datum"><label for="${pre}d${mt.m}">Speeldatum</label><input type="date" id="${pre}d${mt.m}" data-sched="${mt.m}|date" value="${esc(eigen)}" ${!canWrite?"disabled":""}>${!eigen&&std?`<span class="cap">standaard ${fmtDate(std)}</span>`:""}</div>`;}
+// Speelvorm per wedstrijd (sched[].vorm); standaard greensome. De telling (gewonnen holes per duo) is bij beide gelijk.
+const VORMEN={greensome:"Greensome",fourball:"Fourball (beste bal)"};
+const vormVan=mt=>VORMEN[(cfg().sched[mt.m-1]||{}).vorm]?(cfg().sched[mt.m-1]||{}).vorm:"greensome";
+const vormKort=mt=>vormVan(mt)==="fourball"?"Fourball":"";   // alleen tonen als het afwijkt van de standaard
+function vormVeld(mt,pre){const v=vormVan(mt);
+  return `<label for="${pre}v${mt.m}">Speelvorm</label><select id="${pre}v${mt.m}" data-sched="${mt.m}|vorm" ${!canWrite?"disabled":""}>${Object.entries(VORMEN).map(([k,l])=>`<option value="${k}" ${v===k?"selected":""}>${l}</option>`).join("")}</select>`;}
+function datumVeld(mt,pre,extra=""){const eigen=(cfg().sched[mt.m-1]||{}).date||"", std=standaardDatum(groepVan(mt))||sessDate(mt.s);
+  return `<div class="wd-datum"><label for="${pre}d${mt.m}">Speeldatum</label><input type="date" id="${pre}d${mt.m}" data-sched="${mt.m}|date" value="${esc(eigen)}" ${!canWrite?"disabled":""}>${!eigen&&std?`<span class="cap">standaard ${fmtDate(std)}</span>`:""}${extra}</div>`;}
 function stepper(m,d,side,val,win,lock){
   const dis=!canWrite||lock?"disabled":"";
   return `<div class="step${win?" win":""}" role="group" aria-label="Gewonnen holes">
@@ -548,10 +554,10 @@ function vUitslagen(){
     const la=a?lineup(a,mt.s):null, lb=b?lineup(b,mt.s):null;
     const ta=a?esc(tname(a)):seedNaam(mt,0), tb=b?esc(tname(b)):seedNaam(mt,1);
     const sc=cfg().sched[mt.m-1]||{};
-    h+=`<section class="card"><div class="card-h${fin?" final":""}"><div><div class="lbl">${fin?faseNaam(mt):(mt.p?pouleNaam(mt.p)+" · ":"")+"Wedstrijd "+mt.m}${wedDatum(mt)?" · "+fmtDate(wedDatum(mt)):""} · ${startTime(mt,1)} · tee ${esc(sc.tee||1)}</div><div class="teams">${ta} – ${tb}</div></div><div class="score">${x.n?nl(x.pl)+" – "+nl(x.pr):"–"}</div></div>`;
+    h+=`<section class="card"><div class="card-h${fin?" final":""}"><div><div class="lbl">${fin?faseNaam(mt):(mt.p?pouleNaam(mt.p)+" · ":"")+"Wedstrijd "+mt.m}${vormKort(mt)?" · "+vormKort(mt):""}${wedDatum(mt)?" · "+fmtDate(wedDatum(mt)):""} · ${startTime(mt,1)} · tee ${esc(sc.tee||1)}</div><div class="teams">${ta} – ${tb}</div></div><div class="score">${x.n?nl(x.pl)+" – "+nl(x.pr):"–"}</div></div>`;
     if(fin&&!a){h+=`<div class="empty">${stand.complete?"De teams worden bekend zodra de gelijke stand is beslist (loting bij Stand).":`De teams worden bekend zodra alle ${stand.total} poulepartijen zijn ingevuld (${stand.entered} van ${stand.total}).`}</div></section>`;continue;}
     h+=lineupNote(mt,a,b,la,lb);
-    if(canWrite&&!lk) h+=datumVeld(mt,"u");
+    if(canWrite&&!lk) h+=datumVeld(mt,"u",vormVeld(mt,"u"));
     for(let d=1;d<=3;d++){
       const r=duoRes(mt.m,d);
       h+=`<div class="duo"><div class="side">${namesHtml(la,d,r.done&&r.pl===1)}${stepper(mt.m,d,"l",r.l,r.done&&r.pl===1,lk)}</div>
@@ -708,7 +714,7 @@ function vStartlijst(){
       const [a,b]=teamsOf(mt), la=a?lineup(a,mt.s):null, lb=b?lineup(b,mt.s):null, sc=cfg().sched[mt.m-1]||{};
       for(let du=1;du<=3;du++){
         const nm=(lu,t,i)=>!t?seedNaam(mt,i):`<b>${esc(tname(t))}</b><br>`+(lu&&lu.duos.length===3?lu.duos[du-1].players.map(p=>`<span class="nowrap">${esc(p.name)}</span>`).join(" / "):"<span class='cap'>opstelling niet compleet</span>");
-        rows.push({t:startTime(mt,du),html:`<tr><td class="sl-time">${startTime(mt,du)}</td><td>${esc(sc.tee||1)}</td><td>${mt.fase?faseNaam(mt):mt.m}</td><td>${du}</td><td>${nm(la,a,0)}</td><td>${nm(lb,b,1)}</td></tr>`});
+        rows.push({t:startTime(mt,du),html:`<tr><td class="sl-time">${startTime(mt,du)}</td><td>${esc(sc.tee||1)}</td><td>${mt.fase?faseNaam(mt):mt.m}${vormKort(mt)?`<br><span class="cap">${vormKort(mt)}</span>`:""}</td><td>${du}</td><td>${nm(la,a,0)}</td><td>${nm(lb,b,1)}</td></tr>`});
       }
     }
     rows.sort((x,y)=>x.t.localeCompare(y.t)); h+=rows.map(r=>r.html).join("")+`</tbody></table></div>`;
@@ -735,9 +741,9 @@ function vInstellingen(){
   h+=`<p class="note" style="margin:0">Vrij: koppels en volgorde vrij, je kiest zelf wie duo 1, 2 en 3 is. Laagste twee niet in duo 3: regel uit de 18-holes competitie. Automatisch: spelers op handicap, 1+2, 3+4, 5+6. Poule: laat leeg als iedereen tegen iedereen speelt; met poules speelt elk team alleen in de eigen poule. Een andere poule kiezen maakt het speelschema opnieuw (tijden en datums), dus alleen zolang er nog geen uitslagen zijn.</p>
     <div class="actions" style="padding:0"><button class="btn" data-addteam="1" ${N>=MAXT||locked?"disabled":dis}>Team toevoegen</button><button class="btn danger" data-delteam="1" ${N<=2||locked?"disabled":dis}>Laatste team verwijderen</button></div>
     ${locked?`<p class="note" style="margin:0">Teams toevoegen of verwijderen kan alleen zolang er nog geen uitslagen zijn, omdat het speelschema dan verandert.</p>`:""}</div></section>`;
-  h+=`<h2>Speelschema</h2><p class="note">De tee times zijn een voorstel; pas ze hier aan. De teams plannen hun wedstrijden zelf: vul per wedstrijd de speeldatum in. Zonder eigen datum geldt de datum van de eerste wedstrijd in dezelfde ronde waarvoor een datum is ingevuld.</p><section class="card tbl-wrap"><table><thead><tr><th>Wedstrijd</th><th>Ronde</th><th>Teams</th><th>Datum</th><th>Start duo 1</th><th>Tee</th></tr></thead><tbody>`;
+  h+=`<h2>Speelschema</h2><p class="note">De tee times zijn een voorstel; pas ze hier aan. De teams plannen hun wedstrijden zelf: vul per wedstrijd de speeldatum in. Zonder eigen datum geldt de datum van de eerste wedstrijd in dezelfde ronde waarvoor een datum is ingevuld. Speelvorm: greensome (standaard) of fourball (beste bal, iedereen eigen bal), in overleg tussen de captains; de telling is gelijk.</p><section class="card tbl-wrap"><table><thead><tr><th>Wedstrijd</th><th>Ronde</th><th>Teams</th><th>Datum</th><th>Speelvorm</th><th>Start duo 1</th><th>Tee</th></tr></thead><tbody>`;
   for(const mt of PLAN.matches){const sc=c.sched[mt.m-1]||{};h+=`<tr><td>${mt.fase?faseNaam(mt):"Wedstrijd "+mt.m}</td><td>${esc(sessLabel(mt.s))}</td><td>${mt.L?esc(tname(mt.L))+" – "+esc(tname(mt.R)):seedNaam(mt,0)+" – "+seedNaam(mt,1)}</td>
-    <td>${datumVeld(mt,"s")}</td><td><input type="time" id="s-t${mt.m}" data-sched="${mt.m}|t" value="${esc(sc.t)}" ${dis}></td><td><select id="s-tee${mt.m}" data-sched="${mt.m}|tee" ${dis}><option ${String(sc.tee)==="1"?"selected":""}>1</option><option ${String(sc.tee)==="10"?"selected":""}>10</option></select></td></tr>`;}
+    <td>${datumVeld(mt,"s")}</td><td><div class="wd-datum">${vormVeld(mt,"s")}</div></td><td><input type="time" id="s-t${mt.m}" data-sched="${mt.m}|t" value="${esc(sc.t)}" ${dis}></td><td><select id="s-tee${mt.m}" data-sched="${mt.m}|tee" ${dis}><option ${String(sc.tee)==="1"?"selected":""}>1</option><option ${String(sc.tee)==="10"?"selected":""}>10</option></select></td></tr>`;}
   h+=`</tbody></table></section><h2>Spelers</h2><p class="note">Maximaal ${MAXP} spelers per team. Typ je een volledige naam (bijvoorbeeld Rob Hendriks), dan maakt de app er zelf Rob H. van; de volledige naam wordt niet opgeslagen. Met <b>Spelers plakken</b> zet je een hele lijst in één keer over, bijvoorbeeld uit Excel.</p>`;
   for(let t=1;t<=N;t++){
     const r=S.rosters[t]||[], open=ui.paste&&ui.paste.t===t;
@@ -1138,7 +1144,7 @@ document.addEventListener("change",e=>{
   else if(d.tpoule!=null){if(anyResults())return;const tm=c.teams[+d.tpoule];if(el.value)tm.poule=el.value;else delete tm.poule;c.sched=[];setCfg(c);saveCfg();render();}
   else if(d.sched){const [m,f]=d.sched.split("|"), oud=c.sched[m-1]||{};
     const nieuw=f==="date"?{date:el.value,dateAt:el.value?(oud.dateAt||new Date().toISOString()):""}:{[f]:f==="tee"?+el.value:el.value};
-    c.sched[m-1]=Object.assign({},oud,nieuw);saveCfg();if(f==="date"){el.blur();render();}}   // gekozen: direct bijwerken
+    c.sched[m-1]=Object.assign({},oud,nieuw);saveCfg();if(f==="date"||f==="vorm"){el.blur();render();}}   // gekozen: direct bijwerken
   else if(d.po){c.playoff=Object.assign({},c.playoff,{[d.po]:el.value?+el.value:""});saveCfg();}
   else if(d.pl){const [t,pid,f]=d.pl.split("|");let v=el.value.trim();
     if(f==="name"&&v&&looksFull(v)){const nv=anonNames([v],allNames(pid))[0];if(nv!==v){el.value=nv;toast(`Opgeslagen als ${nv}.`);}v=nv;}

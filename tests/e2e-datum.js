@@ -1,4 +1,4 @@
-// End-to-end test datum per wedstrijd (eerst: bash tests/setup-db.sh).
+// End-to-end test datum en speelvorm per wedstrijd (eerst: bash tests/setup-db.sh).
 // Test: speeldatum invoeren in de wedstrijdkaart en in het speelschema; zonder eigen datum geldt de datum van de
 // wedstrijd in dezelfde ronde die als eerste een datum kreeg; andere rondes nemen die niet over; startlijst per datum.
 // Gebruik: node tests/e2e-datum.js
@@ -37,4 +37,13 @@ check('startlijst per datum',()=>{const i=d=>k.findIndex(x=>x.startsWith(d));
 await tab(pg,'uitslagen');await click(pg,'[data-sess="2"]');await zet(pg,'#ud4','');
 check('wissen',()=>{const x=sched()[3];assert.ok(!x.date&&!x.dateAt);});
 assert.doesNotMatch(await kop(pg,3),/2027/);
+// Speelvorm per wedstrijd: fourball in de kaart, zichtbaar in kop en startlijst; terug naar greensome.
+await tab(pg,'uitslagen');await click(pg,'[data-sess="1"]');
+await pg.selectOption('#uv1','fourball');await pg.waitForTimeout(700);
+check('speelvorm opgeslagen',()=>assert.strictEqual(sched()[0].vorm,'fourball'));
+assert.match(await pg.innerText('section.card:has(#uv1) .lbl'),/fourball/i);
+await tab(pg,'startlijst');assert.match(await pg.innerText('main'),/Fourball/);
+await tab(pg,'instellingen');assert.strictEqual(await pg.inputValue('#sv1'),'fourball');
+await pg.selectOption('#sv1','greensome');await pg.waitForTimeout(700);
+check('terug naar greensome',()=>assert.strictEqual(sched()[0].vorm,'greensome'));
 await done(t,'E2E datum per wedstrijd geslaagd.');})();
