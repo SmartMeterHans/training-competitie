@@ -4,3 +4,5 @@ node_modules/
 .claude/settings.local.json
 qa/.laatste.json
 __pycache__/
+# Gebruikers- en beheerdersinfo (AppInfo, handleidingen): alleen op de laptop, openbare repo (besluit Hans 18-12-2026)
+docs/
