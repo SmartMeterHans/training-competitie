@@ -34,6 +34,7 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 
 ## Werken in sessies en projecten
 - Per app één project in Claude Code (Wintercompetitie, hans-kit, reparatie-bonnen, ritboek). Nieuwe klus = nieuwe sessie in dat project; klaar = archiveren.
+- Afsluiten met `/afronden` (skill in hans-toolbox 1.3.0, sinds 19 december): controleert GitHub, werkt dit bestand bij en zegt of de sessie gearchiveerd kan worden. Werkt zodra Hans de zip van 1.3.0 in claude.ai heeft geüpload (en op de laptop `/plugin marketplace update hans-kit`).
 - Alles wat een volgende sessie moet weten, staat in `CLAUDE.md` (vast) en dit bestand (stand van zaken). Werk dit bestand bij aan het eind van een klus, vóór het archiveren.
 - Bestanden met namen of contactgegevens (Excel, PDF, mails, back-ups) staan nooit in de repo; Hans bewaart ze.
 
