@@ -1,32 +1,59 @@
 # Overdracht
 
-Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `CLAUDE.md`; de tests in `tests/README.md`.
+Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `CLAUDE.md`; de tests in `tests/README.md`. Een nieuwe sessie leest eerst dit bestand.
 
-## Stand per 16 december 2026
-- **Live:** GitHub Pages vanuit `main`, https://smartmeterhans.github.io/training-competitie/.
-- **Functies live:** stand volgens NGF Competitiereglement 2026 art. 7.12–7.14, vergrendeling bij nieuwe competitieronde, herstelde tester-bevindingen, huisstijl hans-kit v0.11 (zie `CLAUDE.md`), één melding per wedstrijd voor een onvolledige opstelling, winnend duo vet, finaleplaatsen in de stand.
-- **Database (Supabase):** scripts 1, 3, 4, 5 en 6 uitgevoerd. Script 5 (`tc_put` weigert een config met een lagere ronde) staat live sinds 4 december 2026. Script 6 (uitslagen en opstellingen alleen in de huidige ronde; een oude app kan niets meer opslaan) staat live sinds 15 december 2026, samen met de app die `p_round` meestuurt. Daarmee is het restrisico bij een nieuwe competitieronde gesloten.
-- **Tests:** draaien bij elke push en pull request via GitHub Actions (`.github/workflows/tests.yml`). Faalt de stap die de browser installeert op een pakketbron (403), dan ligt het aan GitHub: de mislukte job één keer opnieuw starten.
-- **Clubregels naast het reglement (op verzoek van de wedstrijdcommissie):** bonuspunt bij een gelijk aantal holes 0,5 elk; "onderling" bij 3 of meer gelijke teams telt alleen tegen de gelijk staande teams. Staat in de handleiding (hoofdstuk 11).
-- **QA-Center (stap 1 en 2, 15 en 16 december 2026):** alle controles en tests in blokken met vaste momenten: `qa.config.json`, `node qa/qa.js snel|auto|volledig|publiceren|handleiding`, hook `qa/hook.js`, skill `qa-center`, lessen in `qa/LESSEN.md`. De GitHub Action draait dezelfde blokken. Het generieke deel komt uit hans-kit. Sinds 16 december (later die dag): skill en hook uit de plugin **hans-toolbox** (1.0.3); in `qa/` staat alleen nog een scriptkopie voor de GitHub Action (`tools/qa-naar-app.js`, bewaakt met `node qa/qa.js controleer`).
-- **QA-Center op Windows (16 december 2026):** op Hans' laptop slagen `node qa\test.js` en de hook bij een losse aanroep in cmd. v1.5 start git zonder shell, omdat cmd de `^` in `HEAD^{tree}` opat (les in hans-kit `LESSEN.md`).
-- **Branches:** op GitHub staat in de app en in hans-kit alleen `main` (16 december 2026). Een cloudsessie mag geen branches verwijderen; dat doet Hans op de laptop met `git push origin --delete <branch>`.
-- **Handleidingen (Word):** bijgewerkt op 15 december 2026 naar "versie december 2026": nieuwe look, alle schermafdrukken, bonuspunt, Stand volgens art. 7.13 met Loting, wachtscherm, eigen keuzes van de club, script 5 en de keep-alive. De installatiehandleiding is ook gecorrigeerd: de SQL-scripts staan wel in de repo en de map `kit` moet mee bij uploaden.
+## Wintercompetitie 2026-2027 (stand 19 december 2026)
+- **App:** https://smartmeterhans.github.io/training-competitie/?c=c17cf21 (competitie "Wintercompetitie", id `c17cf21`). De invoercode heeft Hans; nooit in de repo of in een chat.
+- **Indeling:** 10 teams in twee poules op sterkte (gemiddelde handicap van de beste 6 spelers):
+  - Poule A: Heren 1, Heren 2, Heren 3, Heren 4, Dames 1 (zondagteams).
+  - Poule B: Heren 50+ S.2, Heren 65+ S.1, Heren 65+ S.2, Heren 65+ S.3, Dames S.1 (vrijdag- en donderdagteams).
+  - 5 rondes, 20 poulewedstrijden; per ronde is in elke poule één team vrij. Daarna één finaledag met per poule grote finale en troostfinale (4 wedstrijden).
+- **Afspraken met de captains:**
+  - Teams plannen zelf datum en teetimes, in overleg met de tegenstander.
+  - Speelvorm per wedstrijd: greensome (standaard) of fourball; zonder overeenstemming geldt greensome.
+  - Wijzigingen in de opstelling vóór **23 december 2026**; geen reactie = het voorstel geldt.
+  - Finale: **13 maart 2027** (vaste datum); poulewedstrijden vóór eind februari.
+  - Vrije teams mogen vriendschappelijk tegen elkaar spelen; dat telt niet mee en komt niet in de app.
+- **Verstuurd aan de captains (Hans, 17-18 december):** wedstrijdoverzicht (PDF) plus een Excel per team met het opstellingsvoorstel; daarna een aanvulling met contactgegevens van de captains en de speelvorm. De bestanden bevatten namen en staan bij Hans, niet in de repo.
+- **Namen:** zes dubbele verkorte namen zijn op 17 december in de database uniek gemaakt (op aanwijzing van Hans).
+
+## Volgende stap: opstellingen invoeren (rond 23 december)
+1. Hans uploadt de teruggestuurde Excel-bestanden in een nieuwe sessie van het project Wintercompetitie.
+2. Inlezen en controleren: `python3 tools/opstelling/lees_excel.py <bestanden>` (zie `tools/opstelling/README.md`). Het script toont per team en ronde OK of NIET GOED, met de opmerkingen van de captain, en schrijft `lineups.json`.
+3. Verslag aan Hans; pas na zijn akkoord invoeren.
+4. Invoeren: eerst een back-up van de bestaande `lineups/` van `c17cf21`, dan alleen de goedgekeurde opstellingen schrijven (Supabase-koppeling, één transactie, `competitions.version` + 1). Niets overschrijven wat een captain intussen zelf in de app heeft gezet zonder het te melden.
+5. Daarna gaan wijzigingen via de app, niet meer via Excel.
 
 ## Openstaand
+- **Mail van 23 december:** definitieve indeling, met de link naar de app en de invoercode, en de uitleg dat datum en speelvorm in de app bij de wedstrijd komen.
+- **Gmail-concepten:** de Gmail-koppeling mist het recht om concepten te maken (ook na opnieuw koppelen, 17 december). Opnieuw koppelen met alle vinkjes aan en het in een nieuwe sessie proberen.
+- **Word-handleidingen:** bijwerken voor poules, datum per wedstrijd en speelvorm (Hans uploadt ze; zie hieronder).
+- **Idee voor later:** het importvoorbeeld bij Beheer per team de herkende poule laten tonen ("Heren 1 · poule A"), zodat ontbrekende poules vóór het importeren opvallen. Aanleiding: op 17 december sloeg een import de poules niet op (vermoedelijk een oude app in de browsercache); de poules zijn daarna met SQL gezet.
+- **QA-Center stap 3:** andere apps aansluiten (ritboek, reparatie-bonnen, the-dividend), elk in een eigen sessie op die repo met `node <hans-kit>/tools/qa-naar-app.js .` (zie skill `qa-center`, "Een app aansluiten"). Hook nog testen op Hans' Windows-pc (vraagt Git Bash vanwege `$CLAUDE_PROJECT_DIR`).
+- **QA-Center verbeterpunten (in hans-kit):** tekst met `&& git commit` binnen aanhalingstekens telt nog als git-opdracht (alleen een overbodige herinnering). Skill `publish-github-site` bijwerken: pushen vanuit de cloud kan nu wel.
 
-- **QA-Center stap 3:** andere apps aansluiten (ritboek, reparatie-bonnen, the-dividend), elk in een eigen sessie op die repo met `node <hans-kit>/tools/qa-naar-app.js .` (zie skill `qa-center`, "Een app aansluiten"). Nog niet getest: de hook vanuit een Claude Code-sessie op de laptop zelf (de aanroep via `$CLAUDE_PROJECT_DIR` vraagt Git Bash); de losse hook werkt daar wel.
-- **QA-Center verbeterpunten (in hans-kit):** tekst met `&& git commit` binnen aanhalingstekens telt nog als git-opdracht (alleen een overbodige herinnering). Skill `publish-github-site` bijwerken: pushen vanuit de cloud kan nu wel (staat op claude.ai).
+## Werken in sessies en projecten
+- Per app één project in Claude Code (Wintercompetitie, hans-kit, reparatie-bonnen, ritboek). Nieuwe klus = nieuwe sessie in dat project; klaar = archiveren.
+- Alles wat een volgende sessie moet weten, staat in `CLAUDE.md` (vast) en dit bestand (stand van zaken). Werk dit bestand bij aan het eind van een klus, vóór het archiveren.
+- Bestanden met namen of contactgegevens (Excel, PDF, mails, back-ups) staan nooit in de repo; Hans bewaart ze.
+
+## Achtergrond
+- **Live:** GitHub Pages vanuit `main`. Sinds 16-19 december live: datum per wedstrijd, poules binnen één competitie (met kolom Poule bij de import), speelvorm per wedstrijd.
+- **Database (Supabase):** scripts 1, 3, 4, 5 en 6 uitgevoerd (script 6 live sinds 15 december 2026). Op 16 december leeggemaakt voor de wintercompetitie (back-up bij Hans); op 17 december de oude competities Zondag en Vrijdag verwijderd (back-up bij Hans). Claude kan via de Supabase-koppeling lezen en, na akkoord en back-up, wijzigen (zie `CLAUDE.md` en les 15 in `qa/LESSEN.md`).
+- **Tests:** draaien bij elke push en pull request via GitHub Actions (`.github/workflows/tests.yml`). Faalt de stap die de browser installeert op een pakketbron (403), dan de mislukte job één keer opnieuw starten.
+- **Clubregels naast het reglement (wedstrijdcommissie):** bonuspunt bij een gelijk aantal holes 0,5 elk; "onderling" bij 3 of meer gelijke teams telt alleen tegen de gelijk staande teams.
+- **QA-Center:** blokken in `qa.config.json`, `node qa/qa.js snel|auto|volledig|publiceren|handleiding`; skill en hook uit de plugin hans-toolbox; in `qa/` alleen een scriptkopie voor de GitHub Action.
+- **Oude claude.ai-versie:** de artifacts "Training Competitie" en "Handleiding Training Competitie-app" (oktober) zijn op 19 december verwijderd; back-up bij Hans.
 
 ## Handleidingen bijwerken
 1. Hans uploadt de huidige .docx-bestanden in de sessie.
 2. `bash tests/setup-db.sh && node tests/handleiding-schermen.js` maakt alle afbeeldingen opnieuw, één per plaatsaanduiding (naam = hoofdstuk, bijv. `4-2-wedstrijd.png`).
-3. De Word-bestanden met python-docx bijwerken: tekst per alinea, afbeeldingen op de plaatsaanduidingen. De opmaak van het document blijft staan. Daarna controleren met de docx-skill (valideren en als pdf bekijken).
+3. De Word-bestanden met python-docx bijwerken: tekst per alinea, afbeeldingen op de plaatsaanduidingen. Daarna controleren met de docx-skill (valideren en als pdf bekijken).
 
 ## Publiceren
 1. Werk op een branch, nooit direct op `main`.
 2. Na de wijziging en vóór de commit: `/simplify`. Vóór de merge: `node qa/qa.js auto` en `/code-review` (zie QA-Center in `CLAUDE.md`).
-3. Wacht tot de GitHub Action **Tests** groen is (die draait de QA-blokken `snel` en `volledig`).
+3. Wacht tot de GitHub Action **Tests** groen is.
 4. Een databasewijziging: eerst het nieuwe script in de Supabase SQL Editor uitvoeren.
-5. Alleen fast-forward naar `main`, na akkoord van Hans.
+5. Alleen fast-forward naar `main`, na akkoord van Hans; merge en push in aparte opdrachten.
 6. Controleer de live versie: `node qa/qa.js publiceren`. Les geleerd? In `qa/LESSEN.md`.
