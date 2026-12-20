@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App-icoon Wintercompetitie: sneeuwman met golfclub. Volle achtergrond (maskable), inhoud binnen de veilige cirkel. -->
+  <rect width="512" height="512" fill="#354a5f"/>
+  <g fill="#d1e8ff" opacity=".55">
+    <circle cx="96" cy="110" r="7"/><circle cx="150" cy="70" r="5"/><circle cx="400" cy="96" r="7"/>
+    <circle cx="430" cy="190" r="5"/><circle cx="80" cy="230" r="5"/><circle cx="350" cy="60" r="4"/>
+  </g>
+  <path d="M0 430 Q256 380 512 430 V512 H0Z" fill="#e6edf4"/>
+  <!-- golfclub (ijzer) in de hand -->
+  <line x1="338" y1="228" x2="380" y2="414" stroke="#89919a" stroke-width="10" stroke-linecap="round"/>
+  <path d="M371 402 L404 412 Q412 416 406 426 L372 428 Q364 424 366 414Z" fill="#5f6670"/>
+  <line x1="336" y1="220" x2="342" y2="250" stroke="#14171a" stroke-width="14" stroke-linecap="round"/>
+  <!-- tak-arm -->
+  <path d="M318 318 L342 262 M332 286 L352 280" stroke="#6b4a2b" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <path d="M168 318 L130 280 M146 296 L126 302" stroke="#6b4a2b" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <!-- lijf en hoofd -->
+  <circle cx="240" cy="352" r="94" fill="#ffffff"/>
+  <circle cx="240" cy="352" r="94" fill="none" stroke="#c5d0dc" stroke-width="6"/>
+  <circle cx="240" cy="214" r="62" fill="#ffffff"/>
+  <circle cx="240" cy="214" r="62" fill="none" stroke="#c5d0dc" stroke-width="6"/>
+  <!-- sjaal -->
+  <path d="M184 262 Q240 292 296 262 L296 280 Q240 308 184 280Z" fill="#bb0000"/>
+  <path d="M262 284 L282 284 L290 336 L268 338Z" fill="#bb0000"/>
+  <!-- golfpet -->
+  <path d="M186 176 Q190 128 240 126 Q290 128 294 176Z" fill="#0a6ed1"/>
+  <path d="M286 170 Q330 170 338 184 L286 184Z" fill="#0854a1"/>
+  <circle cx="240" cy="126" r="9" fill="#0854a1"/>
+  <!-- gezicht -->
+  <circle cx="222" cy="204" r="8" fill="#14171a"/><circle cx="260" cy="204" r="8" fill="#14171a"/>
+  <path d="M240 222 L282 232 L240 236Z" fill="#c35500"/>
+  <!-- knopen -->
+  <circle cx="240" cy="330" r="8" fill="#14171a"/><circle cx="240" cy="366" r="8" fill="#14171a"/><circle cx="240" cy="402" r="8" fill="#14171a"/>
+  <!-- golfbal -->
+  <circle cx="346" cy="426" r="17" fill="#ffffff" stroke="#89919a" stroke-width="3"/>
+  <g fill="#c5d0dc"><circle cx="340" cy="420" r="2.5"/><circle cx="350" cy="420" r="2.5"/><circle cx="345" cy="429" r="2.5"/><circle cx="354" cy="430" r="2.5"/><circle cx="337" cy="430" r="2.5"/></g>
+</svg>
