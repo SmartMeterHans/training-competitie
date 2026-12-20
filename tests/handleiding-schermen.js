@@ -40,8 +40,17 @@ const start=async viewport=>{const t=await open(undefined,{scale:2,viewport,base
 // Bij een onderdeel dat hoger is dan het scherm zet de vaste kopbalk (sticky) zich anders midden over de afbeelding.
 const STICKY=on=>{for(const e of document.querySelectorAll('body *'))
   if(on?e.dataset.wasSticky:getComputedStyle(e).position==='sticky'){if(on){e.style.position='';delete e.dataset.wasSticky;}else{e.style.position='static';e.dataset.wasSticky='1';}}};
-const shot=async(pg,name,sel)=>{const f=path.join(DIR,name+'.png');if(!sel)return pg.screenshot({path:f});
-  await pg.evaluate(STICKY,false);await pg.locator(sel).first().screenshot({path:f});await pg.evaluate(STICKY,true);};
+// kaders = {naam: selector}: oranje kaders voor de film (film.js uit hans-kit), in beeldpixels (2x) in kaders.json.
+// Bij een onderdeel (sel) zoekt de selector binnen dat onderdeel en tellen de maten vanaf de linkerbovenhoek ervan.
+const KADERS={}, SCALE=2;
+const shot=async(pg,name,sel,kaders={})=>{const f=path.join(DIR,name+'.png'), root=sel?pg.locator(sel).first():pg;
+  if(sel) await pg.evaluate(STICKY,false);
+  const o=sel?await root.boundingBox():{x:0,y:0};
+  for(const [k,q] of Object.entries(kaders)){const b=await root.locator(q).first().boundingBox();
+    if(!b) throw new Error(`Kader ${k} (${q}) niet gevonden op ${name}`);
+    (KADERS[name]=KADERS[name]||{})[k]=[b.x-o.x,b.y-o.y,b.x-o.x+b.width,b.y-o.y+b.height].map(v=>Math.round(v*SCALE));}
+  if(!sel) return pg.screenshot({path:f});
+  await root.screenshot({path:f});await pg.evaluate(STICKY,true);};
 
 (async()=>{
   fs.mkdirSync(DIR,{recursive:true});
@@ -53,13 +62,14 @@ const shot=async(pg,name,sel)=>{const f=path.join(DIR,name+'.png');if(!sel)retur
   scenario();
   let t=await start(PHONE);const pg=t.pg;
   await click(pg,'[data-login]',300);
-  await shot(pg,'3-inloggen');
+  await shot(pg,'3-inloggen',null,{code:'#code-in'});
   await pg.click('[data-logincancel]');
   await login(pg);
   await tab(pg,'uitslagen');
-  await click(pg,'[data-sess="3"]');await shot(pg,'4-1-speeldag-starten');
-  await click(pg,'[data-sess="2"]');await shot(pg,'4-2-wedstrijd','section.card');
-  await click(pg,'[data-sess="1"]');await shot(pg,'4-4-afgerond');
+  await click(pg,'[data-sess="3"]');await shot(pg,'4-1-speeldag-starten',null,{rondes:'.chips',vrij:'.note b',wedstrijd:'.card-h .lbl'});
+  await click(pg,'[data-sess="2"]');await shot(pg,'4-2-wedstrijd','section.card',{datum:'input[type=date]',vorm:'select',plus:'[data-step$="|l|1"]',wis:'[data-clear]',uitslag:'.foot'});
+  await pg.evaluate(()=>window.scrollTo(0,0));await shot(pg,'4-3-afronden',null,{afronden:'[data-sendask]'});
+  await click(pg,'[data-sess="1"]');await shot(pg,'4-4-afgerond',null,{afgerond:'.sbar'});
   await tab(pg,'opstelling');
   await click(pg,'[data-team="1"]');
   await click(pg,'[data-round="3"]');
@@ -72,7 +82,7 @@ const shot=async(pg,name,sel)=>{const f=path.join(DIR,name+'.png');if(!sel)retur
   // Oefencompetitie (cfg.oefen): oranje kopbalk en waarschuwingsbalk, voor film 1.
   scenario({name:'Oefencompetitie (wordt 23 december gewist)',oefen:true});
   t=await start(PHONE);
-  await login(t.pg);await tab(t.pg,'uitslagen');await click(t.pg,'[data-sess="2"]');await shot(t.pg,'2-oefen');
+  await login(t.pg);await tab(t.pg,'uitslagen');await click(t.pg,'[data-sess="2"]');await shot(t.pg,'2-oefen',null,{titel:'#title',waarschuwing:'.strip.crit'});
   await done(t,'Oefencompetitie klaar.');
 
   // Breed: instellingen en beheer (organisator werkt meestal op een computer).
@@ -104,5 +114,6 @@ const shot=async(pg,name,sel)=>{const f=path.join(DIR,name+'.png');if(!sel)retur
   t=await start(PHONE);await shot(t.pg,'10-wachtscherm');
   await done(t,'Wachtscherm klaar.');
   } finally { admin('delete',{comp:extra}); reset(ORIG); }
+  fs.writeFileSync(path.join(DIR,'kaders.json'),JSON.stringify(KADERS,null,1));
   console.log('Opgeslagen in '+DIR+' (testcompetitie teruggezet).');
 })();
