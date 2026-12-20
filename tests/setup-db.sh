@@ -16,7 +16,7 @@ rm -rf "$D"; mkdir -p "$D"; if [ "$ROOTUSER" = 1 ]; then chown postgres "$D"; fi
 run "$BIN/initdb -U postgres -D $D/data -A trust >/dev/null && $BIN/pg_ctl -D $D/data -o '-k $D -p $PORT -c listen_addresses=' -l $D/log -w start >/dev/null"
 P="psql -h $D -p $PORT -U postgres -q -v ON_ERROR_STOP=1"
 $P -c "create role anon; create role authenticated;"
-for f in 1_database.sql 3_meerdere_competities.sql 4_archief.sql 5_ronde_bewaken.sql 6_ronde_uitslagen.sql 7_ronde_beheercode.sql 8_reservekopie.sql 9_instellingen_beheercode.sql; do $P -f "$ROOT/supabase/$f" 2>&1 | grep -v NOTICE || true; done
+for f in 1_database.sql 3_meerdere_competities.sql 4_archief.sql 5_ronde_bewaken.sql 6_ronde_uitslagen.sql 7_ronde_beheercode.sql 8_reservekopie.sql 9_instellingen_beheercode.sql 10_invoer_controleren.sql; do $P -f "$ROOT/supabase/$f" 2>&1 | grep -v NOTICE || true; done
 $P -c "select tc_private.set_admin_code('beheer-geheim');" >/dev/null
 # testcompetitie 'test' met 4 teams en fictieve spelers
 $P -At -c "insert into tc_private.competitions(id,edit_hash,sort) values ('test',extensions.crypt('invoer-test-1',extensions.gen_salt('bf',4)),1);" 

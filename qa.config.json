@@ -32,7 +32,8 @@
         { "naam": "E2E nieuwe competitieronde", "cmd": "node tests/e2e-competitieronde.js" },
         { "naam": "E2E datum per wedstrijd", "cmd": "node tests/e2e-datum.js" },
         { "naam": "E2E poules", "cmd": "node tests/e2e-poules.js" },
-        { "naam": "E2E rechten Instellingen", "cmd": "node tests/e2e-instellingen.js" }
+        { "naam": "E2E rechten Instellingen", "cmd": "node tests/e2e-instellingen.js" },
+        { "naam": "E2E beveiliging (XSS)", "cmd": "node tests/e2e-beveiliging.js" }
       ],
       "skills": ["/simplify (na de wijziging, vóór de commit)", "/code-review op de branch (medium; high bij database of telling)"]
     },

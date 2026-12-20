@@ -22,7 +22,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
   - `results/m{1..60}d{1..3}` en `results/m{n}sd`
   - `archive/r{1..99}`
   - maximaal 64 KB per document
-- **SQL:** `supabase/1_database.sql`, dan `3_meerdere_competities.sql`, dan `4_archief.sql`, dan `5_ronde_bewaken.sql`, dan `6_ronde_uitslagen.sql` (opnieuw uitvoeren als 3 of 5 opnieuw is uitgevoerd), dan `7_ronde_beheercode.sql` (opnieuw na 3, 5 of 6), dan `8_reservekopie.sql`, dan `9_instellingen_beheercode.sql` (opnieuw na 3, 5, 6 of 7). Script 2 bestond alleen voor de eerste installatie en bevatte namen; het staat bewust niet in de repo.
+- **SQL:** `supabase/1_database.sql`, dan `3_meerdere_competities.sql`, dan `4_archief.sql`, dan `5_ronde_bewaken.sql`, dan `6_ronde_uitslagen.sql` (opnieuw uitvoeren als 3 of 5 opnieuw is uitgevoerd), dan `7_ronde_beheercode.sql` (opnieuw na 3, 5 of 6), dan `8_reservekopie.sql`, dan `9_instellingen_beheercode.sql` (opnieuw na 3, 5, 6 of 7), dan `10_invoer_controleren.sql` (opnieuw na 9; captain-velden alleen met geldige waarde). Script 2 bestond alleen voor de eerste installatie en bevatte namen; het staat bewust niet in de repo.
 - **Keep-alive:** `.github/workflows/supabase-wakker.yml` roept elke 3 dagen `tc_list` aan. Supabase Free pauzeert na 7 dagen zonder gebruik; dat is op 29 november 2026 gebeurd. GitHub schakelt geplande workflows uit na 60 dagen zonder repo-activiteit.
 
 ## Spelregels in de app
@@ -47,7 +47,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 
 ## Privacy (hard)
 - In de database staan alleen verkorte namen ("Rob H.", bij dubbelen "Jan Ko."). Volledige namen uit plakken of Excel-import worden alleen in de browser omgezet (`anonNames`, `parseTeams`).
-- De repository is **openbaar** (vereist voor gratis Pages). Daarom nooit spelersnamen, codes, Excel-bestanden, exports of de secret key of het database-wachtwoord committen.
+- De repository is **openbaar** (vereist voor gratis Pages). Alles wat captains invoeren is onbetrouwbaar: in HTML altijd via `esc()` of een strikte opmaak (zoals `fmtDate`), getest in `tests/e2e-beveiliging.js`. Daarom nooit spelersnamen, codes, Excel-bestanden, exports of de secret key of het database-wachtwoord committen.
 
 ## Werkwijze
 - AppInfo (regel van Hans 18-12-2026): AppInfo-<AppNaam>.docx en appinfo.json staan in docs/ van deze app (niet in git: docs/ staat in .gitignore omdat de repo openbaar is, besluit Hans 18-12-2026). docs/ is de vaste map voor alles voor gebruikers en beheerders (AppInfo, handleidingen, instructies, films); ontbreekt hij, maak hem aan. Bijwerken alleen aan het eind, als alle wijzigingen zijn doorgevoerd en getest, en pas na een ja op de vraag "AppInfo bijwerken?". Vraag dat op kritieke momenten: vóór live zetten/publiceren, en bij wijziging van opslag/reservekopie, gebruikers, apparaten, toegang, persoonsgegevens, koppelingen of import/export. Werkwijze: skill handleiding-en-film, kopje AppInfo.

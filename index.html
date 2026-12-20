@@ -173,7 +173,8 @@ const num=v=>{if(v===""||v==null)return null; const n=Number(String(v).replace("
 const rid=()=>Math.random().toString(36).slice(2,9);
 function toast(msg){const el=$("#toast");el.textContent=msg;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,3500);}
 function addMin(hhmm,min){const [h,m]=String(hhmm||"00:00").split(":").map(Number);const t=(h*60+m+min+1440)%1440;return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");}
-function fmtDate(d){if(!d)return "";const p=d.split("-");return p.length===3?`${+p[2]}-${+p[1]}-${p[0]}`:d;}
+// Alleen een geldige datum (jjjj-mm-dd) tonen: een speeldatum komt van captains en gaat ongefilterd in HTML.
+function fmtDate(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d==null?"":String(d));return m?`${+m[3]}-${+m[2]}-${m[1]}`:"";}
 
 /* ---------- speelschema voor N teams ---------- */
 // Halve competitie volgens het rondsysteem (eerste team vast, de rest draait). Bij een oneven aantal is per ronde één team vrij.
