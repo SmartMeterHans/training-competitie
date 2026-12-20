@@ -643,7 +643,7 @@ function standPoule(st,meer){
   h+=`</tbody></table></div>`;
   h+=`<p class="note" style="margin-top:8px">${st.entered===0?"De poulefase is nog niet begonnen.":!st.complete?`Poulefase lopend: ${st.entered} van ${st.total} partijen binnen.`:st.tie?"Gelijke stand die met de criteria niet te beslissen is. Laat het lot beslissen en vul hieronder bij de gelijke teams de uitkomst in (1 = hoogste).":"Poulestand definitief."} Volgorde (NGF-reglement art. 7.13): wedstrijdpunten, punten, onderlinge uitslag, gewonnen holes, saldo holes, gewonnen holes en saldo onderling, lot. Afgeronde speeldagen: ${cfg().sessions.filter(x=>x.end).length} van ${PLAN.nSess}.</p>`;
   if(f!=="geen") h+=`<p class="legenda"><span class="band-a">Plaats grote finale</span>${f==="beide"?`<span class="band-b">Plaats troostfinale</span>`:""}${st.complete?"":`<span class="cap">voorlopig, tot de poule compleet is</span>`}</p>`;
-  const po=cfg().playoff||{}, dis=!canWrite?"disabled":"";
+  const po=cfg().playoff||{}, dis=!isAdmin?"disabled":"";   // loting alleen met de beheercode (script 9)
   if(st.tie||st.rows.some(r=>po[r.t])){
     const opts=[];for(let n=1;n<=N;n++)opts.push(n);
     h+=`<h2>${kop}Loting</h2><section class="card"><div class="form"><p class="note" style="margin:0">Alleen invullen bij een gelijke stand die met de criteria niet te beslissen is: het lot beslist (NGF art. 7.13). 1 = hoogste. Een leeg veld telt als nog niet beslist.</p><div class="row">${st.rows.map(r=>r.t).sort((x,y)=>x-y).map(t=>{return `<label class="f">${esc(tname(t))}<select id="po${t}" data-po="${t}" ${dis}><option value="">–</option>${opts.map(n=>`<option ${String(po[t]||"")===String(n)?"selected":""}>${n}</option>`).join("")}</select></label>`;}).join("")}</div></div></section>`;
@@ -741,8 +741,9 @@ function vStartlijst(){
   return h;
 }
 function vInstellingen(){
-  const c=cfg(), dis=!canWrite?"disabled":"", N=NT(), locked=anyResults(), finLocked=finalResults();
-  let h=banner()+`<h2>Competitie</h2><section class="card"><div class="form"><div class="row">
+  // Alles behalve speeldatum en speelvorm per wedstrijd alleen met de beheercode (database: script 9).
+  const c=cfg(), dis=!isAdmin?"disabled":"", N=NT(), locked=anyResults(), finLocked=finalResults();
+  let h=banner()+(canWrite&&!isAdmin?`<p class="note">Instellingen en spelers wijzigt alleen de beheerder. Jij kunt hier de speeldatum en speelvorm per wedstrijd invullen (ook in de wedstrijdkaart bij Uitslagen). Klopt er iets niet, meld het dan bij de wedstrijdleiding.</p>`:"")+`<h2>Competitie</h2><section class="card"><div class="form"><div class="row">
     <label class="f">Naam<input type="text" id="c-name" data-cfg="name" value="${esc(c.name)}" ${dis}></label>
     <label class="f">Baan of lus<input type="text" id="c-baan" data-cfg="baan" value="${esc(c.baan)}" placeholder="Bijv. lus A, holes 1-9" ${dis}></label>
     <label class="f">Interval tussen duo's (min)<input type="number" id="c-int" min="5" max="20" data-cfg="interval" value="${esc(c.interval)}" ${dis}></label>
@@ -982,22 +983,22 @@ document.addEventListener("click",async e=>{
   if(d.sd){const [m,w]=d.sd.split("|");if(locked((PLAN.matches.find(x=>x.m===+m)||{}).s))return;const k=`m${m}sd`;const cur=(S.results[k]||{}).w;S.results[k]={w:cur===w?"":w};saveResult(k);render();return;}
   if(d.assign){const [pid,v]=d.assign.split("|");const key=`t${ui.team}r${ui.round}`;const cur=S.lineups[key]||{assign:{}};const as=Object.assign({},cur.assign);
     if(v)as[pid]=v;else delete as[pid];S.lineups[key]={assign:as};saveLineup(ui.team,ui.round);render();return;}
-  if(d.add){const t=+d.add;const r=(S.rosters[t]||[]).slice();if(r.length>=MAXP)return;r.push({id:rid(),name:"",hcp:""});S.rosters[t]=r;saveRoster(t);render();
+  if(d.add){if(!isAdmin)return;const t=+d.add;const r=(S.rosters[t]||[]).slice();if(r.length>=MAXP)return;r.push({id:rid(),name:"",hcp:""});S.rosters[t]=r;saveRoster(t);render();
     const last=r[r.length-1];setTimeout(()=>{const el=document.getElementById("p-n-"+last.id);if(el)el.focus();},0);return;}
   if(d.pastetoggle){ui.paste={t:+d.pastetoggle,text:""};render();setTimeout(()=>{const el=document.getElementById("paste-"+d.pastetoggle);if(el)el.focus();},0);return;}
   if(d.pasteno){ui.paste=null;render();return;}
-  if(d.pasteadd){const t=+d.pasteadd;const parsed=parseTeams(ui.paste?ui.paste.text:"",false);if(!parsed.length){toast("Er is niets geplakt.");return;}
+  if(d.pasteadd){if(!isAdmin)return;const t=+d.pasteadd;const parsed=parseTeams(ui.paste?ui.paste.text:"",false);if(!parsed.length){toast("Er is niets geplakt.");return;}
     const an=anonTeams(parsed,allNames())[0];const r=(S.rosters[t]||[]).slice();const room=MAXP-r.length;
     an.players.slice(0,room).forEach(p=>r.push({id:rid(),name:p.name,hcp:p.hcp==null?"":p.hcp}));S.rosters[t]=r;saveRoster(t);ui.paste=null;render();
     toast(`${Math.min(room,an.players.length)} speler(s) toegevoegd aan ${tname(t)}.`);return;}
-  if(d.sort){const t=+d.sort;const r=(S.rosters[t]||[]).slice();r.sort((a,b)=>{const x=num(a.hcp),y=num(b.hcp);return (x==null?99:x)-(y==null?99:y);});S.rosters[t]=r;saveRoster(t);render();toast("Spelers gesorteerd op handicap.");return;}
+  if(d.sort){if(!isAdmin)return;const t=+d.sort;const r=(S.rosters[t]||[]).slice();r.sort((a,b)=>{const x=num(a.hcp),y=num(b.hcp);return (x==null?99:x)-(y==null?99:y);});S.rosters[t]=r;saveRoster(t);render();toast("Spelers gesorteerd op handicap.");return;}
   if(d.del){ui.confirmDel=d.del;render();return;}
   if(d.delno){ui.confirmDel=null;render();return;}
-  if(d.delok){const [t,pid]=d.delok.split("|");S.rosters[t]=(S.rosters[t]||[]).filter(p=>p.id!==pid);ui.confirmDel=null;saveRoster(+t);
+  if(d.delok){if(!isAdmin)return;const [t,pid]=d.delok.split("|");S.rosters[t]=(S.rosters[t]||[]).filter(p=>p.id!==pid);ui.confirmDel=null;saveRoster(+t);
     for(let s=1;s<=12;s++){const k=`t${t}r${s}`;if(S.lineups[k]&&S.lineups[k].assign[pid]){const as=Object.assign({},S.lineups[k].assign);delete as[pid];S.lineups[k]={assign:as};saveLineup(+t,s);}}
     render();return;}
-  if(d.addteam){if(anyResults()||NT()>=MAXT)return;const c=S.cfg;c.teams.push({name:"Team "+(c.teams.length+1),rule:"vrij"});c.sched=[];setCfg(c);saveCfg();render();return;}
-  if(d.delteam){if(anyResults()||NT()<=2)return;const c=S.cfg;const n=c.teams.length;c.teams.pop();c.sched=[];setCfg(c);saveCfg();S.rosters[n]=[];saveRoster(n);render();toast("Laatste team verwijderd.");return;}
+  if(d.addteam){if(!isAdmin||anyResults()||NT()>=MAXT)return;const c=S.cfg;c.teams.push({name:"Team "+(c.teams.length+1),rule:"vrij"});c.sched=[];setCfg(c);saveCfg();render();return;}
+  if(d.delteam){if(!isAdmin||anyResults()||NT()<=2)return;const c=S.cfg;const n=c.teams.length;c.teams.pop();c.sched=[];setCfg(c);saveCfg();S.rosters[n]=[];saveRoster(n);render();toast("Laatste team verwijderd.");return;}
 });
 
 /* ---------- importeren uit Excel of CSV (alles gebeurt in deze browser) ---------- */
@@ -1153,6 +1154,7 @@ document.addEventListener("change",e=>{
     ui.importDocs=docs;ui.importName=f.name;render();});el.value="";return;}
   if(!canWrite||!S.cfg) return;
   const c=S.cfg;
+  if(!isAdmin&&(d.cfg||d.sessL!=null||d.sessD!=null||d.tname!=null||d.trule!=null||d.tpoule!=null||d.po||d.pl||(d.sched&&!/\|(date|vorm)$/.test(d.sched)))) return;
   if(d.cfg){c[d.cfg]=d.cfg==="interval"?(num(el.value)||10):el.value; if(d.cfg==="finals"){if(finalResults())return; c.sched=c.sched.slice(0,PLAN.poule);} setCfg(c);saveCfg();}
   else if(d.sessL!=null){c.sessions[+d.sessL].label=el.value.trim()||("Ronde "+(+d.sessL+1));saveCfg();}
   else if(d.sessD!=null){c.sessions[+d.sessD].date=el.value;saveCfg();}

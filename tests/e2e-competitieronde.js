@@ -113,7 +113,7 @@ check('uitslag en opstelling: alleen huidige ronde, oude app geweigerd',()=>{
   assert.deepStrictEqual(put('lineups/t1r2',{assign:{}},5),{error:'verouderd'});
   assert.deepStrictEqual(put('results/m2d2',{l:1,r:0},null),{error:'app_verouderd'});
   assert.deepStrictEqual(put('lineups/t1r2',{assign:{}},null),{error:'app_verouderd'});
-  assert.ok(put('rosters/t1',state().docs['rosters/t1'],null).version,'spelers mogen ook zonder rondenummer');
+  assert.ok(put('rosters/t1',state().docs['rosters/t1'],null,COMP,ADMIN).version,'spelers mogen ook zonder rondenummer');
   const d=state().docs; assert.deepStrictEqual(d['results/m2d1'],{l:2,r:1}); assert.ok(!d['results/m2d2']); assert.ok(!d['lineups/t1r2']);
 });
 

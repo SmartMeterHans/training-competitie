@@ -3,13 +3,13 @@
 // finales per poule in één finaleronde, poule vast zodra er uitslagen zijn.
 // Gebruik: node tests/e2e-poules.js
 const assert=require('assert');
-const {reset,open,login,tab,click,state,put,fail,done}=require('./browser');
+const {reset,open,login,tab,click,state,put,fail,done,ADMIN}=require('./browser');
 const cfgDoc=()=>state().docs['config/main'];
 function check(naam,fn){try{fn();}catch(e){fail(`${naam}: ${e.message}`);}}
 const teams=['T1','T2','T3','T4','T5','T6'].map(name=>({name,rule:'vrij'}));
 
 (async()=>{
-reset({},{name:'Poules',teams});const t=await open();const pg=t.pg;await login(pg);
+reset({},{name:'Poules',teams});const t=await open();const pg=t.pg;await login(pg,ADMIN,'Beheer aan');   // poules: alleen beheerder (script 9)
 await tab(pg,'instellingen');
 for(let i=0;i<6;i++){await pg.selectOption(`#t-poule${i}`,i<3?'A':'B');await pg.waitForTimeout(300);}
 await pg.waitForTimeout(1500);
