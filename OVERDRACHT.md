@@ -2,7 +2,7 @@
 
 Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `CLAUDE.md`; de tests in `tests/README.md`. Een nieuwe sessie leest eerst dit bestand.
 
-## Wintercompetitie 2026-2027 (stand 19 december 2026)
+## Wintercompetitie 2026-2027 (stand 20 december 2026)
 - **App:** https://sandurgolf.github.io/winter/?c=c17cf21 (competitie "Wintercompetitie", id `c17cf21`). De invoercode heeft Hans; nooit in de repo of in een chat.
 - **Indeling:** 10 teams in twee poules op sterkte (gemiddelde handicap van de beste 6 spelers):
   - Poule A: Heren 1, Heren 2, Heren 3, Heren 4, Dames 1 (zondagteams).
@@ -17,20 +17,18 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 - **Verstuurd aan de captains (Hans, 17-18 december):** wedstrijdoverzicht (PDF) plus een Excel per team met het opstellingsvoorstel; daarna een aanvulling met contactgegevens van de captains en de speelvorm. De bestanden bevatten namen en staan bij Hans, niet in de repo.
 - **Namen:** zes dubbele verkorte namen zijn op 17 december in de database uniek gemaakt (op aanwijzing van Hans).
 
-## Volgende stap: opstellingen invoeren (rond 23 december)
-1. Hans uploadt de teruggestuurde Excel-bestanden in een nieuwe sessie van het project Wintercompetitie.
-2. Inlezen en controleren: `python3 tools/opstelling/lees_excel.py <bestanden>` (zie `tools/opstelling/README.md`). Het script toont per team en ronde OK of NIET GOED, met de opmerkingen van de captain, en schrijft `lineups.json`.
-3. Verslag aan Hans; pas na zijn akkoord invoeren.
-4. Invoeren: eerst een back-up van de bestaande `lineups/` van `c17cf21`, dan alleen de goedgekeurde opstellingen schrijven (Supabase-koppeling, één transactie, `competitions.version` + 1). Niets overschrijven wat een captain intussen zelf in de app heeft gezet zonder het te melden.
-5. Daarna gaan wijzigingen via de app, niet meer via Excel.
+## Volgende stap: woensdag 23 december 2026
+1. Oefencompetitie `c093f53` verwijderen (Beheer, of `tc_admin` delete), na akkoord van Hans.
+2. Wijzigingen in opstellingen die captains nog doorgeven (mail of Excel, zie `tools/opstelling/README.md`): eerst een back-up van `lineups/` van `c17cf21` (staan er al, ingevuld op handicap), dan alleen de goedgekeurde wijzigingen schrijven.
+3. Mail aan de captains met de echte link (https://sandurgolf.github.io/winter/?c=c17cf21) en de echte invoercode (staat in `docs/BasisData-Winter.docx` op de laptop). Concept in Gmail, versturen doet Hans.
+4. Daarna gaan wijzigingen via de app.
 
 ## Openstaand
 - **Oefencompetitie `c093f53` verwijderen op woensdag 23 december 2026** (oranje, `cfg.oefen`; zelfde teams, eigen oefencode). De echte competitie c17cf21 blijft daar buiten.
-- **Stand 20 december:** selecties bijgewerkt uit een CSV van Hans (wijzigingen bij Heren 1 en Heren 65+ S.2). Opstellingen in beide competities ingevuld op handicap (laagste twee in duo 1, de 6 laagste spelen); wijzigingen lopen via Hans. Invoer- en beheercode vervangen (alleen in `docs/` op de laptop).
+- **Stand 20 december:** oefenmail aan de captains verstuurd (oefenlink, oefencode, korte uitleg-pdf, film 1). selecties bijgewerkt uit een CSV van Hans (wijzigingen bij Heren 1 en Heren 65+ S.2). Opstellingen in beide competities ingevuld op handicap (laagste twee in duo 1, de 6 laagste spelen); wijzigingen lopen via Hans. Invoer- en beheercode vervangen (alleen in `docs/` op de laptop).
 - **Grote revisie (wens Hans 20-12-2026, na de start):** rondes en de knop Speeldag afronden in een vaste balk onderin, zodat de invoervelden in beeld blijven (zoals de andere apps). Let op: de kit (sectie 20, onderbalk) zegt "niet samen met tabbladen bovenaan"; kies dus eerst de indeling (tabbladen naar de onderbalk en rondes bovenaan vast, of een aparte rondebalk) met skill zakelijke-ui, en werk daarna handleiding en films bij.
 - **AppInfo en handleiding:** noemen nog de oude link; bijwerken na akkoord van Hans.
-- **Mail van 23 december:** definitieve indeling, met de link naar de app en de invoercode, en de uitleg dat datum en speelvorm in de app bij de wedstrijd komen.
-- **Gmail-concepten:** de Gmail-koppeling mist het recht om concepten te maken (ook na opnieuw koppelen, 17 december). Opnieuw koppelen met alle vinkjes aan en het in een nieuwe sessie proberen.
+- **Gmail-concepten:** werken (20 december); concepten komen in Hans' eigen Gmail, hij kiest zelf het Van-adres.
 - **Word-handleidingen:** bijwerken voor poules, datum per wedstrijd en speelvorm (Hans uploadt ze; zie hieronder).
 - **Idee voor later:** het importvoorbeeld bij Beheer per team de herkende poule laten tonen ("Heren 1 · poule A"), zodat ontbrekende poules vóór het importeren opvallen. Aanleiding: op 17 december sloeg een import de poules niet op (vermoedelijk een oude app in de browsercache); de poules zijn daarna met SQL gezet.
 - **QA-Center stap 3:** andere apps aansluiten (ritboek, reparatie-bonnen, the-dividend), elk in een eigen sessie op die repo met `node <hans-kit>/tools/qa-naar-app.js .` (zie skill `qa-center`, "Een app aansluiten"). Hook nog testen op Hans' Windows-pc (vraagt Git Bash vanwege `$CLAUDE_PROJECT_DIR`).
