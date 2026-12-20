@@ -4,7 +4,8 @@
 -- Het gratis Supabase-abonnement maakt geen terug te zetten back-ups. Dit script bewaart
 -- elke nacht (03:00 UTC, via pg_cron) van elke competitie een kopie in tc_private.backups,
 -- maar alleen als er sinds de vorige kopie iets is gewijzigd (ander versienummer).
--- Kopieën ouder dan 365 dagen worden opgeruimd; de nieuwste per competitie blijft altijd staan.
+-- Kopieën ouder dan 365 dagen worden opgeruimd; de nieuwste per competitie blijft staan. Van een
+-- verwijderde competitie verdwijnen alle kopieën na 30 dagen.
 -- Vorm van data: gelijk aan de knop Gegevens exporteren ({app, competitie, exported, version, docs}),
 -- dus een kopie kan ook als bestand worden teruggezet via Instellingen, Export terugzetten (beheercode).
 --
@@ -43,8 +44,13 @@ begin
       'docs', coalesce((select jsonb_object_agg(d.path, d.data) from tc_private.cdocs d where d.comp_id = c.id), '{}'::jsonb));
     n := n + 1;
   end loop;
-  delete from tc_private.backups b where b.made_at < now() - interval '365 days'
-    and b.id <> (select max(x.id) from tc_private.backups x where x.comp_id = b.comp_id);
+  -- Ouder dan 365 dagen weg, behalve de nieuwste van een bestaande competitie. Van een verwijderde
+  -- competitie verdwijnen alle kopieën (met namen) na 30 dagen: verwijderen in Beheer betekent ook echt weg.
+  delete from tc_private.backups b where
+    (b.made_at < now() - interval '365 days'
+      and b.id <> (select max(x.id) from tc_private.backups x where x.comp_id = b.comp_id))
+    or (b.made_at < now() - interval '30 days'
+      and not exists (select 1 from tc_private.competitions k where k.id = b.comp_id));
   return n;
 end $$;
 revoke all on function tc_private.make_backups() from public;
