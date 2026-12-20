@@ -69,6 +69,12 @@ const shot=async(pg,name,sel)=>{const f=path.join(DIR,name+'.png');if(!sel)retur
   await tab(pg,'startlijst');await shot(pg,'7-startlijst');
   await done(t,'Telefoon klaar.');
 
+  // Oefencompetitie (cfg.oefen): oranje kopbalk en waarschuwingsbalk, voor film 1.
+  scenario({name:'Oefencompetitie (wordt 23 december gewist)',oefen:true});
+  t=await start(PHONE);
+  await login(t.pg);await tab(t.pg,'uitslagen');await click(t.pg,'[data-sess="2"]');await shot(t.pg,'2-oefen');
+  await done(t,'Oefencompetitie klaar.');
+
   // Breed: instellingen en beheer (organisator werkt meestal op een computer).
   scenario();
   t=await start(WIDE);const p2=t.pg;
