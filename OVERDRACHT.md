@@ -25,6 +25,9 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 5. Daarna gaan wijzigingen via de app, niet meer via Excel.
 
 ## Openstaand
+- **Oefencompetitie `c093f53` verwijderen op woensdag 23 december 2026** (oranje, `cfg.oefen`; zelfde teams, eigen oefencode). De echte competitie c17cf21 blijft daar buiten.
+- **Stand 20 december:** selecties bijgewerkt uit een CSV van Hans (wijzigingen bij Heren 1 en Heren 65+ S.2). Opstellingen in beide competities ingevuld op handicap (laagste twee in duo 1, de 6 laagste spelen); wijzigingen lopen via Hans. Invoer- en beheercode vervangen (alleen in `docs/` op de laptop).
+- **AppInfo en handleiding:** noemen nog de oude link; bijwerken na akkoord van Hans.
 - **Mail van 23 december:** definitieve indeling, met de link naar de app en de invoercode, en de uitleg dat datum en speelvorm in de app bij de wedstrijd komen.
 - **Gmail-concepten:** de Gmail-koppeling mist het recht om concepten te maken (ook na opnieuw koppelen, 17 december). Opnieuw koppelen met alle vinkjes aan en het in een nieuwe sessie proberen.
 - **Word-handleidingen:** bijwerken voor poules, datum per wedstrijd en speelvorm (Hans uploadt ze; zie hieronder).
