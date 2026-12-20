@@ -3,7 +3,7 @@
 Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `CLAUDE.md`; de tests in `tests/README.md`. Een nieuwe sessie leest eerst dit bestand.
 
 ## Wintercompetitie 2026-2027 (stand 19 december 2026)
-- **App:** https://smartmeterhans.github.io/training-competitie/?c=c17cf21 (competitie "Wintercompetitie", id `c17cf21`). De invoercode heeft Hans; nooit in de repo of in een chat.
+- **App:** https://sandurgolf.github.io/winter/?c=c17cf21 (competitie "Wintercompetitie", id `c17cf21`). De invoercode heeft Hans; nooit in de repo of in een chat.
 - **Indeling:** 10 teams in twee poules op sterkte (gemiddelde handicap van de beste 6 spelers):
   - Poule A: Heren 1, Heren 2, Heren 3, Heren 4, Dames 1 (zondagteams).
   - Poule B: Heren 50+ S.2, Heren 65+ S.1, Heren 65+ S.2, Heren 65+ S.3, Dames S.1 (vrijdag- en donderdagteams).

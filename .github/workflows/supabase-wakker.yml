@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Database aanroepen
         run: |
-          CFG=$(curl -fsS https://smartmeterhans.github.io/training-competitie/config.js)
+          CFG=$(curl -fsS https://sandurgolf.github.io/winter/config.js)
           URL=$(echo "$CFG" | grep -o 'https://[a-z0-9]\{10,\}\.supabase\.co' | head -1)
           KEY=$(echo "$CFG" | grep -o 'sb_publishable_[A-Za-z0-9_-]\{10,\}' | head -1)
           STATUS=$(curl -sS -o /dev/null -w "%{http_code}" -X POST "$URL/rest/v1/rpc/tc_list" \

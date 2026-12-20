@@ -6,7 +6,7 @@
   "blokkeren": false,
   "naarMainSkills": ["/code-review op de branch (medium; high bij database of telling)", "publish-github-site:publish-github-site"],
   "naarMainMelding": "Naar main alleen met akkoord van Hans, fast-forward. Daarna: node qa/qa.js publiceren. Al gedaan? Meld het kort en ga door.",
-  "live": { "url": "https://smartmeterhans.github.io/training-competitie/index.html", "bestand": "index.html" },
+  "live": { "url": "https://sandurgolf.github.io/winter/index.html", "bestand": "index.html" },
   "blokken": {
     "snel": {
       "wanneer": "Bij elke commit (de hook draait dit zelf). Duurt een paar seconden.",

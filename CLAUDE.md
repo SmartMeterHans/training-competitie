@@ -3,7 +3,8 @@
 Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellingen, uitslagen per duo, poulestand, finales en startlijst. Greensome over 9 holes, 3 duo's per wedstrijd. Eigenaar en organisator: Hans (communicatie in het Nederlands, je-vorm; de club tutoyeert).
 
 ## Architectuur
-- **Website:** GitHub Pages vanuit `main` / root. Live: https://smartmeterhans.github.io/training-competitie/ (per competitie `?c=<id>`).
+- **Website:** GitHub Pages vanuit `main` / root. Live: https://sandurgolf.github.io/winter/ (per competitie `?c=<id>`). Repository `sandurgolf/winter` (organisatie sandurgolf, eigenaar Hans; tot 20 december 2026 `SmartMeterHans/training-competitie`, verhuisd voor een neutrale link; de oude Pages-link werkt niet meer).
+- **App-icoon:** sneeuwman met golfclub, `icons/icoon.svg` met PNG's (32, 180, 192, 512) en `manifest.webmanifest` (naam op het beginscherm "Wintergolf"). Geen `start_url` in het manifest, zodat het icoon de link met `?c=` opent.
 - **`index.html`:** de hele app (HTML, CSS en vanilla JS in één bestand, geen build). Excel-import laadt SheetJS 0.18.5 van cdnjs, alleen bij gebruik. Huisstijl uit `kit/ui.css` (lettertype IBM Plex Sans uit `kit/fonts/`, niets van Google).
 - **`config.js`:** Supabase-URL en publishable key. Die zijn openbaar bedoeld. **Niet overschrijven of committen met placeholders**, anders ligt de app plat.
 - **Database:** Supabase-project `training-competitie` (Frankfurt), gratis abonnement. Alle data staat in schema `tc_private` (RLS aan, geen policies, niet via de API bereikbaar). De app praat alleen met SECURITY DEFINER-functies:

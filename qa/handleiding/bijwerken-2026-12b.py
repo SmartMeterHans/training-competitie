@@ -50,7 +50,7 @@ def opsom(na, tekst):
 # ---------------------------------------------------------------- Voorwerk
 set_text(find(d, 'Golfparc Sandur · greensome'), 'Golfparc Sandur · greensome of fourball over 9 holes · teams van dezelfde club')
 set_text(find(d, 'Voor spelers, captains'), 'Voor spelers, captains en de organisator. Deze handleiding beschrijft de versie van 20 december 2026: poules binnen één competitie, een eigen speeldatum en speelvorm per wedstrijd, stand en telling volgens het NGF Competitiereglement 2026 (wedstrijdpunten, bonuspunt, loting), meerdere competities, beheer, importeren uit Excel, speeldagen starten en afronden en nieuwe competitierondes.')
-set_text(find(d, 'Elke competitie heeft een eigen link'), 'Elke competitie heeft een eigen link, bijvoorbeeld https://smartmeterhans.github.io/training-competitie/?c=c17cf21 voor de Wintercompetitie. Deel per competitie de juiste link met de spelers en captains. De link blijft gelijk, ook als de naam van de competitie wordt gewijzigd of als er een nieuwe competitieronde start.')
+set_text(find(d, 'Elke competitie heeft een eigen link'), 'Elke competitie heeft een eigen link, bijvoorbeeld https://sandurgolf.github.io/winter/?c=c17cf21 voor de Wintercompetitie. Deel per competitie de juiste link met de spelers en captains. De link blijft gelijk, ook als de naam van de competitie wordt gewijzigd of als er een nieuwe competitieronde start.')
 beeld('Bovenbalk op een breed scherm', '2-2-bovenbalk', WIDE)
 tabs = table_after(d, find(d, '2.3 De tabbladen'))
 cell(tabs, 1, 1, 'Per ronde (Ronde 1, Ronde 2, …, Finales) de wedstrijden met de duo\'s, de speeldatum en de speelvorm; hier start en rond je een ronde af en vul je de gewonnen holes in.')

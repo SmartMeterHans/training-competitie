@@ -32,7 +32,7 @@ function scenario(extraCfg={}){
   vul(r2[0].m,3);vul(r2[1].m,1);
   reset(docs,cfg);
 }
-const LIVE='https://smartmeterhans.github.io/training-competitie/';
+const LIVE='https://sandurgolf.github.io/winter/';
 const admin=(action,args)=>{const r=JSON.parse(call('tc_admin',{p_code:ADMIN,p_action:action,p_args:args}));if(r.error)throw new Error(action+': '+r.error);return r;};
 // App op het live adres (dus ook de echte links in Beheer), scherp (2x) en zonder meldingen (toast) in beeld.
 const start=async viewport=>{const t=await open(undefined,{scale:2,viewport,base:LIVE,locale:'nl-NL'});
