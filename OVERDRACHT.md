@@ -27,6 +27,7 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 ## Openstaand
 - **Oefencompetitie `c093f53` verwijderen op woensdag 23 december 2026** (oranje, `cfg.oefen`; zelfde teams, eigen oefencode). De echte competitie c17cf21 blijft daar buiten.
 - **Stand 20 december:** selecties bijgewerkt uit een CSV van Hans (wijzigingen bij Heren 1 en Heren 65+ S.2). Opstellingen in beide competities ingevuld op handicap (laagste twee in duo 1, de 6 laagste spelen); wijzigingen lopen via Hans. Invoer- en beheercode vervangen (alleen in `docs/` op de laptop).
+- **Grote revisie (wens Hans 20-12-2026, na de start):** rondes en de knop Speeldag afronden in een vaste balk onderin, zodat de invoervelden in beeld blijven (zoals de andere apps). Let op: de kit (sectie 20, onderbalk) zegt "niet samen met tabbladen bovenaan"; kies dus eerst de indeling (tabbladen naar de onderbalk en rondes bovenaan vast, of een aparte rondebalk) met skill zakelijke-ui, en werk daarna handleiding en films bij.
 - **AppInfo en handleiding:** noemen nog de oude link; bijwerken na akkoord van Hans.
 - **Mail van 23 december:** definitieve indeling, met de link naar de app en de invoercode, en de uitleg dat datum en speelvorm in de app bij de wedstrijd komen.
 - **Gmail-concepten:** de Gmail-koppeling mist het recht om concepten te maken (ook na opnieuw koppelen, 17 december). Opnieuw koppelen met alle vinkjes aan en het in een nieuwe sessie proberen.
