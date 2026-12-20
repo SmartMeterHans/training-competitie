@@ -30,6 +30,9 @@ button,input,select{font:inherit;color:inherit}
 
 /* Kop: kit .kop met .shell en .tabbar (sectie 18) */
 .kop .shell{padding-block:0;padding-inline:0}
+/* Oefencompetitie (cfg.oefen): oranje kopbalk en achtergrond, zodat hij niet met de echte te verwarren is */
+body.oefen{background:var(--crit-soft)}
+body.oefen .kop .shell{background:var(--crit)}
 .top-in{max-width:1100px;margin:0 auto;padding:0 var(--pad);width:100%}
 .brand{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;padding-block:6px}
 .brand h1{font-size:var(--fs-l);font-weight:600;margin:0}
@@ -503,12 +506,16 @@ function renderHead(){
   $("#tabs").innerHTML=compId?tb.map(([k,l])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${ui.tab===k}">${l}</button>`).join(""):"";
   const c=cfg(), name=compId?(S.cfg?c.name:((comps.find(x=>x.id===compId)||{}).name||"")):"Wintercompetities";
   $("#title").textContent=name||"Competitie"; document.title=name||"Competities";
+  document.body.classList.toggle("oefen",!!(compId&&S.cfg&&c.oefen));
   const per=compId&&S.cfg?periode():"";
   $("#subtitle").textContent=compId&&S.cfg?([(c.round||1)>1?"Competitieronde "+c.round:"",c.baan,per].filter(Boolean).join(" · ")||`${NT()} teams · ${cfg().sched.some(x=>x&&x.vorm==="fourball")?"greensome of fourball":"greensome"} over 9 holes`):"";
 }
 function banner(){
+  return (compId&&S.cfg&&cfg().oefen?`<div class="strip crit"><span><b>Oefencompetitie.</b> Probeer gerust van alles: wat je hier invoert, telt niet mee en wordt gewist.</span></div>`:"")+bannerStatus();
+}
+function bannerStatus(){
   if(offline) return `<div class="strip neg">Geen verbinding. De app probeert het automatisch opnieuw; wat je nu invoert wordt mogelijk niet bewaard.</div>`;
-  if(!canWrite&&ui.tab!=="stand"&&ui.tab!=="startlijst") return `<div class="strip">Je kijkt mee. Om uitslagen of opstellingen in te voeren: tik bovenaan op <b>Invoeren</b> en vul de invoercode van deze competitie in.</div>`;
+  if(!canWrite&&ui.tab!=="stand"&&ui.tab!=="startlijst") return `<div class="strip"><span>Je kijkt mee. Om uitslagen of opstellingen in te voeren: tik bovenaan op <b>Invoeren</b> en vul de invoercode van deze competitie in.</span></div>`;
   return "";
 }
 const luDone=lu=>!!lu&&lu.duos.length===3;

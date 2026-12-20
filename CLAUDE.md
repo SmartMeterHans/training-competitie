@@ -41,6 +41,8 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 - **Speelvorm per wedstrijd** (`cfg.sched[m-1].vorm`: `greensome` standaard, of `fourball` = beste bal met eigen bal; `vormVan`, `vormVeld`): keuze van de captains (zonder overeenstemming geldt greensome), naast de speeldatum. Alleen een label (kaart, startlijst, speelschema); de telling is gelijk.
 - **Nieuwe competitieronde:** vergrendelt eerst alle apparaten (`cfg.closing`, wachtscherm, vervalt na 2 minuten), wacht 5 seconden na de laatste vergrendeling, haalt de verse stand op en archiveert dan stand en uitslagen in `archive/r<n>`. Wist uitslagen en opstellingen en verhoogt `cfg.round`. Alleen met de beheercode (app en database, script 7; ook `tc_import`/Export terugzetten). `tc_put` weigert een config met een lagere ronde (`verouderd`, script 5) en uitslagen of opstellingen uit een andere ronde of van een oude app (script 6).
 
+- **Oefencompetitie** (`cfg.oefen: true`, alleen via SQL of import): oranje kopbalk en achtergrond (`body.oefen`) en een waarschuwingsbalk in `banner()`. Zo kunnen captains oefenen zonder de echte competitie te vervuilen; daarna de oefencompetitie verwijderen.
+
 ## Privacy (hard)
 - In de database staan alleen verkorte namen ("Rob H.", bij dubbelen "Jan Ko."). Volledige namen uit plakken of Excel-import worden alleen in de browser omgezet (`anonNames`, `parseTeams`).
 - De repository is **openbaar** (vereist voor gratis Pages). Daarom nooit spelersnamen, codes, Excel-bestanden, exports of de secret key of het database-wachtwoord committen.
