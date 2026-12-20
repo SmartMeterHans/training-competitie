@@ -564,7 +564,7 @@ function vUitslagen(){
   let h=banner()+`<div class="chips">${ss.map(s=>{const st=sessionState(s);return `<button class="chip" data-sess="${s}" aria-pressed="${ui.sess===s}">${esc(sessLabel(s))}<span class="dot ${st}"></span></button>`;}).join("")}</div>`;
   h+=sessBar(ui.sess);
   const bye=PLAN.byes[ui.sess]||[], lk=locked(ui.sess);
-  h+=`<p class="note">Tik op + of − voor het aantal gewonnen holes per duo. Per duo: winst 1 punt, gelijk 0,5, verlies 0. Na 3 duo's: 1 bonuspunt voor het team met de meeste gewonnen holes (gelijk: 0,5 elk).${bye.length?` <b>${bye.map(t=>esc(tname(t))).join(", ")}</b> ${bye.length>1?"zijn":"is"} deze ronde vrij.`:""}</p><div class="grid2">`;
+  h+=`<p class="note">Tik op + of − voor het aantal gewonnen holes per duo. Per duo: winst 1 punt, gelijk 0,5, verlies 0. Na 3 duo's: 1 bonuspunt voor het team met de meeste gewonnen holes (gelijk: 0,5 elk).${bye.length?` <b>${bye.map(t=>esc(tname(t))).join(", ").replace(/, ([^,]*)$/," en $1")}</b> ${bye.length>1?"zijn deze ronde vrij en mogen vriendschappelijk tegen elkaar spelen (telt niet mee).":"is deze ronde vrij."}`:""}</p><div class="grid2">`;
   for(const mt of PLAN.matches.filter(x=>x.s===ui.sess)){
     const stand=standVan(mt), [a,b]=teamsOf(mt,stand), x=tot(mt.m), fin=!!mt.fase;
     const la=a?lineup(a,mt.s):null, lb=b?lineup(b,mt.s):null;
