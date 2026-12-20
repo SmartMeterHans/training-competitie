@@ -30,7 +30,10 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 - **Grote revisie (wens Hans 20-12-2026, na de start):** rondes en de knop Speeldag afronden in een vaste balk onderin, zodat de invoervelden in beeld blijven (zoals de andere apps). Let op: de kit (sectie 20, onderbalk) zegt "niet samen met tabbladen bovenaan"; kies dus eerst de indeling (tabbladen naar de onderbalk en rondes bovenaan vast, of een aparte rondebalk) met skill zakelijke-ui, en werk daarna handleiding en films bij.
 - **AppInfo en handleiding:** noemen nog de oude link; bijwerken na akkoord van Hans.
 - **Gmail-concepten:** werken (20 december); concepten komen in Hans' eigen Gmail, hij kiest zelf het Van-adres.
-- **Word-handleidingen:** bijwerken voor poules, datum per wedstrijd en speelvorm (Hans uploadt ze; zie hieronder).
+- **Word-handleiding en films (20 december):** handleiding (poules, speeldatum, speelvorm, beheercode) en drie films met stem staan in `docs\` en `docs\films\` op de laptop; de oude link en latere wijzigingen (scripts 9 en 10, oefencompetitie) staan er nog niet in. Hans verwijdert de vier kopieën van 20 december in de Drive-map `…\Appje\handleidingen`.
+- **Installatiehandleiding (Word):** nog bijwerken voor scripts 7 t/m 10.
+- **Keep-alive:** GitHub zet de wakker-workflow uit na 60 dagen zonder repo-activiteit (rond 18 februari 2027, vóór de finale van 13 maart). Rond 10 februari controleren of hij nog draait (Actions) en zo nodig aanzetten.
+- **Klein (code-review 20 december):** een niet-beheerder kan via de API nog `closing` in config/main zetten (wachtscherm tot 2 minuten); de database weigert daarna de nieuwe ronde wel. Alleen oplossen als het misbruikt wordt.
 - **Idee voor later:** het importvoorbeeld bij Beheer per team de herkende poule laten tonen ("Heren 1 · poule A"), zodat ontbrekende poules vóór het importeren opvallen. Aanleiding: op 17 december sloeg een import de poules niet op (vermoedelijk een oude app in de browsercache); de poules zijn daarna met SQL gezet.
 - **QA-Center stap 3:** andere apps aansluiten (ritboek, reparatie-bonnen, the-dividend), elk in een eigen sessie op die repo met `node <hans-kit>/tools/qa-naar-app.js .` (zie skill `qa-center`, "Een app aansluiten"). Hook nog testen op Hans' Windows-pc (vraagt Git Bash vanwege `$CLAUDE_PROJECT_DIR`).
 - **QA-Center verbeterpunten (in hans-kit):** tekst met `&& git commit` binnen aanhalingstekens telt nog als git-opdracht (alleen een overbodige herinnering). Skill `publish-github-site` bijwerken: pushen vanuit de cloud kan nu wel.
@@ -42,17 +45,19 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 - Bestanden met namen of contactgegevens (Excel, PDF, mails, back-ups) staan nooit in de repo; Hans bewaart ze.
 
 ## Achtergrond
-- **Live:** GitHub Pages vanuit `main`. Sinds 16-19 december live: datum per wedstrijd, poules binnen één competitie (met kolom Poule bij de import), speelvorm per wedstrijd.
-- **Database (Supabase):** scripts 1, 3, 4, 5 en 6 uitgevoerd (script 6 live sinds 15 december 2026). Op 16 december leeggemaakt voor de wintercompetitie (back-up bij Hans); op 17 december de oude competities Zondag en Vrijdag verwijderd (back-up bij Hans). Claude kan via de Supabase-koppeling lezen en, na akkoord en back-up, wijzigen (zie `CLAUDE.md` en les 15 in `qa/LESSEN.md`).
+- **Live:** GitHub Pages vanuit `main`. Sinds 16-19 december live: datum per wedstrijd, poules binnen één competitie (met kolom Poule bij de import), speelvorm per wedstrijd. Sinds 20 december: nieuwe competitieronde en Export terugzetten alleen met de beheercode.
+- **Database (Supabase):** scripts 1, 3 t/m 8 uitgevoerd (script 6 sinds 15 december, 7 en 8 sinds 20 december 2026). Reservekopie: elke nacht automatisch in `tc_private.backups` (zie `CLAUDE.md`); de eerste is gemaakt op 20 december. Op 16 december leeggemaakt voor de wintercompetitie (back-up bij Hans); op 17 december de oude competities Zondag en Vrijdag verwijderd (back-up bij Hans). Claude kan via de Supabase-koppeling lezen en, na akkoord en back-up, wijzigen (zie `CLAUDE.md` en les 15 in `qa/LESSEN.md`).
 - **Tests:** draaien bij elke push en pull request via GitHub Actions (`.github/workflows/tests.yml`). Faalt de stap die de browser installeert op een pakketbron (403), dan de mislukte job één keer opnieuw starten.
 - **Clubregels naast het reglement (wedstrijdcommissie):** bonuspunt bij een gelijk aantal holes 0,5 elk; "onderling" bij 3 of meer gelijke teams telt alleen tegen de gelijk staande teams.
 - **QA-Center:** blokken in `qa.config.json`, `node qa/qa.js snel|auto|volledig|publiceren|handleiding`; skill en hook uit de plugin hans-toolbox; in `qa/` alleen een scriptkopie voor de GitHub Action.
 - **Oude claude.ai-versie:** de artifacts "Training Competitie" en "Handleiding Training Competitie-app" (oktober) zijn op 19 december verwijderd; back-up bij Hans.
 
 ## Handleidingen bijwerken
-1. Hans uploadt de huidige .docx-bestanden in de sessie.
-2. `bash tests/setup-db.sh && node tests/handleiding-schermen.js` maakt alle afbeeldingen opnieuw, één per plaatsaanduiding (naam = hoofdstuk, bijv. `4-2-wedstrijd.png`).
-3. De Word-bestanden met python-docx bijwerken: tekst per alinea, afbeeldingen op de plaatsaanduidingen. Daarna controleren met de docx-skill (valideren en als pdf bekijken).
+Stand 20 december: de handleiding, AppInfo en drie films met Nederlandse stem staan in `C:\Users\KardolH\Apps\golf-competitie\docs\` (films met draaiboeken in `docs\films\`), buiten git.
+1. Bestanden lezen via de gekoppelde laptop (map `docs\`); uploaden is niet nodig.
+2. `bash tests/setup-db.sh && node tests/handleiding-schermen.js` maakt alle schermafdrukken opnieuw (Wintercompetitie-opzet met poules, Nederlandse datums).
+3. Word: een kopie van `qa/handleiding/bijwerken-2026-12b.py` aanpassen en draaien; controleren als pdf.
+4. Films: draaiboeken in `docs\films\`; de stem (edge-tts) werkt alleen op de laptop zelf: `node C:\Users\KardolH\Apps\_kit\tools\docs\film.js <draaiboek>.json` (Remote Control).
 
 ## Publiceren
 1. Werk op een branch, nooit direct op `main`.
