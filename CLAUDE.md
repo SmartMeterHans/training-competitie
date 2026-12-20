@@ -11,6 +11,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
   - `tc_state(p_comp, p_code, p_since)`: alle docs van een competitie, `canEdit` en `admin`; polling elke 3 seconden met versienummer
   - `tc_put(p_comp, p_code, p_path, p_data, p_round)` (via `putDoc` in de app) en `tc_import(p_comp, p_code, p_docs)`. `p_round` is de competitieronde van de invoer; uitslagen en opstellingen uit een andere ronde geven `verouderd`, zonder `p_round` (oude app) `app_verouderd` (script 6).
   - `tc_admin(p_code, action, args)`: whoami, create, codes, delete
+  - Reservekopie (script 8): elke nacht 03:00 UTC via pg_cron `tc_private.make_backups()` in `tc_private.backups` (alleen bij een nieuwe versie, 365 dagen bewaard), terugzetten met `tc_private.restore_backup(id)`.
   - Fouten komen terug als JSON `{error: ...}`: `toegang_geweigerd`, `onbekende_competitie`, `ongeldige_gegevens`, `invoercode_te_kort` enzovoort.
 - **Codes:** per competitie een invoercode (minstens 8 tekens) en een optionele kijkcode (minstens 6). Daarnaast één beheercode (minstens 10). Alles bcrypt via pgcrypto. Foute pogingen worden gelogd en afgeremd met pg_sleep. Beheercode zetten: `select tc_private.set_admin_code('…');` in de SQL Editor.
 - **Document-paden (`valid_doc`):**
@@ -20,7 +21,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
   - `results/m{1..60}d{1..3}` en `results/m{n}sd`
   - `archive/r{1..99}`
   - maximaal 64 KB per document
-- **SQL:** `supabase/1_database.sql`, dan `3_meerdere_competities.sql`, dan `4_archief.sql`, dan `5_ronde_bewaken.sql`, dan `6_ronde_uitslagen.sql` (opnieuw uitvoeren als 3 of 5 opnieuw is uitgevoerd). Script 2 bestond alleen voor de eerste installatie en bevatte namen; het staat bewust niet in de repo.
+- **SQL:** `supabase/1_database.sql`, dan `3_meerdere_competities.sql`, dan `4_archief.sql`, dan `5_ronde_bewaken.sql`, dan `6_ronde_uitslagen.sql` (opnieuw uitvoeren als 3 of 5 opnieuw is uitgevoerd), dan `7_ronde_beheercode.sql` (opnieuw na 3, 5 of 6), dan `8_reservekopie.sql`. Script 2 bestond alleen voor de eerste installatie en bevatte namen; het staat bewust niet in de repo.
 - **Keep-alive:** `.github/workflows/supabase-wakker.yml` roept elke 3 dagen `tc_list` aan. Supabase Free pauzeert na 7 dagen zonder gebruik; dat is op 29 november 2026 gebeurd. GitHub schakelt geplande workflows uit na 60 dagen zonder repo-activiteit.
 
 ## Spelregels in de app
@@ -37,7 +38,7 @@ Web-app om onderlinge teamcompetities van de golfclub bij te houden: opstellinge
 - **Speeldagen** (`cfg.sessions[i]`: `{label, date, start, end}`): starten vult de datum in. Een afgeronde speeldag (`end`) is vergrendeld. Heropenen kan.
 - **Datum per wedstrijd** (`cfg.sched[m-1].date`, met `dateAt` = moment van eerste invoer; functie `wedDatum`): de teams plannen zelf. Zonder eigen datum geldt de datum van de wedstrijd in dezelfde ronde die als eerste een datum kreeg, anders de speeldagdatum. Invoeren in de wedstrijdkaart (Uitslagen) en in het speelschema (Instellingen); de startlijst groepeert per datum.
 - **Speelvorm per wedstrijd** (`cfg.sched[m-1].vorm`: `greensome` standaard, of `fourball` = beste bal met eigen bal; `vormVan`, `vormVeld`): keuze van de captains (zonder overeenstemming geldt greensome), naast de speeldatum. Alleen een label (kaart, startlijst, speelschema); de telling is gelijk.
-- **Nieuwe competitieronde:** vergrendelt eerst alle apparaten (`cfg.closing`, wachtscherm, vervalt na 2 minuten), wacht 5 seconden na de laatste vergrendeling, haalt de verse stand op en archiveert dan stand en uitslagen in `archive/r<n>`. Wist uitslagen en opstellingen en verhoogt `cfg.round`. Kan met de invoer- of beheercode. `tc_put` weigert een config met een lagere ronde (`verouderd`, script 5) en uitslagen of opstellingen uit een andere ronde of van een oude app (script 6).
+- **Nieuwe competitieronde:** vergrendelt eerst alle apparaten (`cfg.closing`, wachtscherm, vervalt na 2 minuten), wacht 5 seconden na de laatste vergrendeling, haalt de verse stand op en archiveert dan stand en uitslagen in `archive/r<n>`. Wist uitslagen en opstellingen en verhoogt `cfg.round`. Alleen met de beheercode (app en database, script 7; ook `tc_import`/Export terugzetten). `tc_put` weigert een config met een lagere ronde (`verouderd`, script 5) en uitslagen of opstellingen uit een andere ronde of van een oude app (script 6).
 
 ## Privacy (hard)
 - In de database staan alleen verkorte namen ("Rob H.", bij dubbelen "Jan Ko."). Volledige namen uit plakken of Excel-import worden alleen in de browser omgezet (`anonNames`, `parseTeams`).

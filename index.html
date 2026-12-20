@@ -539,7 +539,7 @@ function sessBar(s){
     if(canWrite) h+=ui.confirmEnd===s?`<span>${n<tot3?`Nog ${tot3-n} partij(en) zonder uitslag. `:""}Afronden?<button class="btn succes" data-send="${s}">Ja, afronden</button><button class="btn ghost" data-sendno="1">Nee</button></span>`:`<button class="btn primary" data-sendask="${s}">Speeldag afronden</button>`;
   } else h+=`<span><b>Afgerond</b> op ${fmtDate(isoDate(x.end))} ${hhmm(x.end)}. De uitslagen staan vast.</span>${canWrite?`<button class="linkbtn" data-sreopen="${s}">heropenen</button>`:""}`;
   h+=`</div>`;
-  if(canWrite&&cfg().sessions.every(x=>x.end)) h+=`<div class="strip sbar pos"><span><b>De competitie is klaar.</b> Dezelfde competitie nog een keer spelen?</span><button class="btn" data-nrgo="1">Nieuwe competitieronde</button></div>`;
+  if(canWrite&&cfg().sessions.every(x=>x.end)) h+=`<div class="strip sbar pos"><span><b>De competitie is klaar.</b> ${isAdmin?"Dezelfde competitie nog een keer spelen?":"Een nieuwe competitieronde start de organisator (beheercode)."}</span>${isAdmin?`<button class="btn" data-nrgo="1">Nieuwe competitieronde</button>`:""}</div>`;
   return h;
 }
 function vUitslagen(){
@@ -641,7 +641,8 @@ function vStand(){
   let h=banner();
   for(const g of PLAN.groups) h+=standPoule(standings(g.p),PLAN.groups.length>1);
   const st={complete:PLAN.groups.every(g=>standings(g.p).complete)};
-  if(canWrite){
+  // Nieuwe competitieronde wist uitslagen en opstellingen: alleen met de beheercode (database: script 7).
+  if(isAdmin){
     h+=`<h2>Nieuwe competitieronde</h2><section class="card"><div class="form">`;
     if(!ui.newRound) h+=`<p class="note" style="margin:0">Speel dezelfde competitie nog een keer: teams, spelers, regels en tijden blijven, de uitslagen en opstellingen beginnen opnieuw. De huidige stand en uitslagen worden bewaard en blijven hieronder zichtbaar. Link en codes blijven hetzelfde.</p><div class="actions" style="padding:0"><button class="btn" data-nrgo="1">Nieuwe competitieronde starten…</button></div>`;
     else h+=`<p class="note" style="margin:0"><b>Weet je het zeker?</b> Competitieronde ${cfg().round||1} wordt afgesloten en bewaard; de uitslagen en opstellingen worden leeggemaakt en alle speeldagen beginnen opnieuw (zonder datum).${st.complete?"":" Let op: de poule is nog niet compleet."}</p><div class="actions" style="padding:0"><button class="btn succes" data-nrok="1" ${ui.busy?"disabled":""}>Ja, start competitieronde ${(cfg().round||1)+1}</button><button class="btn ghost" data-nrno="1">Annuleren</button></div>`;
@@ -664,7 +665,7 @@ function vClosing(){
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function newRound(){
-  if(!canWrite||!S.cfg||ui.busy) return;
+  if(!isAdmin||!S.cfg||ui.busy) return;
   const comp=compId; ui.busy=true; ui.closingSelf=true;
   // 1. Vergrendelen: andere apparaten tonen bij hun volgende verversing een wachtscherm en slaan niets nieuws meer op.
   const lock=()=>{S.cfg.closing=new Date().toISOString();save("config/main",S.cfg,0);return Date.now();};
@@ -771,9 +772,9 @@ function pastePreview(){
 }
 function vData(){
   return `<h2>Gegevens</h2><section class="card"><div class="form">
-    <p class="note" style="margin:0">Maak voor en na elke speeldag een export als reservekopie. Met <b>Export terugzetten</b> vervang je alle gegevens van deze competitie door die van een eerdere export.</p>
+    <p class="note" style="margin:0">Maak voor en na elke speeldag een export als reservekopie. Met <b>Export terugzetten</b> vervang je alle gegevens van deze competitie door die van een eerdere export${isAdmin?"":" (alleen met de beheercode)"}.</p>
     <div class="actions" style="padding:0"><button class="btn" data-export="1">Gegevens exporteren</button>
-    <label class="btn" for="imp-file" style="display:inline-block">Export terugzetten…</label><input type="file" id="imp-file" accept="application/json,.json" hidden ${!canWrite?"disabled":""}></div>
+    ${isAdmin?`<label class="btn" for="imp-file" style="display:inline-block">Export terugzetten…</label><input type="file" id="imp-file" accept="application/json,.json" hidden>`:""}</div>
     ${ui.importDocs?`<div class="strip crit" style="margin:0">Dit vervangt <b>alle</b> huidige gegevens van deze competitie door de inhoud van <b>${esc(ui.importName)}</b> (${Object.keys(ui.importDocs).length} onderdelen).
       <div class="actions" style="padding:8px 0 0"><button class="btn danger" data-impok="1">Vervangen</button><button class="btn ghost" data-impno="1">Annuleren</button></div></div>`:""}
   </div></section>`;
@@ -944,9 +945,9 @@ document.addEventListener("click",async e=>{
     if(d.newround){if(d.newround!==compId)switchComp(d.newround);ui.tab="stand";ui.newRound=true;render();return;}
     if(d.impgo){await runImport();return;}
   }
-  if(canWrite&&d.nrgo){ui.newRound=true;ui.tab="stand";render();setTimeout(()=>{const el=document.querySelector("[data-nrok]");if(el)el.scrollIntoView({block:"center"});},0);return;}
+  if(isAdmin&&d.nrgo){ui.newRound=true;ui.tab="stand";render();setTimeout(()=>{const el=document.querySelector("[data-nrok]");if(el)el.scrollIntoView({block:"center"});},0);return;}
   if(canWrite&&d.nrno){ui.newRound=false;render();return;}
-  if(canWrite&&d.nrok){await newRound();return;}
+  if(isAdmin&&d.nrok){await newRound();return;}
   if(d.sstart&&!canWrite){ui.login=true;ui.badCode=false;render();return;}
   if(!canWrite) return;
   if(d.impno){ui.importDocs=null;render();return;}

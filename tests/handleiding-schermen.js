@@ -3,7 +3,7 @@
 // Gebruik: node tests/handleiding-schermen.js [map]   (standaard: schermafdrukken/handleiding/, staat in .gitignore)
 // Bestandsnamen volgen de hoofdstukken van de handleiding (bijv. 4-2-wedstrijd.png).
 const path=require('path');const fs=require('fs');
-const {open,login,click,tab,reset,done,call}=require('./browser');
+const {open,login,click,tab,reset,done,call,ADMIN}=require('./browser');
 const {loadLogic}=require('./lib');
 const DIR=path.resolve(process.argv[2]||path.join(__dirname,'..','schermafdrukken','handleiding'));
 const PHONE={width:390,height:844}, WIDE={width:1100,height:900};
@@ -32,7 +32,7 @@ function scenario(extraCfg={}){
   vul(r2[0].m,3);vul(r2[1].m,1);
   reset(docs,cfg);
 }
-const ADMIN='beheer-geheim', LIVE='https://smartmeterhans.github.io/training-competitie/';
+const LIVE='https://smartmeterhans.github.io/training-competitie/';
 const admin=(action,args)=>{const r=JSON.parse(call('tc_admin',{p_code:ADMIN,p_action:action,p_args:args}));if(r.error)throw new Error(action+': '+r.error);return r;};
 // App op het live adres (dus ook de echte links in Beheer), scherp (2x) en zonder meldingen (toast) in beeld.
 const start=async viewport=>{const t=await open(undefined,{scale:2,viewport,base:LIVE,locale:'nl-NL'});
@@ -81,10 +81,10 @@ const shot=async(pg,name,sel)=>{const f=path.join(DIR,name+'.png');if(!sel)retur
   await click(p2,'[data-pastetoggle="1"]',300);
   await p2.fill('#paste-1','Hendrik Verbeek 12,4\nOtto Lammers 18');await p2.waitForTimeout(600);
   await shot(p2,'8-5-spelers-plakken','section.card:has(#paste-1)');
-  await tab(p2,'stand');
-  await click(p2,'[data-nrgo="1"]');await shot(p2,'10-bevestiging','section.card:has([data-nrok])');
   await click(p2,'[data-logout]',500);
   await login(p2,ADMIN,'Beheer aan');
+  await tab(p2,'stand');
+  await click(p2,'[data-nrgo="1"]');await shot(p2,'10-bevestiging','section.card:has([data-nrok])');
   await tab(p2,'beheer');await shot(p2,'9-1-beheer');
   const csv=path.join(DIR,'..','import-voorbeeld.csv');
   fs.writeFileSync(csv,'Competitie;Voornaam;Achternaam;Handicap;Team;Poule\nWintercompetitie;Hendrik;Verbeek;12,4;Heren 1;A\nWintercompetitie;Jaap;Smit;9,7;Heren 1;A\n'+

@@ -3,10 +3,11 @@
 // cfg.round verhoogd, sudden-death en speeldagen leeg, oudere archieven blijven, en een uitslag die nog
 // onderweg is (debounce) mag niet in de nieuwe ronde terechtkomen (ook niet van een tweede apparaat, dat
 // tijdens het afsluiten een wachtscherm ziet), een verouderde config wordt geweigerd, en uitslagen of opstellingen
-// uit een andere ronde of van een oude app worden geweigerd (script 6).
+// uit een andere ronde of van een oude app worden geweigerd (script 6). Nieuwe competitieronde en terugzetten
+// alleen met de beheercode (script 7).
 // Gebruik: node tests/e2e-competitieronde.js
 const assert=require('assert');
-const {reset,BASE_CFG,open,login,state,put,fail,done}=require('./browser');
+const {reset,BASE_CFG,open,login,state,put,importDocs,fail,done,COMP,CODE,ADMIN}=require('./browser');
 const docsOf=(st,pre)=>Object.keys(st.docs).filter(p=>p.startsWith(pre)).sort();
 function check(name,fn){try{fn();}catch(e){fail(`${name}: ${e.message}`);}}
 
@@ -23,8 +24,24 @@ const cfg0=Object.assign({},BASE_CFG,{playoff:{1:1},
 const rosters=reset({'results/m1d1':{l:3,r:1},'results/m1d2':{l:2,r:2},'results/m1d3':{l:0,r:4},'results/m5d1':{l:5,r:0},
   'lineups/t1r1':{assign:{t1p1:'A',t1p2:'A'}}},cfg0);
 
+// Captain (invoercode): geen knop Nieuwe competitieronde en geen Export terugzetten; de database weigert het ook.
+const tc=await open();await login(tc.pg);
+await tc.pg.click('[data-tab=stand]');
+if(await tc.pg.$('[data-nrgo]')) fail('captain ziet de knop Nieuwe competitieronde');
+await tc.pg.click('[data-tab=instellingen]');
+if(await tc.pg.$('#imp-file')) fail('captain ziet Export terugzetten');
+await done(tc,'Captain zonder nieuwe competitieronde.');
+check('invoercode: geen nieuwe ronde, geen archief, geen terugzetten (script 7)',()=>{
+  const c0=state().docs['config/main'];
+  assert.deepStrictEqual(put('config/main',Object.assign({},c0,{round:2})),{error:'toegang_geweigerd'});
+  assert.deepStrictEqual(put('archive/r1',{round:1}),{error:'toegang_geweigerd'});
+  assert.deepStrictEqual(importDocs({'config/main':c0},COMP,CODE),{error:'toegang_geweigerd'});
+  assert.ok(put('config/main',Object.assign({},c0,{baan:'Golfparc'})).version,'zelfde ronde mag wel');
+  assert.ok(!state().docs['archive/r1']);
+});
+
 const t=await open();const pg=t.pg;
-await login(pg);
+await login(pg,ADMIN,'Beheer aan');
 await newRound(pg,2);
 let st=state(), c=st.docs['config/main'], a=st.docs['archive/r1']||{};
 
@@ -102,7 +119,7 @@ check('uitslag en opstelling: alleen huidige ronde, oude app geweigerd',()=>{
 
 // Apparaat dat de nieuwe ronde (nog) niet heeft gezien: zijn uitslag wordt geweigerd en hij krijgt een melding.
 await t.ctx.route('**/rpc/tc_state',r=>r.abort());
-put('config/main',Object.assign({},state().docs['config/main'],{round:5}));
+put('config/main',Object.assign({},state().docs['config/main'],{round:5}),1,COMP,ADMIN);
 await t.pg.click('[data-tab=uitslagen]');await t.pg.click('[data-sess="1"]');
 await t.pg.click('[data-step="1|3|l|1"]');
 await t.pg.waitForFunction(()=>document.querySelector('#toast').textContent.includes('nieuwe competitieronde gestart'),null,{timeout:5000})

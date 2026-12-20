@@ -124,6 +124,18 @@ set_text(find(d, 'Elk team speelt één keer tegen elk ander team'),
 set_text(find(d, 'Greensome over 9 holes'), 'Greensome over 9 holes, drie duo\'s per wedstrijd. In overleg tussen de captains mag een wedstrijd ook in fourball (beste bal, iedereen eigen bal); zonder overeenstemming geldt greensome. De teams plannen zelf de speeldatum.')
 set_text(find(d, 'Na de poule: grote finale'), 'Na de poule: per poule een grote finale (1 tegen 2) en troostfinale (3 tegen 4), tenzij anders ingesteld. Alle finales zijn in één finaleronde.')
 
+# ---------------------------------------------------------------- Beheercode voor nieuwe ronde en terugzetten (script 7)
+rol = table_after(d, find(d, '1.1 Wie doet wat'))
+cell(rol, 2, 2, 'Daarnaast: opstellingen en uitslagen invoeren, speeldatum en speelvorm kiezen, speeldagen starten en afronden, spelers en instellingen wijzigen.')
+cell(rol, 3, 2, 'Alles in alle competities, plus een nieuwe competitieronde starten, een export terugzetten en het tabblad Beheer: competities aanmaken, importeren, hernoemen, codes instellen en verwijderen.')
+set_text(find(d, 'Zijn alle speeldagen afgerond, dan staat'), 'Zijn alle speeldagen afgerond, dan staat bij Uitslagen de balk **De competitie is klaar**. Met de beheercode staat daar de knop **Nieuwe competitieronde** (hoofdstuk 10).')
+set_text(find(d, 'Met Gegevens exporteren download'), 'Met **Gegevens exporteren** download je alle gegevens van deze competitie als bestand. **Export terugzetten** vervangt alle huidige gegevens van de competitie door zo\'n bestand; dat kan alleen met de beheercode. Daarnaast bewaart de database elke nacht zelf een kopie als er iets is gewijzigd (zie de bijlage).')
+set_text(find(d, 'Hiermee speel je dezelfde competitie'), 'Hiermee speel je dezelfde competitie nog een keer, op andere speeldata. Alleen de organisator kan dit, met de beheercode: een nieuwe competitieronde wist alle uitslagen en opstellingen.')
+set_text(find(d, 'Zodra alle speeldagen (inclusief de finales)'), 'Zodra alle speeldagen (inclusief de finales) zijn afgerond, staat bij Uitslagen de balk **De competitie is klaar** met de knop **Nieuwe competitieronde**. Je vindt de knop ook onderaan bij Stand (**Nieuwe competitieronde starten…**) en in Beheer. Captains met de invoercode zien deze knoppen niet. Starten kan ook als de poule nog niet compleet is; de app waarschuwt dan.')
+scripts = table_after(d, find(d, 'Bij een nieuwe installatie voer je'))
+add_row(scripts, ['7_ronde_beheercode.sql', 'Nieuwe competitieronde en terugzetten alleen met de beheercode.'])
+add_row(scripts, ['8_reservekopie.sql', 'Elke nacht een reservekopie in de database (alleen als er iets is gewijzigd), terugzetten met tc_private.restore_backup(id).'])
+
 update_fields_on_open(d)
 d.save(OUT)
 print('Opgeslagen: ' + OUT)

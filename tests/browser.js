@@ -4,7 +4,7 @@
 //   const t=await open(); await login(t.pg); ... ; await done(t,'E2E ... geslaagd.');
 const {chromium}=require('playwright');const path=require('path');const {call}=require('./srv');
 const ROOT=path.join(__dirname,'..');
-const COMP='test', CODE='invoer-test-1';
+const COMP='test', CODE='invoer-test-1', ADMIN='beheer-geheim';
 
 // Opties: scale = deviceScaleFactor (2 voor scherpe schermafdrukken), viewport = schermmaat,
 // base = adres waarop de app vanaf schijf wordt geserveerd (bijv. het live adres voor schermafdrukken),
@@ -36,7 +36,8 @@ const tab=(pg,k)=>click(pg,`[data-tab="${k}"]`);
 const state=(comp=COMP,code=CODE)=>JSON.parse(call('tc_state',{p_comp:comp,p_code:code,p_since:-1}));
 // round: competitieronde van de invoer (zoals de app); null = oude app zonder rondenummer.
 const put=(p,data,round=1,comp=COMP,code=CODE)=>JSON.parse(call('tc_put',Object.assign({p_comp:comp,p_code:code,p_path:p,p_data:data},round==null?{}:{p_round:round})));
-const importDocs=(docs,comp=COMP,code=CODE)=>JSON.parse(call('tc_import',{p_comp:comp,p_code:code,p_docs:docs}));
+// Alles vervangen kan alleen met de beheercode (script 7).
+const importDocs=(docs,comp=COMP,code=ADMIN)=>JSON.parse(call('tc_import',{p_comp:comp,p_code:code,p_docs:docs}));
 // Zet de testcompetitie terug naar de beginstand (4 teams, spelers behouden, geen uitslagen of archief).
 const BASE_CFG={name:'Testcompetitie',teams:['Team A','Team B','Team C','Team D'].map(name=>({name,rule:'vrij'}))};
 function reset(extra={},cfg=BASE_CFG){const st=state();
@@ -48,4 +49,4 @@ async function done(t,okMsg){
   if(!process.exitCode) console.log(okMsg);
   await t.browser.close();
 }
-module.exports={reset,BASE_CFG,open,login,click,tab,state,put,importDocs,fail,done,call,COMP,CODE};
+module.exports={reset,BASE_CFG,open,login,click,tab,state,put,importDocs,fail,done,call,COMP,CODE,ADMIN};
