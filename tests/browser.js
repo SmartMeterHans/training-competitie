@@ -7,9 +7,12 @@ const ROOT=path.join(__dirname,'..');
 const COMP='test', CODE='invoer-test-1';
 
 // Opties: scale = deviceScaleFactor (2 voor scherpe schermafdrukken), viewport = schermmaat,
-// base = adres waarop de app vanaf schijf wordt geserveerd (bijv. het live adres voor schermafdrukken).
-async function open(comp=COMP,{scale=1,viewport={width:1100,height:900},base='http://local/'}={}){
-  const browser=await chromium.launch();const ctx=await browser.newContext({viewport,deviceScaleFactor:scale});const pg=await ctx.newPage();
+// base = adres waarop de app vanaf schijf wordt geserveerd (bijv. het live adres voor schermafdrukken),
+// locale = taal van de browser (bijv. 'nl-NL', dan toont een datumveld dd-mm-jjjj zoals op een Nederlandse telefoon).
+async function open(comp=COMP,{scale=1,viewport={width:1100,height:900},base='http://local/',locale}={}){
+  // Chromium neemt de datumnotatie van formuliervelden over uit LANG, niet uit de context-locale.
+  const browser=await chromium.launch(locale?{args:['--lang='+locale],env:{...process.env,LANG:locale.replace('-','_')+'.UTF-8',LANGUAGE:locale.split('-')[0]}}:{});
+  const ctx=await browser.newContext({viewport,deviceScaleFactor:scale,locale});const pg=await ctx.newPage();
   const basePath=new URL(base).pathname;
   const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await ctx.route('https://x.supabase.co/**',async r=>{const fn=r.request().url().split('/').pop();const body=JSON.parse(r.request().postData()||'{}');
