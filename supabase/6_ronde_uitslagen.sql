@@ -14,6 +14,7 @@
 --
 -- Volgorde: na 1, 3, 4 en 5. Idempotent: mag vaker worden uitgevoerd. Wordt script 5
 -- (of 3) later opnieuw uitgevoerd, voer dan daarna ook dit script opnieuw uit.
+-- Daarna ook 7 en 9 opnieuw uitvoeren (die vervangen tc_private.put_doc).
 --
 -- Invoeren: voer dit script uit vlak vóór de nieuwe versie van de app online komt, op een
 -- moment dat er niet wordt gespeeld. Tot de nieuwe app live is (ongeveer een minuut),

@@ -229,7 +229,7 @@ function normCfg(raw){
   for(let i=0;i<P.nSess;i++){const s=c.sessions[i]||{}; c.sessions[i]={label:s.label||(i<P.R?"Ronde "+(i+1):"Finales"),date:s.date||"",start:s.start||"",end:s.end||""};}
   c.sessions.length=P.nSess;
   if(!Array.isArray(c.sched)) c.sched=[];
-  for(const mt of P.matches){if(!c.sched[mt.m-1]||!c.sched[mt.m-1].t){const k=P.matches.filter(x=>x.s===mt.s).indexOf(mt);c.sched[mt.m-1]={t:addMin("09:00",k*30),tee:1};}}
+  for(const mt of P.matches){if(!c.sched[mt.m-1]||!c.sched[mt.m-1].t){const k=P.matches.filter(x=>x.s===mt.s).indexOf(mt);c.sched[mt.m-1]=Object.assign({},c.sched[mt.m-1],{t:addMin("09:00",k*30),tee:1});}}
   c.sched.length=P.matches.length;
   if(!c.playoff||typeof c.playoff!=="object") c.playoff={};
   return c;
@@ -367,7 +367,7 @@ function save(path,data,delay){
       pending.delete(key);
       if(err&&err.code==="toegang_geweigerd"){canWrite=false;render();toast("Opslaan geweigerd: je invoercode is niet (meer) geldig.");}
       else if(err&&err.code==="ongeldige_gegevens") toast("Opslaan geweigerd: ongeldige gegevens.");
-      else if(err&&err.code==="verouderd") toast(codeErr(err));
+      else if(err&&(err.code==="verouderd"||err.code==="alleen_beheer")) toast(codeErr(err));
       else toast("Opslaan mislukt. Controleer je internetverbinding en probeer het opnieuw.");
       poll();
     });
@@ -1119,7 +1119,7 @@ async function runImport(){
 function codeErr(err){const c=err&&err.code;return ({invoercode_te_kort:"De invoercode moet minstens 8 tekens hebben.",kijkcode_te_kort:"De kijkcode moet minstens 6 tekens hebben (of leeg laten).",
   codes_gelijk:"Invoercode en kijkcode moeten verschillen.",zelfde_als_beheercode:"Gebruik voor de competitie een andere code dan de beheercode.",toegang_geweigerd:"Geweigerd: de beheercode klopt niet (meer).",
   ongeldige_gegevens:"De gegevens zijn ongeldig.",te_veel_competities:"Maximaal 50 competities.",onbekende_competitie:"Deze competitie bestaat niet meer.",
-  verouderd:"Niet opgeslagen: er is intussen een nieuwe competitieronde gestart. Het scherm is bijgewerkt."})[c]||"Opslaan mislukt. Controleer je internetverbinding.";}
+  alleen_beheer:"Niet opgeslagen: dit kan alleen de beheerder wijzigen.",verouderd:"Niet opgeslagen: er is intussen een nieuwe competitieronde gestart. Het scherm is bijgewerkt."})[c]||"Opslaan mislukt. Controleer je internetverbinding.";}
 function ncError(){
   const name=ui.nc.name.trim(), n=parseTeams(ui.nc.text,true).length, edit=ui.nc.edit.trim(), view=ui.nc.view.trim();
   if(!name) return "Vul een naam voor de competitie in.";

@@ -12,6 +12,7 @@
 --
 -- Volgorde: na 1, 3, 4, 5 en 6. Idempotent. Wordt 3, 5 of 6 later opnieuw uitgevoerd, voer dan
 -- daarna ook dit script opnieuw uit (het vervangt tc_private.put_doc en public.tc_import).
+-- Daarna ook script 9 opnieuw uitvoeren (dat vervangt tc_private.put_doc weer).
 -- Invoeren: vóór de app die de knop Nieuwe competitieronde alleen aan de beheerder toont.
 -- ============================================================================
 

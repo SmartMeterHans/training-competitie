@@ -91,14 +91,14 @@ const shot=async(pg,name,sel,kaders={})=>{const f=path.join(DIR,name+'.png'), ro
   await shot(p2,'2-2-bovenbalk','header');
   await login(p2);
   await tab(p2,'stand');await shot(p2,'6-stand-breed');
+  await click(p2,'[data-logout]',500);
+  await login(p2,ADMIN,'Beheer aan');   // Instellingen en spelers: alleen beheerder (script 9)
   await tab(p2,'instellingen');
   await shot(p2,'8-3-teams-poules','section.card:has(#t-poule0)');
   await shot(p2,'8-4-speelschema','section.card:has(#sd1)');
   await click(p2,'[data-pastetoggle="1"]',300);
   await p2.fill('#paste-1','Hendrik Verbeek 12,4\nOtto Lammers 18');await p2.waitForTimeout(600);
   await shot(p2,'8-5-spelers-plakken','section.card:has(#paste-1)');
-  await click(p2,'[data-logout]',500);
-  await login(p2,ADMIN,'Beheer aan');
   await tab(p2,'stand');
   await click(p2,'[data-nrgo="1"]');await shot(p2,'10-bevestiging','section.card:has([data-nrok])');
   await tab(p2,'beheer');await shot(p2,'9-1-beheer');

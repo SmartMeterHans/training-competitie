@@ -8,19 +8,23 @@
 -- Vanaf dit script geldt bij tc_put van config/main met alleen de invoercode (niveau 2):
 --   * de database neemt uit de nieuwe versie ALLEEN over wat captains zelf mogen wijzigen:
 --       - per wedstrijd (sched[i]): date, dateAt en vorm (speeldatum en speelvorm plannen de teams zelf);
---       - per speeldag (sessions[i]): start, end en date (speeldag starten, afronden, heropenen);
---   * een wedstrijd of speeldag die nog niet in de database staat, wordt in zijn geheel overgenomen
---     (de app vult die aan met standaardwaarden);
+--       - per speeldag (sessions[i]): start en end (speeldag starten, afronden, heropenen), en date
+--         alleen bij het starten van een speeldag zonder datum (de app vult dan vandaag in);
+--   * staat er nog geen wedstrijd of speeldag in de database, dan alleen die velden (de app vult de
+--     rest aan met standaardwaarden);
+--   * heeft de captain een ander aantal wedstrijden of speeldagen dan de database (de beheerder heeft
+--     intussen teams of poules gewijzigd), dan wordt niets van het speelschema of de speeldagen overgenomen;
 --   * al het andere blijft zoals het in de database staat (geen foutmelding; de app haalt de
 --     actuele stand bij de volgende verversing op).
 -- Spelers (rosters/t<n>) alleen met de beheercode (besluit Hans 20-12-2026: captains maken zo geen
--- fouten in de spelerslijsten); anders toegang_geweigerd.
+-- fouten in de spelerslijsten); met de invoercode {error: 'alleen_beheer'}. Een oudere app toont dan
+-- "Opslaan mislukt" en blijft in invoermodus.
 -- Met de beheercode (niveau 3) blijft alles wijzigbaar. Opstellingen en uitslagen blijven met de invoercode.
 --
 -- Volgorde: na 1, 3, 4, 5, 6, 7 en 8. Idempotent. Vervangt tc_private.put_doc uit script 7
 -- (met dezelfde controles). Wordt 3, 5, 6 of 7 later opnieuw uitgevoerd, voer dan daarna ook dit
 -- script opnieuw uit. Invoeren vóór (of tegelijk met) de app die Instellingen alleen aan de
--- beheerder laat wijzigen; een oudere app werkt gewoon door, alleen worden andere wijzigingen genegeerd.
+-- beheerder laat wijzigen; een oudere app werkt door, alleen worden andere wijzigingen genegeerd.
 -- ============================================================================
 
 -- Oude config met daarin alleen de velden die een captain mag wijzigen uit de nieuwe config.
@@ -29,19 +33,23 @@ returns jsonb language plpgsql immutable set search_path = '' as $$
 declare res jsonb := p_old; lst text; flds text[]; arr jsonb; i int; o jsonb; n jsonb; k text;
 begin
   if p_old is null then return p_new; end if;
-  -- sched: per wedstrijd date, dateAt, vorm; sessions: per speeldag start, end, date.
-  -- Een wedstrijd of speeldag die nog niet in de database staat (de app vult die zelf aan
-  -- met standaardwaarden) wordt in zijn geheel overgenomen.
   foreach lst in array array['sched', 'sessions'] loop
     if jsonb_typeof(p_new->lst) is distinct from 'array' then continue; end if;
-    flds := case lst when 'sched' then array['date', 'dateAt', 'vorm'] else array['start', 'end', 'date'] end;
     arr := case when jsonb_typeof(p_old->lst) = 'array' then p_old->lst else '[]'::jsonb end;
+    -- ander speelschema dan in de database: niets overnemen
+    if jsonb_array_length(arr) > 0 and jsonb_array_length(arr) <> jsonb_array_length(p_new->lst) then continue; end if;
+    flds := case lst when 'sched' then array['date', 'dateAt', 'vorm'] else array['start', 'end'] end;
     for i in 0 .. jsonb_array_length(p_new->lst) - 1 loop
       n := p_new->lst->i;
-      if i >= jsonb_array_length(arr) then arr := arr || jsonb_build_array(n); continue; end if;
-      o := arr->i;
-      if jsonb_typeof(o) is distinct from 'object' then arr := jsonb_set(arr, array[i::text], n); continue; end if;
       if jsonb_typeof(n) is distinct from 'object' then continue; end if;
+      while jsonb_array_length(arr) <= i loop arr := arr || '[{}]'::jsonb; end loop;
+      o := arr->i;
+      if jsonb_typeof(o) is distinct from 'object' then o := '{}'::jsonb; end if;
+      -- speeldag starten zonder datum: de datum van vandaag mag mee
+      if lst = 'sessions' and coalesce(o->>'start', '') = '' and coalesce(n->>'start', '') <> ''
+         and coalesce(o->>'date', '') = '' and n ? 'date' then
+        o := jsonb_set(o, '{date}', n->'date');
+      end if;
       foreach k in array flds loop
         if n ? k then o := jsonb_set(o, array[k], n->k); else o := o - k; end if;
       end loop;
@@ -75,9 +83,11 @@ begin
       p_data := tc_private.captain_cfg(old, p_data);
       if not tc_private.valid_doc(p_path, p_data) then return jsonb_build_object('error', 'ongeldige_gegevens'); end if;
     end if;
-  elsif p_path like 'archive/%' or p_path like 'rosters/%' then
-    -- script 7: archief; script 9: spelers
+  elsif p_path like 'archive/%' then
     if lvl < 3 then return jsonb_build_object('error', 'toegang_geweigerd'); end if;
+  elsif p_path like 'rosters/%' then
+    -- script 9: spelers alleen met de beheercode
+    if lvl < 3 then return jsonb_build_object('error', 'alleen_beheer'); end if;
   elsif p_path like 'results/%' or p_path like 'lineups/%' then
     -- script 6: alleen in de huidige ronde, en niet van een oude app
     if p_round is null then return jsonb_build_object('error', 'app_verouderd'); end if;

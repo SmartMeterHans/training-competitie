@@ -22,15 +22,21 @@ check('invoercode: alleen datum, speelvorm en speeldag',()=>{
   assert.strictEqual(n.name,'Testcompetitie');assert.ok(!n.baan);assert.strictEqual(n.teams[0].name,'Team A');
   assert.deepStrictEqual(n.playoff||{},c0.playoff||{});
   assert.strictEqual(n.sched[0].date,'2027-01-10');assert.strictEqual(n.sched[0].vorm,'fourball');
-  assert.strictEqual(n.sessions[0].start,'2027-01-10T09:00:00Z');
-  // tweede keer: tee time en label staan nu in de database en blijven zo
-  const c2=JSON.parse(JSON.stringify(n));c2.sched[0].t='06:00';c2.sessions[0].label='Weer anders';
+  assert.strictEqual(n.sessions[0].start,'2027-01-10T09:00:00Z');assert.strictEqual(n.sessions[0].date,'2027-01-10','datum bij starten');
+  assert.ok(!n.sched[0].t&&!n.sched[0].tee,'geen tee time van een captain');assert.ok(!n.sessions[0].label,'geen speeldagnaam van een captain');
+  // beheerder zet tee time en datum speeldag 2; captain met verouderd scherm mag die niet overschrijven
+  const a=JSON.parse(JSON.stringify(n));a.sched[0].t='08:30';a.sessions[1]={label:'Ronde 2',date:'2027-02-14'};
+  a.sessions[2]={label:'Ronde 3'};a.sessions[3]={label:'Finales'};assert.ok(put('config/main',a,1,COMP,ADMIN).version);
+  const c2=JSON.parse(JSON.stringify(cfgDoc()));c2.sched[0].t='06:00';c2.sessions[1].date='';c2.sessions[0].date='2027-01-01';
   put('config/main',c2);const n2=cfgDoc();
-  assert.strictEqual(n2.sched[0].t,n.sched[0].t);assert.strictEqual(n2.sessions[0].label,n.sessions[0].label);
+  assert.strictEqual(n2.sched[0].t,'08:30');assert.strictEqual(n2.sessions[1].date,'2027-02-14');assert.strictEqual(n2.sessions[0].date,'2027-01-10');
+  // ander aantal wedstrijden (scherm van voor een herindeling): speelschema niet overnemen
+  const c3=JSON.parse(JSON.stringify(n2));c3.sched.push({date:'2027-05-05'});c3.sched[0].date='2027-05-05';
+  put('config/main',c3);assert.strictEqual(cfgDoc().sched[0].date,'2027-01-10');
 });
 check('invoercode: spelers geweigerd, beheercode wel',()=>{
   const r=state().docs['rosters/t1'];
-  assert.deepStrictEqual(put('rosters/t1',{players:[]}),{error:'toegang_geweigerd'});
+  assert.deepStrictEqual(put('rosters/t1',{players:[]}),{error:'alleen_beheer'});
   assert.deepStrictEqual(state().docs['rosters/t1'],r);
   assert.ok(put('rosters/t1',r,1,COMP,ADMIN).version);
 });
