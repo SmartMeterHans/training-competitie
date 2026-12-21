@@ -39,3 +39,8 @@ jobs:
 
       - name: QA volledig (testdatabase en e2e; zie qa.config.json)
         run: node qa/qa.js volledig
+
+      # Beveiliging alleen bij de stap naar main (pull request of push naar main), niet bij elke tussentijdse push.
+      - name: QA beveiliging (geheimen, bestanden, externe scripts, XSS; zie qa.config.json)
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        run: node qa/qa.js beveiliging

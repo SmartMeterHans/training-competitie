@@ -1018,7 +1018,7 @@ let xlsxLoading=null;
 function loadXlsxLib(){
   if(window.XLSX) return Promise.resolve();
   return xlsxLoading||(xlsxLoading=new Promise((res,rej)=>{const sc=document.createElement("script");
-    sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=()=>res();sc.onerror=()=>{xlsxLoading=null;rej();};document.head.appendChild(sc);}));
+    sc.src="vendor/xlsx-0.20.3.full.min.js";sc.integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT";sc.onload=()=>res();sc.onerror=()=>{xlsxLoading=null;rej();};document.head.appendChild(sc);}));
 }
 async function readSheet(file){
   if(/\.(xlsx|xlsm|xls)$/i.test(file.name)){

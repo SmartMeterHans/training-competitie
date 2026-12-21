@@ -32,10 +32,20 @@
         { "naam": "E2E nieuwe competitieronde", "cmd": "node tests/e2e-competitieronde.js" },
         { "naam": "E2E datum per wedstrijd", "cmd": "node tests/e2e-datum.js" },
         { "naam": "E2E poules", "cmd": "node tests/e2e-poules.js" },
-        { "naam": "E2E rechten Instellingen", "cmd": "node tests/e2e-instellingen.js" },
-        { "naam": "E2E beveiliging (XSS)", "cmd": "node tests/e2e-beveiliging.js" }
+        { "naam": "E2E rechten Instellingen", "cmd": "node tests/e2e-instellingen.js" }
       ],
       "skills": ["/simplify (na de wijziging, vóór de commit)", "/code-review op de branch (medium; high bij database of telling)"]
+    },
+    "beveiliging": {
+      "wanneer": "Alleen bij de laatste stap naar main (node qa/qa.js auto vóór de merge), niet bij tussentijdse commits. Gevonden lekken eerst dichten, dan pas naar main.",
+      "ook": ["testdb"],
+      "controles": [
+        { "naam": "Beveiliging zonder browser (geheimen, bestanden, sleutel, externe scripts, workflows)", "cmd": "node tests/beveiliging.js" },
+        { "naam": "E2E beveiliging (XSS)", "cmd": "node tests/e2e-beveiliging.js" },
+        { "naam": "E2E Excel-import (SheetJS uit vendor/ met integrity)", "cmd": "node tests/e2e-excelimport.js" }
+      ],
+      "skills": ["/security-review op de branch (alle wijzigingen sinds main); gevonden lekken dichten vóór de merge"],
+      "daarna": "Bewuste keuzes van Hans (beveiliging.bewusteKeuzes in qa.config.json) niet zelf veranderen: noem ze als er iets aan verandert en leg ze voor. Grote wijziging of nieuwe koppeling: ook /claude-security (volledige controle)."
     },
     "publiceren": {
       "wanneer": "Direct na de push naar main.",
@@ -54,8 +64,20 @@
       "skills": ["anthropic-skills:docx", "kopie van qa/handleiding/bijwerken-2026-12.py <originelen> schermafdrukken/handleiding <uitvoer>"]
     }
   },
+  "beveiliging": {
+    "verbodenBestanden": ["\\.(xlsx|xlsm|xls|csv|eml|docx|env|pem|key|dump)$", "(^|/)(export|backup|reservekopie)[^/]*\\.(json|sql)$"],
+    "sleutelBestand": "config.js",
+    "appBestanden": ["index.html"],
+    "externeScripts": [],
+    "bewusteKeuzes": [
+      "Geen kijkcode op de echte competitie: iedereen met de link ziet verkorte namen en handicaps.",
+      "Eén gedeelde invoercode voor alle captains: elke captain kan ook uitslagen van andere teams wijzigen.",
+      "Codes blijven bewaard in de browser (localStorage) van het apparaat."
+    ]
+  },
   "regels": [
-    { "paden": ["index.html", "supabase/", "tests/", "kit/", "qa/", "config.js", "qa.config.json", ".github/workflows/", ".claude/"], "behalve": [".md"], "blok": "volledig", "reden": "app-code, database of tests gewijzigd" },
+    { "paden": ["index.html", "supabase/", "tests/", "kit/", "qa/", "config.js", "qa.config.json", ".github/workflows/", ".claude/", "vendor/"], "behalve": [".md"], "blok": "volledig", "reden": "app-code, database of tests gewijzigd" },
+    { "paden": ["index.html", "supabase/", "tests/", "kit/", "qa/", "config.js", "qa.config.json", ".github/workflows/", "tools/", ".gitignore", ".gitattributes", "vendor/"], "behalve": [".md"], "blok": "beveiliging", "reden": "laatste stap naar main: beveiligingscontrole" },
     { "paden": ["supabase/"], "let_op": "Nieuw database-script: Hans voert het uit in de Supabase SQL Editor vóórdat de app naar main gaat." },
     { "paden": ["index.html"], "let_op": "Schermen of functies gewijzigd? Dan ook blok handleiding (node qa/qa.js handleiding)." }
   ]
