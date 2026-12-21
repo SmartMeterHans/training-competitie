@@ -139,6 +139,7 @@ assert.match(LE.controleer('| # | x |\n|1|a|',bestaat).fouten[0],/Borging/,'kolo
 assert.match(LE.controleer(T,bestaat,{testVanaf:2,draait:()=>false}).fouten.join(),/les 2: test tests\/a.test.js draait in geen enkel blok/,'test moet ook draaien');
 const dv=LE.draaitVolgensConfig({blokken:{snel:{controles:[{cmd:'node tests/a.test.js'}]}},lessen:{draaiendeMappen:['qa/']}});
 assert.ok(dv('tests/a.test.js')&&dv('qa/x.js')&&!dv('tests/b.test.js'),'draait: pad in controle of map');
+assert.ok(LE.draaitVolgensConfig({rechten:{adapter:'node tests/r.js'}})('tests/r.js'),'draait: rechtenadapter');
 // live-check: versie-aanduiding omhoog bij gewijzigde Apps Script-code (toolbox 1.5.0).
 const {versieNietOpgehoogd:VO}=require('./live-check');
 const LV={bevatUit:{bestand:'src/index.html',patroon:'app-versie" content="([^"]+)"'}};

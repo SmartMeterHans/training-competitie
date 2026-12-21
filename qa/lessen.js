@@ -35,9 +35,9 @@ function controleer(tekst,bestaat,{testVanaf=1,testMappen=['tests/','qa/','test/
   }
   return {fouten,zonder};
 }
-// Draait de test in een blok? Het pad komt voor in een controle, of ligt in een map uit draaiendeMappen.
+// Draait de test in een blok? Het pad komt voor in een controle of in rechten.adapter, of ligt in een map uit draaiendeMappen.
 function draaitVolgensConfig(c){
-  const cmds=Object.values(c.blokken||{}).flatMap(b=>(b.controles||[]).map(k=>k.cmd||'')).join('\n'), mappen=(c.lessen||{}).draaiendeMappen||[];
+  const cmds=[...Object.values(c.blokken||{}).flatMap(b=>(b.controles||[]).map(k=>k.cmd||'')),(c.rechten||{}).adapter||''].join('\n'), mappen=(c.lessen||{}).draaiendeMappen||[];
   return p=>cmds.includes(p)||mappen.some(m=>p.startsWith(m));
 }
 module.exports={lees,controleer,draaitVolgensConfig};
