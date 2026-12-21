@@ -121,6 +121,9 @@ assert.deepStrictEqual(BE.controleerSql([{naam:'a.sql',tekst:'create or replace 
 assert.match(BE.controleerSql([{naam:'a.sql',tekst:'create function f() returns int language sql security definer as $$ select 1 $$;'}])[0],/zonder "set search_path"/);
 assert.match(BE.controleerSql([{naam:'a.sql',tekst:'create table public.t (id int);'}])[0],/tabel t in schema public zonder RLS/);
 assert.deepStrictEqual(BE.controleerSql([{naam:'a.sql',tekst:'create table t (id int); alter table t enable row level security; create table tc_private.p (id int);'}]),[],'RLS aan; ander schema telt niet');
+assert.match(BE.controleerSql([{naam:'a.sql',tekst:'create function public.f() returns int as $$ select 1 $$ language sql security definer;'}])[0],/f is SECURITY DEFINER/,'definer na de body');
+assert.deepStrictEqual(BE.controleerSql([{naam:'a.sql',tekst:"create function f() returns int as $f$ select 'security definer' $f$ language sql;"}]),[],'tekst in de body telt niet');
+assert.deepStrictEqual(BE.controleerSql([{naam:'1.sql',tekst:'create table public.t (id int);'},{naam:'2.sql',tekst:'alter table only public.t enable row level security;'}]),[],'RLS in een later script, met only');
 const V={executeAs:'USER_DEPLOYING',access:'ANYONE_ANONYMOUS'};
 assert.deepStrictEqual(BE.controleerAppsScript({webapp:V},{verwacht:V,toegangscontrole:'Toegang.controleer'}),[]);
 assert.match(BE.controleerAppsScript({webapp:{...V,access:'ANYONE'}},{verwacht:V,toegangscontrole:'x'})[0],/webapp.access/,'toegang gewijzigd');
@@ -140,6 +143,7 @@ assert.match(LE.controleer(T,bestaat,{testVanaf:2,draait:()=>false}).fouten.join
 const dv=LE.draaitVolgensConfig({blokken:{snel:{controles:[{cmd:'node tests/a.test.js'}]}},lessen:{draaiendeMappen:['qa/']}});
 assert.ok(dv('tests/a.test.js')&&dv('qa/x.js')&&!dv('tests/b.test.js'),'draait: pad in controle of map');
 assert.ok(LE.draaitVolgensConfig({rechten:{adapter:'node tests/r.js'}})('tests/r.js'),'draait: rechtenadapter');
+assert.ok(LE.draaitVolgensConfig({blokken:{b:{controles:[{cmd:'node "{qa}/beveiliging.js"'}]}}})('qa/beveiliging.js'),'draait: {qa} is qa/ bij een kopie');
 // live-check: versie-aanduiding omhoog bij gewijzigde Apps Script-code (toolbox 1.5.0).
 const {versieNietOpgehoogd:VO}=require('./live-check');
 const LV={bevatUit:{bestand:'src/index.html',patroon:'app-versie" content="([^"]+)"'}};
@@ -149,6 +153,7 @@ assert.match(VO({live:LV,gewijzigd:['src/Code.gs'],oud:()=>pag('1'),nieuw:()=>pa
 assert.strictEqual(VO({live:LV,gewijzigd:['src/Code.gs'],oud:()=>pag('1'),nieuw:()=>pag('2')}),'','versie opgehoogd');
 assert.match(VO({live:LV,gewijzigd:['src/Code.gs'],oud:()=>'',nieuw:()=>''}),/ontbreekt/,'geen aanduiding');
 assert.strictEqual(VO({live:{url:'x',bestand:'index.html'},gewijzigd:['index.html']}),'','GitHub Pages: niet van toepassing');
+assert.ok(require('./live-check').ontsnap("APP_VERSIE \\x3d \\x27rb-2026-12-21a\\x27 \\u003c").includes("APP_VERSIE = 'rb-2026-12-21a' <"),'Apps Script-omhulsel terugvertalen');
 // live-check (toolbox 1.0.3): achter een proxy opnieuw starten met NODE_USE_ENV_PROXY; netwerkfout ≠ "wijkt af".
 const {moetOpnieuw,vergelijkLive}=require('./live-check');
 assert.ok(moetOpnieuw({HTTPS_PROXY:'http://p:1'})&&moetOpnieuw({https_proxy:'http://p:1'}),'proxy: opnieuw starten');

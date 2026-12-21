@@ -37,7 +37,8 @@ function controleer(tekst,bestaat,{testVanaf=1,testMappen=['tests/','qa/','test/
 }
 // Draait de test in een blok? Het pad komt voor in een controle of in rechten.adapter, of ligt in een map uit draaiendeMappen.
 function draaitVolgensConfig(c){
-  const cmds=[...Object.values(c.blokken||{}).flatMap(b=>(b.controles||[]).map(k=>k.cmd||'')),(c.rechten||{}).adapter||''].join('\n'), mappen=(c.lessen||{}).draaiendeMappen||[];
+  // {qa} in een controle is de map van het QA-Center: in een app met een kopie is dat qa/.
+  const cmds=[...Object.values(c.blokken||{}).flatMap(b=>(b.controles||[]).map(k=>k.cmd||'')),(c.rechten||{}).adapter||''].join('\n').replace(/\{qa\}/g,'qa'), mappen=(c.lessen||{}).draaiendeMappen||[];
   return p=>cmds.includes(p)||mappen.some(m=>p.startsWith(m));
 }
 module.exports={lees,controleer,draaitVolgensConfig};
@@ -48,6 +49,8 @@ if(require.main===module){
   const ingesteld=Number.isFinite(L.testVanaf);
   const {fouten,zonder}=controleer(fs.readFileSync(p,'utf8'),f=>fs.existsSync(path.join(qa.root(),f)),{...L,testVanaf:ingesteld?L.testVanaf:Infinity,draait:draaitVolgensConfig(qa.cfg())});
   if(zonder.length) console.log(`  let op: ${zonder.length} oudere les(sen) zonder test (${zonder.join(', ')}); bij de volgende wijziging eraan een test toevoegen.`);
+  // Zonder testVanaf (eis van 1.5 nog niet ingesteld) is een fout in de tabel alleen een waarschuwing.
+  if(fouten.length&&!ingesteld){for(const f of fouten) console.log('  let op: '+f);process.exit(0);}
   if(fouten.length){for(const f of fouten) console.error('  FOUT: '+f);process.exit(1);}
   console.log(ingesteld?'Lessen: elke les vanaf '+L.testVanaf+' heeft een test.':'Lessen: lessen.testVanaf niet ingesteld; alleen geteld.');
 }

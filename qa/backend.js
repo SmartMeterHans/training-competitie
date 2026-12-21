@@ -10,12 +10,28 @@
 //   valt zo op), en een open implementatie moet een toegangscontrole op de server hebben.
 const fs=require('fs'),path=require('path');
 
+// De hele CREATE FUNCTION-opdracht, tot de ; na de body: SECURITY DEFINER en SET mogen vóór of ná de body staan.
+// De body ($tag$ … $tag$) telt niet mee, zodat tekst erin niet als instelling wordt gelezen.
+function functieKoppen(tekst){
+  const uit=[], re=/create\s+(?:or\s+replace\s+)?function\s+([\w."]+)\s*\(/gi;
+  let m;
+  while((m=re.exec(tekst))){
+    const rest=tekst.slice(m.index), d=rest.match(/\$(\w*)\$/);
+    let kop=rest, eind=rest.length;
+    if(d){const sluit=rest.indexOf(d[0],d.index+d[0].length);
+      if(sluit>0){const na=rest.indexOf(';',sluit+d[0].length);eind=na<0?rest.length:na;kop=rest.slice(0,d.index)+' '+rest.slice(sluit+d[0].length,eind);}}
+    else{const na=rest.indexOf(';');eind=na<0?rest.length:na;kop=rest.slice(0,eind);}
+    uit.push({naam:m[1],kop});re.lastIndex=m.index+Math.max(eind,1);
+  }
+  return uit;
+}
 function controleerSql(bestanden){             // [{naam, tekst}] → fouten
   const fouten=[];
+  // RLS over alle scripts samen: een tabel uit script 1 kan in script 2 RLS krijgen.
+  const rls=new Set(bestanden.flatMap(({tekst})=>[...tekst.matchAll(/alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:"?public"?\.)?"?(\w+)"?\s+enable\s+row\s+level\s+security/gi)].map(m=>m[1].toLowerCase())));
   for(const {naam,tekst} of bestanden){
-    for(const m of tekst.matchAll(/create\s+(?:or\s+replace\s+)?function\s+([\w."]+)\s*\(([\s\S]*?)(?:\$\w*\$|\bbegin\b)/gi))
-      if(/security\s+definer/i.test(m[0])&&!/set\s+search_path/i.test(m[0])) fouten.push(`${naam}: ${m[1]} is SECURITY DEFINER zonder "set search_path"`);
-    const rls=new Set([...tekst.matchAll(/alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?"?(\w+)"?\s+enable\s+row\s+level\s+security/gi)].map(m=>m[1].toLowerCase()));
+    for(const f of functieKoppen(tekst))
+      if(/security\s+definer/i.test(f.kop)&&!/set\s+search_path/i.test(f.kop)) fouten.push(`${naam}: ${f.naam} is SECURITY DEFINER zonder "set search_path"`);
     for(const m of tekst.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?((?:"?\w+"?\.)?"?\w+"?)\s*\(/gi)){
       const [schema,tabel]=m[1].replace(/"/g,'').toLowerCase().split('.').reduce((a,x,i,all)=>all.length>1?all:['public',x],[]);
       if(schema==='public'&&!rls.has(tabel)) fouten.push(`${naam}: tabel ${tabel} in schema public zonder RLS`);

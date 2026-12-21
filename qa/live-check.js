@@ -47,7 +47,9 @@ function versieNietOpgehoogd({live,gewijzigd,oud,nieuw}){
   if(a===b) return `App-code gewijzigd, maar de versie-aanduiding in ${v.bestand} is nog "${b}": verhoog hem, anders kan qa publiceren de live versie niet herkennen.`;
   return '';
 }
-module.exports.versieNietOpgehoogd=versieNietOpgehoogd;
+// Apps Script zet de pagina als JS-tekst in een omhulsel (' wordt \x27, < wordt \x3c): eerst terugvertalen.
+const ontsnap=t=>t.replace(/\\x([0-9a-f]{2})/gi,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/\\u([0-9a-f]{4})/gi,(_,h)=>String.fromCharCode(parseInt(h,16)));
+module.exports.versieNietOpgehoogd=versieNietOpgehoogd;module.exports.ontsnap=ontsnap;
 
 if(require.main===module){
   if(moetOpnieuw(process.env)){
@@ -65,7 +67,9 @@ if(require.main===module){
   if(live.bevatUit){
     const m=inhoud.match(new RegExp(live.bevatUit.patroon));
     if(!m){console.error(`Versie-aanduiding niet gevonden in ${bestand} (patroon ${live.bevatUit.patroon}).`);process.exit(1);}
-    const merk=m[1]||m[0];opties={...opties,verwacht:merk,naam:`${qa.hoofdtak()} (versie ${merk})`,klopt:t=>t.includes(merk)};
+    const merk=m[1]||m[0], re=new RegExp(live.bevatUit.patroon,'g');
+    // Hetzelfde patroon op de live pagina: de gevangen versie moet precies gelijk zijn (niet alleen ergens als stukje tekst).
+    opties={...opties,verwacht:merk,naam:`${qa.hoofdtak()} (versie ${merk})`,klopt:t=>[...ontsnap(t).matchAll(re)].some(x=>(x[1]||x[0])===merk)};
   }
   vergelijkLive(opties).then(({ok,melding})=>{
     if(ok) console.log(melding); else {console.error(melding);process.exit(1);}
