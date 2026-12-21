@@ -5,7 +5,7 @@
 // Rollen: zonder code (de competitie heeft hier een kijkcode), kijker (kijkcode), captain (invoercode),
 // beheerder (beheercode). Elke actie begint vanaf de beginstand (reset) en controleert in de database of de
 // wijziging echt is opgeslagen: script 9 negeert sommige velden van een captain zonder foutmelding.
-const {reset,state,put,importDocs,call,COMP,CODE,ADMIN}=require('./browser');
+const {BASE_CFG,state,put,importDocs,call,COMP,CODE,ADMIN}=require('./browser');
 const KIJK='kijk-test-1';
 const CODES={'zonder code':'',kijker:KIJK,captain:CODE,beheerder:ADMIN};
 const admin=(code,action,args)=>JSON.parse(call('tc_admin',{p_code:code,p_action:action,p_args:args}));
@@ -44,6 +44,9 @@ module.exports={ACTIES,CODES};
 
 if(require.main===module){
   const {gevallen}=JSON.parse(require('fs').readFileSync(0,'utf8'));
+  // Beginstand bewaren (met spelers): elke actie begint hiervan, en aan het eind gaat alles terug.
+  const begin=state(COMP,ADMIN).docs, spelers=Object.fromEntries(Object.entries(begin).filter(([p])=>p.startsWith('rosters/')));
+  const reset=()=>{const r=importDocs({'config/main':BASE_CFG,...spelers},COMP,ADMIN);if(r.error)throw new Error('herstel: '+r.error);};
   zetCodes(KIJK);
   const uit=gevallen.map(({rol,actie})=>{
     if(!(rol in CODES)) return {fout:'onbekende rol '+rol};
@@ -51,6 +54,6 @@ if(require.main===module){
     try{reset();return {toegestaan:ACTIES[actie](CODES[rol])};}catch(e){return {fout:e.message.split('\n')[0]};}
     finally{try{zetCodes(KIJK);}catch(e){}}
   });
-  try{reset();zetCodes('');}catch(e){}       // beginstand voor de andere tests: geen kijkcode
+  try{importDocs(begin,COMP,ADMIN);zetCodes('');}catch(e){}       // beginstand terug voor de andere tests, zonder kijkcode
   console.log(JSON.stringify(uit));
 }
