@@ -122,10 +122,12 @@ function controleerKopie(){
 // dat beveiliging.js draait. Ontbreekt iets, dan slaagt auto niet, faalt publiceren en meldt de hook het bij main.
 // Geeft een lege tekst als alles er is.
 function beveiligingOntbreekt(c=cfg()){
-  const m=[], b=(c.blokken||{}).beveiliging;
+  const m=[], b=(c.blokken||{}).beveiliging, cmds=b?(b.controles||[]).map(k=>k.cmd||'').join('\n'):'';
   if(!c.beveiliging) m.push('sectie "beveiliging"');
+  if(!c.rechten) m.push('sectie "rechten" (of {"geen": "reden"})');
+  if(!c.backend) m.push('sectie "backend" (soort supabase, apps-script of geen)');
   if(!b) m.push('blok "beveiliging"');
-  else if(!(b.controles||[]).some(k=>/beveiliging\.js/.test(k.cmd||''))) m.push('controle met beveiliging.js in blok "beveiliging"');
+  else for(const s of ['beveiliging','rechten','backend']) if(!new RegExp(s+'\\.js').test(cmds)) m.push(`controle met ${s}.js in blok "beveiliging"`);
   return m.length?`qa.config.json mist ${m.join(', ')}. Verplicht voor elke app; zie voorbeeld.qa.config.json van de skill qa-center.`:'';
 }
 // Kies en draai de blokken bij de gewijzigde bestanden. Faalt ook als de beveiliging niet is ingesteld.
@@ -150,12 +152,17 @@ function naarMain({stil=false}={}){
   const ff=gitR(`merge-base --is-ancestor ${hoofdtak()} HEAD`).status;
   if(ff!==0) weiger.push(`De branch is geen fast-forward van ${hoofdtak()}: rebase eerst op ${hoofdtak()} en test opnieuw.`);
   if(weiger.length){console.error('QA naar-main GEWEIGERD:\n'+weiger.map(w=>'  - '+w).join('\n'));return false;}
-  const ok=auto({stil});
+  // Een les telt pas met een test (regel Hans 21-12-2026): ingebouwd, niet per app uit te zetten.
+  const les=sh(`node "${path.join(__dirname,'lessen.js')}"`);
+  if(!stil||les.status) console.log((les.stdout||'')+(les.stderr||''));
+  let ok=auto({stil})&&les.status===0;
+  const backendStap=require('./backend').opdrachtVoorClaude(c.backend);
   const skills=[...new Set([...Object.values(c.blokken).flatMap(b=>b.skills||[]).filter(s=>/code-review|security-review/.test(s)),...(c.naarMainSkills||[])])];
   console.log(`\n== QA naar-main: ${ok?'blokken geslaagd':'MISLUKT, niet naar main'} ==`);
   if(ok){
     console.log('Nog doen, in deze volgorde:');
     for(const s of skills) console.log('  - Skill: '+s);
+    if(backendStap) console.log('  - '+backendStap);
     console.log('  - Gevonden fouten of lekken eerst oplossen en opnieuw "naar-main" draaien.');
     if(c.naarMainMelding) console.log('  - '+c.naarMainMelding);
     console.log(`  - Mergen (fast-forward) en in een aparte opdracht pushen; daarna ${opdracht()} publiceren${c.live?'':' (als de app een blok publiceren heeft)'}.`);
