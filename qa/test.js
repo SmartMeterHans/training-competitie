@@ -74,14 +74,16 @@ const heeft=(r,re)=>r.fouten.some(f=>re.test(f));
 assert.ok(heeft(r1,/verboden bestand in git: data\/namen.csv/),'csv');
 assert.ok(heeft(r1,/Supabase secret key in geheim.txt/),'secret');
 assert.ok(heeft(r1,/wachtwoord in databaselink in b.js/),'databaselink');
-assert.ok(heeft(r1,/niet-toegestaan adres: https:\/\/cdn.x\/a.js/),'extern script');
+assert.ok(heeft(r1,/externe code van een niet-toegestaan adres: https:\/\/cdn.x\/a.js/),'extern script');
 // JWT: openbare anon-sleutel mag, service_role niet.
 const jwt=rol=>'eyJhbGci'+'OiJIUzI1NiJ9.'+Buffer.from(JSON.stringify({role:rol,iss:'supabase'})).toString('base64url')+'.handtekening';
 assert.deepStrictEqual(controleer(['config.js'],()=>`k="${jwt('anon')}"`,{}).fouten,[],'anon-sleutel is openbaar');
 assert.ok(heeft(controleer(['x.js'],()=>`k="${jwt('service_role')}"`,{}),/service_role in x.js/),'service_role-sleutel');
 // Externe bronnen: ook stylesheet, iframe, setAttribute en import(); gewone links en data-src niet.
 const {externeBronnen}=require('./beveiliging');
-assert.deepStrictEqual(externeBronnen('<a href="https://a">x</a><img data-src="https://b"><link rel="icon" href="https://c">').map(x=>x.u),[],'links tellen niet');
+assert.deepStrictEqual(externeBronnen('<a href="https://a">x</a><img data-src="https://b"><link rel="icon" href="https://c">\nlink.href = "https://www.google.com/search?q=";').map(x=>x.u),[],'links tellen niet');
+const css=controleer(['i.html'],()=>'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=X">',{appBestanden:['i.html']});
+assert.ok(!css.fouten.length&&css.waarsch.some(w=>/extern stylesheet/.test(w)),'extern stylesheet: waarschuwing, geen fout');
 assert.deepStrictEqual(externeBronnen('<link rel="stylesheet" href="https://f/c.css"><script src=https://s/a.js></script><iframe src="//v/x"></iframe>\nel.setAttribute("src","https://z/b.js");\nimport("https://m/x.mjs");').map(x=>x.u),
   ['https://f/c.css','https://s/a.js','//v/x','https://z/b.js','https://m/x.mjs']);
 const dyn=externeBronnen('x\nimport("https://m/x.mjs");\nsc.src="https://cdn/q.js";sc.integrity="sha384-x";document.head.appendChild(sc);');

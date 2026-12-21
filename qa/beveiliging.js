@@ -5,7 +5,8 @@
 //   1. geen verboden bestanden (Excel, CSV, mail, Word, sleutels, exports, reservekopieën, .env), plus extraVerboden;
 //   2. geen geheimen (Supabase secret key, JWT, privésleutel, wachtwoord in databaselink, GitHub-/Google-sleutel);
 //   3. optioneel: het sleutelbestand bevat de openbare sleutel (sleutel.patroon), geen placeholder;
-//   4. externe scripts in appBestanden alleen van adressen uit externeScripts (zonder integrity: waarschuwing);
+//   4. externe code (script, iframe, import()) in appBestanden alleen van adressen uit externeScripts (zonder integrity:
+//      waarschuwing); een extern stylesheet geeft een waarschuwing;
 //      eigen scripts met integrity: de vingerafdruk past bij het bestand;
 //   5. elke GitHub-workflow beperkt zijn rechten (permissions:).
 // Daarna toont het de bewuste keuzes van Hans (bewusteKeuzes): niet repareren, wel voorleggen bij een wijziging.
@@ -35,11 +36,12 @@ function externeBronnen(t){
     const tag=m[0], naam=m[1].toLowerCase(), attr=naam==='link'?'href':'src';
     if(naam==='link'&&!/\brel\s*=\s*["']?[^"'>]*\b(stylesheet|preload|modulepreload|import)\b/i.test(tag)) continue;
     const a=tag.match(new RegExp(`(?:^|\\s)${attr}\\s*=\\s*("[^"]*"|'[^']*'|[^\\s>]+)`,'i'));
-    if(a&&ext.test(waarde(a[1]))) uit.push({u:waarde(a[1]),stuk:tag});
+    if(a&&ext.test(waarde(a[1]))) uit.push({u:waarde(a[1]),stuk:tag,css:naam==='link'&&/\bstylesheet\b/i.test(tag)});
   }
   const stukVan=i=>{const van=Math.max(t.lastIndexOf(';',i),t.lastIndexOf('\n',i)), nl=t.indexOf('\n',i), ac=t.indexOf('appendChild',i);
     return t.slice(van,ac>=0&&(nl<0||ac<nl)?ac:(nl>=0?nl:i+300));};
-  for(const m of t.matchAll(/(?:\.(?:src|href)\s*=\s*|setAttribute\(\s*["'](?:src|href)["']\s*,\s*|\bimport\(\s*)["'`]((?:https?:)?\/\/[^"'`]+)["'`]/g))
+  // Alleen src: href in script is meestal een gewone link (a.href = zoekadres), geen code.
+  for(const m of t.matchAll(/(?:\.src\s*=\s*|setAttribute\(\s*["']src["']\s*,\s*|\bimport\(\s*)["'`]((?:https?:)?\/\/[^"'`]+)["'`]/g))
     uit.push({u:m[1],stuk:stukVan(m.index)});
   return uit;
 }
@@ -62,8 +64,10 @@ function controleer(bestanden,lees,C={}){
   const toegestaan=C.externeScripts||[];
   for(const f of C.appBestanden||[]){
     const t=lees(f); if(t==null){fouten.push(`${f} ontbreekt (beveiliging.appBestanden)`);continue;}
-    for(const {u,stuk} of externeBronnen(t)){
-      if(!toegestaan.includes(u)){fouten.push(`${f}: externe bron van een niet-toegestaan adres: ${u} (na afweging in beveiliging.externeScripts, met integrity)`);continue;}
+    for(const {u,stuk,css} of externeBronnen(t)){
+      // Een extern stylesheet (bijv. Google Fonts) voert geen code uit en kan vaak geen vaste integrity hebben: waarschuwing.
+      if(css&&!toegestaan.includes(u)){waarsch.push(`${f}: extern stylesheet ${u.slice(0,80)} (privacy: de bezoeker wordt bij die partij bekend; liever zelf meeleveren)`);continue;}
+      if(!toegestaan.includes(u)){fouten.push(`${f}: externe code van een niet-toegestaan adres: ${u} (na afweging in beveiliging.externeScripts, met integrity)`);continue;}
       if(!/integrity/.test(stuk)) waarsch.push(`${f}: ${u} zonder integrity (SRI)`);
     }
     for(const m of t.matchAll(/src\s*=\s*["']([^"':]+\.js)["'][^\n]{0,80}?integrity\s*=\s*["']sha(256|384|512)-([^"']+)["']/g)){

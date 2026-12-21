@@ -2,13 +2,13 @@
   "kit": "hans-kit",
   "onderdeel": "QA-Center",
   "versie": "1.4.0",
-  "commit": "620881d",
+  "commit": "63fd0f5",
   "bestanden": {
     "qa/qa.js": "45e032cb8c8d96a0543679bc4011f06dc3fa6157c2d148a66de14224cdb2def5",
     "qa/hook.js": "75879e8363ab6246f43b3300fadc22055125eef0153842678b1a029504366c8f",
-    "qa/test.js": "29766cd14235a75588299ddeb2fb9a5de0c0094964eac38678ed2920d3fc20d7",
+    "qa/test.js": "56c321137d1212e47941f1fbece50c7f9ff29820d79a181fc44f4afe63e861a7",
     "qa/live-check.js": "bff17fa92aa3836ad37ed40e71abc3023b46c337db2fb7b5d8d2cf0cbe4c8c19",
-    "qa/beveiliging.js": "bc6b7a0636ff2dc2c48866ad9f036e936c1a83995a0e965c855b9605ffdbd065",
+    "qa/beveiliging.js": "a73fac5d62196fa288989194110e66059adbe41287f5fd83906afee4abcc6d00",
     "qa/docxhulp.py": "b0389aa2e3c65c615a38a2a1c9bafb7216d9a5a3a20fb42c6c6c043dfe7e62f6"
   }
 }
