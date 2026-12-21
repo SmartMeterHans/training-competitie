@@ -57,10 +57,19 @@ assert.strictEqual(anders('sl $env:TEMP; git commit -m x'),0,'PowerShell-variabe
 assert.strictEqual(anders('git.exe commit -m x'),1,'git.exe');
 // Beveiliging (toolbox 1.4.0): verplicht in qa.config.json; controle op verboden bestanden, geheimen, sleutel, scripts, workflows.
 const {controleer}=require('./beveiliging');
-const goed={beveiliging:{},blokken:{beveiliging:{controles:[{naam:'b',cmd:'node "{qa}/beveiliging.js"'}]}}};
-assert.strictEqual(qa.beveiligingOntbreekt(goed),'','alles aanwezig');
-assert.match(qa.beveiligingOntbreekt({blokken:{}}),/sectie "beveiliging", blok "beveiliging"/,'alles ontbreekt');
-assert.match(qa.beveiligingOntbreekt({beveiliging:{},blokken:{beveiliging:{}}}),/controle met beveiliging.js/,'leeg blok telt niet');
+const goed={beveiliging:{},rechten:{geen:'x'},backend:{soort:'geen',reden:'x'},blokken:{beveiliging:{controles:['beveiliging','rechten','backend'].map(n=>({naam:n,cmd:`node "{qa}/${n}.js"`}))}}};
+const V5={verplicht:true,lessenBestaat:false};
+assert.strictEqual(qa.beveiligingOntbreekt(goed,V5),'','alles aanwezig');
+assert.match(qa.beveiligingOntbreekt({blokken:{}},V5),/sectie "beveiliging", blok "beveiliging", sectie "rechten".*sectie "backend"/,'alles ontbreekt');
+assert.match(qa.beveiligingOntbreekt({...goed,blokken:{beveiliging:{controles:[{cmd:'node beveiliging.js'}]}}},V5),/rechten.js.*backend.js/,'rechten- en backendcontrole verplicht');
+assert.match(qa.beveiligingOntbreekt({...goed,blokken:{beveiliging:{}}},V5),/controle met beveiliging.js/,'leeg blok telt niet');
+assert.match(qa.beveiligingOntbreekt(goed,{verplicht:true,lessenBestaat:true}),/lessen.testVanaf/,'met LESSEN.md: testVanaf verplicht');
+assert.strictEqual(qa.beveiligingOntbreekt({...goed,lessen:{testVanaf:5}},{verplicht:true,lessenBestaat:true}),'','testVanaf ingesteld');
+// Eis van 1.5.0 pas verplicht als alle apps zijn aangesloten (EIS_1_5); tot dan alleen een waarschuwing.
+const oud14={beveiliging:{},blokken:{beveiliging:{controles:[{cmd:'node "{qa}/beveiliging.js"'}]}}};
+assert.strictEqual(qa.beveiligingOntbreekt(oud14,{verplicht:false,lessenBestaat:false}),'','oude app zonder nieuwe eis: geen weigering');
+if(!qa.EIS_1_5) assert.match(qa.nieuweEisWaarschuwing(oud14,{lessenBestaat:false}),/Let op: .*sectie "rechten".*verplicht zodra/,'wel een waarschuwing');
+assert.strictEqual(qa.nieuweEisWaarschuwing(goed,{lessenBestaat:false}),'','aangesloten app: geen waarschuwing');
 // auto kiest beveiliging altijd bij wijzigingen, ook zonder regel (een los .xlsx in de hoofdmap); zonder wijzigingen niet.
 assert.deepStrictEqual(kiesBlokken(['spelers.xlsx'],{...C,blokken:goed.blokken}).blokken,['snel','beveiliging']);
 assert.deepStrictEqual(kiesBlokken([],{...C,blokken:goed.blokken}).blokken,['snel']);
@@ -96,6 +105,49 @@ assert.ok(r2.waarsch.some(w=>/a.js zonder integrity/.test(w))&&!heeft(r2,/niet-t
 assert.ok(heeft(controleer(['config.js'],()=>'JOUW_SLEUTEL',{sleutel:{bestand:'config.js',patroon:'sb_publishable_'}}),/config.js:/),'placeholder');
 assert.deepStrictEqual(controleer(['a.csv'],()=>'',{toegestaneBestanden:['a.csv']}).fouten,[],'bewust toegestaan bestand');
 assert.deepStrictEqual(controleer(['beveiliging.js'],f=>fs.readFileSync(__dirname+'/beveiliging.js','utf8'),{}).fouten,[],'vindt zichzelf niet');
+// Rechtentest per rol (toolbox 1.5.0).
+const R=require('./rechten');
+const G=[{rol:'captain',actie:'naam',mag:false},{rol:'captain',actie:'uitslag',mag:true}];
+assert.deepStrictEqual(R.vergelijk(G,[{toegestaan:false},{toegestaan:true}]).fouten,[],'klopt');
+assert.match(R.vergelijk(G,[{toegestaan:true},{toegestaan:true}]).fouten[0],/LUKTE, maar mag niet/,'rol kan meer dan mag');
+assert.match(R.vergelijk(G,[{toegestaan:false},{toegestaan:false}]).fouten[0],/hoort te mogen/,'rol kan minder dan mag');
+assert.match(R.vergelijk(G,[{fout:'x'},{toegestaan:true}]).fouten[0],/niet uit te voeren/,'adapterfout telt als fout');
+assert.match(R.vergelijk(G,[{toegestaan:false}]).fouten[0],/1 uitkomsten voor 2/,'aantal');
+assert.match(R.instellingFout({adapter:'x',gevallen:[{mag:true}]}),/geen enkel "mag": false/,'alleen mag bewijst niets');
+assert.strictEqual(R.instellingFout({geen:'statische site'}),'');
+// Backend (toolbox 1.5.0).
+const BE=require('./backend');
+assert.deepStrictEqual(BE.controleerSql([{naam:'a.sql',tekst:'create or replace function public.f(x int) returns int language sql security definer set search_path = x as $$ select 1 $$;'}]),[]);
+assert.match(BE.controleerSql([{naam:'a.sql',tekst:'create function f() returns int language sql security definer as $$ select 1 $$;'}])[0],/zonder "set search_path"/);
+assert.match(BE.controleerSql([{naam:'a.sql',tekst:'create table public.t (id int);'}])[0],/tabel t in schema public zonder RLS/);
+assert.deepStrictEqual(BE.controleerSql([{naam:'a.sql',tekst:'create table t (id int); alter table t enable row level security; create table tc_private.p (id int);'}]),[],'RLS aan; ander schema telt niet');
+const V={executeAs:'USER_DEPLOYING',access:'ANYONE_ANONYMOUS'};
+assert.deepStrictEqual(BE.controleerAppsScript({webapp:V},{verwacht:V,toegangscontrole:'Toegang.controleer'}),[]);
+assert.match(BE.controleerAppsScript({webapp:{...V,access:'ANYONE'}},{verwacht:V,toegangscontrole:'x'})[0],/webapp.access/,'toegang gewijzigd');
+assert.match(BE.controleerAppsScript({webapp:V},{verwacht:V})[0],/toegangscontrole/,'open zonder controle');
+assert.deepStrictEqual(BE.controleerAppsScript({webapp:V},{verwacht:V,toegangscontrole:'src/Code.gs: check_'},()=>'function check_(c){}'),[],'controlefunctie bestaat');
+assert.match(BE.controleerAppsScript({webapp:V},{verwacht:V,toegangscontrole:'src/Code.gs: check_'},()=>'function andere(){}')[0],/check_ staat niet/,'controlefunctie weg');
+assert.match(BE.instellingFout({soort:'supabase'}),/project/);
+assert.match(BE.opdrachtVoorClaude({soort:'supabase',project:'p',bekendeMeldingen:['lint_a: reden']}),/get_advisors.*project p.*lint_a/);
+// Lessen met test (toolbox 1.5.0).
+const LE=require('./lessen');
+const T='| # | Probleem | Borging |\n|---|---|---|\n| 1 | oud | skill |\n| 2 | nieuw | `tests/a.test.js` |\n| 3 | nieuw | `qa.config.json` |\n';
+const bestaat=f=>f==='tests/a.test.js';
+assert.deepStrictEqual(LE.controleer(T,bestaat,{testVanaf:2}).zonder,[1],'oude les zonder test: alleen telling');
+assert.match(LE.controleer(T,bestaat,{testVanaf:2}).fouten.join(),/les 3: geen bestaande test/,'nieuwe les zonder test: fout');
+assert.match(LE.controleer('| # | x |\n|1|a|',bestaat).fouten[0],/Borging/,'kolom verplicht');
+assert.match(LE.controleer(T,bestaat,{testVanaf:2,draait:()=>false}).fouten.join(),/les 2: test tests\/a.test.js draait in geen enkel blok/,'test moet ook draaien');
+const dv=LE.draaitVolgensConfig({blokken:{snel:{controles:[{cmd:'node tests/a.test.js'}]}},lessen:{draaiendeMappen:['qa/']}});
+assert.ok(dv('tests/a.test.js')&&dv('qa/x.js')&&!dv('tests/b.test.js'),'draait: pad in controle of map');
+// live-check: versie-aanduiding omhoog bij gewijzigde Apps Script-code (toolbox 1.5.0).
+const {versieNietOpgehoogd:VO}=require('./live-check');
+const LV={bevatUit:{bestand:'src/index.html',patroon:'app-versie" content="([^"]+)"'}};
+const pag=v=>`<meta name="app-versie" content="${v}">`;
+assert.strictEqual(VO({live:LV,gewijzigd:['README.md'],oud:()=>pag('1'),nieuw:()=>pag('1')}),'','geen app-code gewijzigd');
+assert.match(VO({live:LV,gewijzigd:['src/Code.gs'],oud:()=>pag('1'),nieuw:()=>pag('1')}),/verhoog/,'code gewijzigd, versie gelijk');
+assert.strictEqual(VO({live:LV,gewijzigd:['src/Code.gs'],oud:()=>pag('1'),nieuw:()=>pag('2')}),'','versie opgehoogd');
+assert.match(VO({live:LV,gewijzigd:['src/Code.gs'],oud:()=>'',nieuw:()=>''}),/ontbreekt/,'geen aanduiding');
+assert.strictEqual(VO({live:{url:'x',bestand:'index.html'},gewijzigd:['index.html']}),'','GitHub Pages: niet van toepassing');
 // live-check (toolbox 1.0.3): achter een proxy opnieuw starten met NODE_USE_ENV_PROXY; netwerkfout ≠ "wijkt af".
 const {moetOpnieuw,vergelijkLive}=require('./live-check');
 assert.ok(moetOpnieuw({HTTPS_PROXY:'http://p:1'})&&moetOpnieuw({https_proxy:'http://p:1'}),'proxy: opnieuw starten');
@@ -111,6 +163,7 @@ const L=o=>vergelijkLive({url:'https://x/i.html',verwacht:'v2',naam:'origin/main
   assert.ok(!r.ok&&/niet bereikbaar \(ENOTFOUND\)/.test(r.melding)&&n===3,'netwerkfout: na 3 pogingen stoppen met duidelijke melding');
   const a=await L({haal:rij(antw('v1'),netfout),pogingen:4});
   assert.ok(!a.ok&&/wijkt na/.test(a.melding),'eerst wel antwoord, daarna netwerkfout: geen "niet bereikbaar"');
+  assert.ok((await L({haal:antw('<html>…versie 86…</html>'),klopt:t=>t.includes('versie 86')})).ok,'Apps Script: bevat de versie');
   const b=await L({haal:antw('v1'),pogingen:2});
   assert.ok(!b.ok&&/inhoud wijkt af/.test(b.melding),'blijft afwijken: reden in de melding');
   console.log('QA-Center-test geslaagd.');

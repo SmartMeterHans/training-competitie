@@ -120,13 +120,33 @@ function controleerKopie(){
 }
 // Beveiliging is verplicht voor elke app (regel van Hans, 21-12-2026): een sectie "beveiliging" en een blok "beveiliging"
 // dat beveiliging.js draait. Ontbreekt iets, dan slaagt auto niet, faalt publiceren en meldt de hook het bij main.
-// Geeft een lege tekst als alles er is.
-function beveiligingOntbreekt(c=cfg()){
-  const m=[], b=(c.blokken||{}).beveiliging;
-  if(!c.beveiliging) m.push('sectie "beveiliging"');
-  if(!b) m.push('blok "beveiliging"');
-  else if(!(b.controles||[]).some(k=>/beveiliging\.js/.test(k.cmd||''))) m.push('controle met beveiliging.js in blok "beveiliging"');
-  return m.length?`qa.config.json mist ${m.join(', ')}. Verplicht voor elke app; zie voorbeeld.qa.config.json van de skill qa-center.`:'';
+// Sinds toolbox 1.5.0 horen daar ook bij: rechtentest per rol (rechten.js), backend-controle (backend.js) en, als de
+// app qa/LESSEN.md heeft, lessen.testVanaf (een les telt pas met een test). Die nieuwe eis geldt pas als alle apps
+// zijn aangesloten (besluit Hans 21-12-2026): zolang EIS_1_5 false is, is het alleen een waarschuwing.
+const EIS_1_5=false;
+function eisen(c=cfg(),{lessenBestaat}={}){
+  const basis=[], nieuw=[], b=(c.blokken||{}).beveiliging, cmds=b?(b.controles||[]).map(k=>k.cmd||'').join('\n'):'';
+  if(!c.beveiliging) basis.push('sectie "beveiliging"');
+  if(!b) basis.push('blok "beveiliging"');
+  else if(!/beveiliging\.js/.test(cmds)) basis.push('controle met beveiliging.js in blok "beveiliging"');
+  if(!c.rechten) nieuw.push('sectie "rechten" (of {"geen": "reden"})');
+  if(!c.backend) nieuw.push('sectie "backend" (soort supabase, apps-script of geen)');
+  if(b) for(const s of ['rechten','backend']) if(!new RegExp(s+'\\.js').test(cmds)) nieuw.push(`controle met ${s}.js in blok "beveiliging"`);
+  if(lessenBestaat===undefined){const L=c.lessen||{};lessenBestaat=fs.existsSync(path.join(root(),L.bestand||'qa/LESSEN.md'));}
+  if(lessenBestaat&&!Number.isFinite((c.lessen||{}).testVanaf)) nieuw.push('lessen.testVanaf (eerste lesnummer dat een test moet hebben)');
+  return {basis,nieuw};
+}
+const mistTekst=m=>m.length?`qa.config.json mist ${m.join(', ')}. Verplicht voor elke app; zie voorbeeld.qa.config.json van de skill qa-center.`:'';
+// Geeft een lege tekst als alles er is. verplicht: ook de eis van 1.5.0 (standaard: EIS_1_5).
+function beveiligingOntbreekt(c=cfg(),{verplicht=EIS_1_5,lessenBestaat}={}){
+  const {basis,nieuw}=eisen(c,{lessenBestaat});
+  return mistTekst(verplicht?[...basis,...nieuw]:basis);
+}
+// Waarschuwing zolang de eis van 1.5.0 nog niet verplicht is.
+function nieuweEisWaarschuwing(c=cfg(),opts={}){
+  if(EIS_1_5) return '';
+  const {nieuw}=eisen(c,opts);
+  return nieuw.length?`Let op: qa.config.json mist ${nieuw.join(', ')}. Wordt verplicht zodra alle apps zijn aangesloten (toolbox 1.5); zie voorbeeld.qa.config.json.`:'';
 }
 // Kies en draai de blokken bij de gewijzigde bestanden. Faalt ook als de beveiliging niet is ingesteld.
 function auto({stil=false}={}){
@@ -137,6 +157,7 @@ function auto({stil=false}={}){
   for(const l of k.letOp) console.log('  Let op: '+l);
   const gedaan=new Set();let ok=true;for(const b of k.blokken) ok=draai(b,{stil,gedaan})&&ok;
   const mist=beveiligingOntbreekt();if(mist){console.error('QA: '+mist);ok=false;}
+  const w=nieuweEisWaarschuwing();if(w) console.log('QA: '+w);
   return ok;
 }
 // De enige ingang voor de stap naar main (regel van Hans, 21-12-2026). Weigert eerst wat niet mag, draait dan auto
@@ -149,13 +170,21 @@ function naarMain({stil=false}={}){
   haalHoofdtak();
   const ff=gitR(`merge-base --is-ancestor ${hoofdtak()} HEAD`).status;
   if(ff!==0) weiger.push(`De branch is geen fast-forward van ${hoofdtak()}: rebase eerst op ${hoofdtak()} en test opnieuw.`);
+  // Apps Script (live.bevatUit): bij gewijzigde app-code moet de versie-aanduiding omhoog, anders bewijst publiceren niets.
+  const vw=require('./live-check').versieNietOpgehoogd({live:c.live,gewijzigd:gewijzigd(),oud:f=>git(`show ${hoofdtak()}:${f}`),nieuw:f=>git(`show HEAD:${f}`)});
+  if(vw) weiger.push(vw);
   if(weiger.length){console.error('QA naar-main GEWEIGERD:\n'+weiger.map(w=>'  - '+w).join('\n'));return false;}
-  const ok=auto({stil});
+  // Een les telt pas met een test (regel Hans 21-12-2026): ingebouwd, niet per app uit te zetten.
+  const les=sh(`node "${path.join(__dirname,'lessen.js')}"`);
+  if(!stil||les.status) console.log((les.stdout||'')+(les.stderr||''));
+  let ok=auto({stil})&&les.status===0;
+  const backendStap=require('./backend').opdrachtVoorClaude(c.backend);
   const skills=[...new Set([...Object.values(c.blokken).flatMap(b=>b.skills||[]).filter(s=>/code-review|security-review/.test(s)),...(c.naarMainSkills||[])])];
   console.log(`\n== QA naar-main: ${ok?'blokken geslaagd':'MISLUKT, niet naar main'} ==`);
   if(ok){
     console.log('Nog doen, in deze volgorde:');
     for(const s of skills) console.log('  - Skill: '+s);
+    if(backendStap) console.log('  - '+backendStap);
     console.log('  - Gevonden fouten of lekken eerst oplossen en opnieuw "naar-main" draaien.');
     if(c.naarMainMelding) console.log('  - '+c.naarMainMelding);
     console.log(`  - Mergen (fast-forward) en in een aparte opdracht pushen; daarna ${opdracht()} publiceren${c.live?'':' (als de app een blok publiceren heeft)'}.`);
@@ -165,7 +194,7 @@ function naarMain({stil=false}={}){
 // Laatste resultaat van een blok: {ok, fouten, inhoud, tijd} of null.
 function laatste(naam){try{return JSON.parse(fs.readFileSync(laatstePad(),'utf8'))[naam]||null;}catch(e){return null;}}
 
-module.exports={KOPIE,opdracht,root,heeftConfig,cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste,beveiligingOntbreekt,auto,naarMain};
+module.exports={KOPIE,EIS_1_5,opdracht,root,heeftConfig,cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste,eisen,beveiligingOntbreekt,nieuweEisWaarschuwing,auto,naarMain};
 
 if(require.main===module){
   if(!heeftConfig()){console.error(`QA: geen qa.config.json in ${root()}. Draai vanuit de app-map, of zet QA_PROJECT. Aansluiten: zie skill qa-center.`);process.exit(2);}

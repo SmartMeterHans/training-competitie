@@ -15,6 +15,7 @@ De app (`index.html`) heeft geen build-stap. Deze tests draaien lokaal; er gaan 
 | `e2e-poules.js` | Poules: poule kiezen per team, schema per poule met vrije teams, stand en finales per poule, poule vast na uitslagen | Playwright + `setup-db.sh` |
 | `e2e-beveiliging.js` | Script (XSS) in elk veld dat een captain mag schrijven: database weigert het, app voert het nergens uit | Playwright + `setup-db.sh` |
 | `e2e-excelimport.js` | Excel-import in de browser: SheetJS uit `vendor/` laadt met integrity, voorbeeld getoond, achternamen verkort | Playwright + `setup-db.sh` |
+| `rechten-adapter.js` | Rechtentest per rol (QA-Center 1.5): voert elke actie uit `qa.config.json` → `rechten` echt uit als zonder code, kijker, captain of beheerder en controleert in de database of het lukte; aangeroepen door `qa/rechten.js` (blok `beveiliging`) | `setup-db.sh` |
 | `e2e-competitieronde.js` | Nieuwe competitieronde: archief, wissen, behouden, oudere archieven, uitslag die nog onderweg is, tweede apparaat (wachtscherm), servercontrole op verouderde config, uitslagen uit een andere ronde of van een oude app (script 6) | Playwright + `setup-db.sh` |
 
 Normaal via het QA-Center (skill `qa-center`, plugin hans-toolbox): `node qa/qa.js snel`, `node qa/qa.js auto`. Los:
