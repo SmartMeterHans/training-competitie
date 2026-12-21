@@ -57,9 +57,13 @@ assert.strictEqual(anders('sl $env:TEMP; git commit -m x'),0,'PowerShell-variabe
 assert.strictEqual(anders('git.exe commit -m x'),1,'git.exe');
 // Beveiliging (toolbox 1.4.0): verplicht in qa.config.json; controle op verboden bestanden, geheimen, sleutel, scripts, workflows.
 const {controleer}=require('./beveiliging');
-const goed={beveiliging:{},blokken:{beveiliging:{}},regels:[{paden:['index.html'],blok:'beveiliging'}]};
+const goed={beveiliging:{},blokken:{beveiliging:{controles:[{naam:'b',cmd:'node "{qa}/beveiliging.js"'}]}}};
 assert.strictEqual(qa.beveiligingOntbreekt(goed),'','alles aanwezig');
-assert.match(qa.beveiligingOntbreekt({blokken:{},regels:[]}),/sectie "beveiliging", blok "beveiliging", regel/,'alles ontbreekt');
+assert.match(qa.beveiligingOntbreekt({blokken:{}}),/sectie "beveiliging", blok "beveiliging"/,'alles ontbreekt');
+assert.match(qa.beveiligingOntbreekt({beveiliging:{},blokken:{beveiliging:{}}}),/controle met beveiliging.js/,'leeg blok telt niet');
+// auto kiest beveiliging altijd bij wijzigingen, ook zonder regel (een los .xlsx in de hoofdmap); zonder wijzigingen niet.
+assert.deepStrictEqual(kiesBlokken(['spelers.xlsx'],{...C,blokken:goed.blokken}).blokken,['snel','beveiliging']);
+assert.deepStrictEqual(kiesBlokken([],{...C,blokken:goed.blokken}).blokken,['snel']);
 const sh=crypto=>require('crypto').createHash('sha384').update('x()').digest('base64');
 const B={'index.html':`<script src="https://cdn.x/a.js"></script><script src="vendor/v.js" integrity="sha384-${sh()}"></script>`,
   'vendor/v.js':'x()','config.js':'key:"sb_publishable_abcdefghijkl"','.github/workflows/a.yml':'on: push\njobs: {}',
@@ -71,6 +75,17 @@ assert.ok(heeft(r1,/verboden bestand in git: data\/namen.csv/),'csv');
 assert.ok(heeft(r1,/Supabase secret key in geheim.txt/),'secret');
 assert.ok(heeft(r1,/wachtwoord in databaselink in b.js/),'databaselink');
 assert.ok(heeft(r1,/niet-toegestaan adres: https:\/\/cdn.x\/a.js/),'extern script');
+// JWT: openbare anon-sleutel mag, service_role niet.
+const jwt=rol=>'eyJhbGci'+'OiJIUzI1NiJ9.'+Buffer.from(JSON.stringify({role:rol,iss:'supabase'})).toString('base64url')+'.handtekening';
+assert.deepStrictEqual(controleer(['config.js'],()=>`k="${jwt('anon')}"`,{}).fouten,[],'anon-sleutel is openbaar');
+assert.ok(heeft(controleer(['x.js'],()=>`k="${jwt('service_role')}"`,{}),/service_role in x.js/),'service_role-sleutel');
+// Externe bronnen: ook stylesheet, iframe, setAttribute en import(); gewone links en data-src niet.
+const {externeBronnen}=require('./beveiliging');
+assert.deepStrictEqual(externeBronnen('<a href="https://a">x</a><img data-src="https://b"><link rel="icon" href="https://c">').map(x=>x.u),[],'links tellen niet');
+assert.deepStrictEqual(externeBronnen('<link rel="stylesheet" href="https://f/c.css"><script src=https://s/a.js></script><iframe src="//v/x"></iframe>\nel.setAttribute("src","https://z/b.js");\nimport("https://m/x.mjs");').map(x=>x.u),
+  ['https://f/c.css','https://s/a.js','//v/x','https://z/b.js','https://m/x.mjs']);
+const dyn=externeBronnen('x\nimport("https://m/x.mjs");\nsc.src="https://cdn/q.js";sc.integrity="sha384-x";document.head.appendChild(sc);');
+assert.deepStrictEqual(dyn.map(x=>/integrity/.test(x.stuk)),[false,true],'integrity alleen in dezelfde opdracht');
 assert.ok(heeft(r1,/a.yml: geen "permissions:"/),'workflow');
 assert.ok(!heeft(r1,/integrity van vendor/)&&!heeft(r1,/config.js/),'goede integrity en sleutel: geen fout');
 const r2=controleer(['index.html','vendor/v.js'],(f,ruw)=>f==='vendor/v.js'?(ruw?Buffer.from('y()'):'y()'):lees(f,ruw),{appBestanden:['index.html'],externeScripts:['https://cdn.x/a.js']});

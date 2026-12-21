@@ -72,7 +72,7 @@ function actief(){
 function startTekst(){
   const qa=Q(), c=qa.cfg(), run=qa.opdracht();
   return `QA-Center (hans-toolbox) is actief voor ${c.app||path.basename(qa.root())}. Draai blokken met: ${run} <blok> `+
-    `(blokken: ${Object.keys(c.blokken||{}).join(', ')}; vóór een merge naar de hoofdtak: ${run} auto). `+
+    `(blokken: ${Object.keys(c.blokken||{}).join(', ')}; vóór een merge naar de hoofdtak altijd: ${run} naar-main). `+
     `Volg de skill qa-center voor de momenten. App-eigen: qa.config.json, qa/LESSEN.md.`;
 }
 
@@ -98,7 +98,7 @@ if(require.main===module){
     if(bron){
       const {mis,letOp,blokken}=ontbrekend(bron);
       melding=mis.length?`QA: nog niet geslaagd voor deze inhoud: ${mis.join(', ')}`:'QA: alle blokken voor deze inhoud geslaagd';
-      if(mis.length) regels.push(`QA-Center: voor de inhoud van ${bron} zijn nog niet geslaagd: ${mis.join(', ')}. Draai op de branch: ${qa.opdracht()} auto.`);
+      if(mis.length) regels.push(`QA-Center: voor de inhoud van ${bron} zijn nog niet geslaagd: ${mis.join(', ')}. Draai op de branch: ${qa.opdracht()} naar-main.`);
       const skills=[...new Set([...blokken.flatMap(b=>(c.blokken[b]||{}).skills||[]),...(c.naarMainSkills||[])])];
       if(skills.length) regels.push('Skills bij deze stap: '+skills.join('; ')+'.');
       regels.push(...letOp);

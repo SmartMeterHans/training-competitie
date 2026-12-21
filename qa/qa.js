@@ -1,6 +1,7 @@
 // QA-Center (hans-kit, plugin hans-toolbox; versie: .claude-plugin/plugin.json) — draait de controles uit qa.config.json in logische blokken.
 // Gebruik (vanuit de app-map; <qa> = deze map: de plugin hans-toolbox, of qa/ in een app met een kopie):
 //           node <qa>/qa.js <blok>      bijv. snel, volledig, publiceren, handleiding
+//           node <qa>/qa.js naar-main   de enige ingang vóór een merge naar main: weigert of draait auto + beveiliging
 //           node <qa>/qa.js auto        kiest de blokken op grond van wat er is gewijzigd t.o.v. de hoofdtak
 //           node <qa>/qa.js lijst       toont de blokken, wanneer ze horen en welke skills erbij horen
 //           node <qa>/qa.js controleer  is een QA-kopie in de app ongewijzigd? (qa/QA-VERSIE.json; zonder kopie: niets te doen)
@@ -72,6 +73,8 @@ function kiesBlokken(bestanden,c=cfg()){
     if(r.blok&&!blokken.includes(r.blok)){blokken.push(r.blok);redenen.push(`${r.blok}: ${r.reden} (${raak.slice(0,3).join(', ')}${raak.length>3?', …':''})`);}
     if(r.let_op) letOp.push(r.let_op);
   }
+  // Blok beveiliging bij elke stap naar main met wijzigingen, ook als geen regel het kiest (een los .xlsx in de hoofdmap).
+  if((c.blokken||{}).beveiliging&&bestanden.length&&!blokken.includes('beveiliging')){blokken.push('beveiliging');redenen.push('beveiliging: verplicht bij elke stap naar main');}
   return {blokken,letOp,redenen};
 }
 // Een blok draaien, met de blokken uit "ook" eerst. Geeft true als alles slaagde.
@@ -115,20 +118,54 @@ function controleerKopie(){
   }
   return {info,fout};
 }
-// Beveiliging is verplicht voor elke app (regel van Hans, 21-12-2026): een sectie "beveiliging", een blok "beveiliging"
-// en een regel die dat blok kiest. Ontbreekt iets, dan slagen auto en publiceren niet en meldt de hook het bij main.
+// Beveiliging is verplicht voor elke app (regel van Hans, 21-12-2026): een sectie "beveiliging" en een blok "beveiliging"
+// dat beveiliging.js draait. Ontbreekt iets, dan slaagt auto niet, faalt publiceren en meldt de hook het bij main.
 // Geeft een lege tekst als alles er is.
 function beveiligingOntbreekt(c=cfg()){
-  const m=[];
+  const m=[], b=(c.blokken||{}).beveiliging;
   if(!c.beveiliging) m.push('sectie "beveiliging"');
-  if(!(c.blokken||{}).beveiliging) m.push('blok "beveiliging"');
-  if(!(c.regels||[]).some(r=>r.blok==='beveiliging')) m.push('regel die blok "beveiliging" kiest');
+  if(!b) m.push('blok "beveiliging"');
+  else if(!(b.controles||[]).some(k=>/beveiliging\.js/.test(k.cmd||''))) m.push('controle met beveiliging.js in blok "beveiliging"');
   return m.length?`qa.config.json mist ${m.join(', ')}. Verplicht voor elke app; zie voorbeeld.qa.config.json van de skill qa-center.`:'';
+}
+// Kies en draai de blokken bij de gewijzigde bestanden. Faalt ook als de beveiliging niet is ingesteld.
+function auto({stil=false}={}){
+  haalHoofdtak();                                       // verouderde hoofdtak geeft valse "let op"-meldingen
+  const f=gewijzigd(), k=kiesBlokken(f);
+  console.log(`Gewijzigd t.o.v. ${hoofdtak()}: ${f.length} bestand(en). Blokken: ${k.blokken.join(', ')}.`);
+  for(const r of k.redenen) console.log('  Reden: '+r);
+  for(const l of k.letOp) console.log('  Let op: '+l);
+  const gedaan=new Set();let ok=true;for(const b of k.blokken) ok=draai(b,{stil,gedaan})&&ok;
+  const mist=beveiligingOntbreekt();if(mist){console.error('QA: '+mist);ok=false;}
+  return ok;
+}
+// De enige ingang voor de stap naar main (regel van Hans, 21-12-2026). Weigert eerst wat niet mag, draait dan auto
+// (met het verplichte blok beveiliging) en noemt de skills en de vervolgstappen. Andere skills verwijzen hiernaar.
+// Weigert: beveiliging niet ingesteld, niet-gecommitte wijzigingen, of de branch is geen fast-forward van de hoofdtak.
+function naarMain({stil=false}={}){
+  const c=cfg(), weiger=[];
+  const mist=beveiligingOntbreekt(c);if(mist) weiger.push(mist);
+  if(git('status --porcelain')) weiger.push('Er zijn niet-gecommitte wijzigingen: commit eerst, dan opnieuw.');
+  haalHoofdtak();
+  const ff=gitR(`merge-base --is-ancestor ${hoofdtak()} HEAD`).status;
+  if(ff!==0) weiger.push(`De branch is geen fast-forward van ${hoofdtak()}: rebase eerst op ${hoofdtak()} en test opnieuw.`);
+  if(weiger.length){console.error('QA naar-main GEWEIGERD:\n'+weiger.map(w=>'  - '+w).join('\n'));return false;}
+  const ok=auto({stil});
+  const skills=[...new Set([...Object.values(c.blokken).flatMap(b=>b.skills||[]).filter(s=>/code-review|security-review/.test(s)),...(c.naarMainSkills||[])])];
+  console.log(`\n== QA naar-main: ${ok?'blokken geslaagd':'MISLUKT, niet naar main'} ==`);
+  if(ok){
+    console.log('Nog doen, in deze volgorde:');
+    for(const s of skills) console.log('  - Skill: '+s);
+    console.log('  - Gevonden fouten of lekken eerst oplossen en opnieuw "naar-main" draaien.');
+    if(c.naarMainMelding) console.log('  - '+c.naarMainMelding);
+    console.log(`  - Mergen (fast-forward) en in een aparte opdracht pushen; daarna ${opdracht()} publiceren${c.live?'':' (als de app een blok publiceren heeft)'}.`);
+  }
+  return ok;
 }
 // Laatste resultaat van een blok: {ok, fouten, inhoud, tijd} of null.
 function laatste(naam){try{return JSON.parse(fs.readFileSync(laatstePad(),'utf8'))[naam]||null;}catch(e){return null;}}
 
-module.exports={KOPIE,opdracht,root,heeftConfig,cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste,beveiligingOntbreekt};
+module.exports={KOPIE,opdracht,root,heeftConfig,cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste,beveiligingOntbreekt,auto,naarMain};
 
 if(require.main===module){
   if(!heeftConfig()){console.error(`QA: geen qa.config.json in ${root()}. Draai vanuit de app-map, of zet QA_PROJECT. Aansluiten: zie skill qa-center.`);process.exit(2);}
@@ -136,7 +173,7 @@ if(require.main===module){
   if(wat==='lijst'){
     console.log(`QA-Center voor ${cfg().app}. Blokken:`);
     for(const [n,b] of Object.entries(cfg().blokken)) console.log(`- ${n}: ${b.wanneer}${b.skills?' Skills: '+b.skills.join('; ')+'.':''}`);
-    console.log(`Automatisch kiezen: ${opdracht()} auto`);process.exit(0);
+    console.log(`Vóór een merge naar main: ${opdracht()} naar-main`);process.exit(0);
   }
   if(wat==='controleer'){
     if(!KOPIE){console.log('QA-Center draait als plugin (hans-toolbox): geen kopie te controleren.');process.exit(0);}
@@ -144,16 +181,10 @@ if(require.main===module){
     if(fout.length){console.error(`QA-kopie wijkt af${info?' van hans-kit QA-Center v'+info.versie:''}: ${fout.join(', ')}. Verbeter in hans-kit en kopieer opnieuw.`);process.exit(1);}
     console.log(`QA-kopie ongewijzigd: hans-kit QA-Center v${info.versie} (${info.commit}), ${Object.keys(info.bestanden).length} bestanden.`);process.exit(0);
   }
-  if(wat==='auto'){
-    haalHoofdtak();                                     // verouderde hoofdtak geeft valse "let op"-meldingen
-    const f=gewijzigd(), k=kiesBlokken(f);
-    console.log(`Gewijzigd t.o.v. ${hoofdtak()}: ${f.length} bestand(en). Blokken: ${k.blokken.join(', ')}.`);
-    for(const r of k.redenen) console.log('  Reden: '+r);
-    for(const l of k.letOp) console.log('  Let op: '+l);
-    const gedaan=new Set();let ok=true;for(const b of k.blokken) ok=draai(b,{stil,gedaan})&&ok;
-    const mist=beveiligingOntbreekt();if(mist){console.error('QA: '+mist);ok=false;}
-    process.exit(ok?0:1);
-  }
-  if(wat==='publiceren'){const mist=beveiligingOntbreekt();if(mist){console.error('QA: niet publiceren: '+mist);process.exit(1);}}
-  process.exit(draai(wat,{stil})?0:1);
+  if(wat==='auto') process.exit(auto({stil})?0:1);
+  if(wat==='naar-main') process.exit(naarMain({stil})?0:1);
+  const ok=draai(wat,{stil});
+  // Publiceren draait altijd (live gelijk aan main), maar faalt zolang de beveiliging niet is ingesteld.
+  const mist=wat==='publiceren'&&beveiligingOntbreekt();if(mist) console.error('QA: '+mist);
+  process.exit(ok&&!mist?0:1);
 }

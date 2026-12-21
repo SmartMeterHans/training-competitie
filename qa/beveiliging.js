@@ -16,7 +16,8 @@ const VERBODEN=['\\.(xlsx|xlsm|xls|csv|eml|msg|docx|doc|env|pem|key|p12|pfx|dump
 // Patronen in stukjes, zodat dit script zichzelf niet vindt.
 const GEHEIM=[
   ['Supabase secret key',new RegExp('sb_'+'secret_[A-Za-z0-9_-]{10,}')],
-  ['JWT-token (service_role?)',new RegExp('eyJhbGci'+'[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{20,}')],
+  ['JWT-token met service_role',new RegExp('eyJhbGci'+'[A-Za-z0-9_-]{10,}\\.([A-Za-z0-9_-]{20,})','g'),
+    m=>{try{const p=JSON.parse(Buffer.from(m[1],'base64url').toString('utf8'));return p.role!=='anon';}catch(e){return true;}}],
   ['privésleutel',new RegExp('-----BEGIN [A-Z ]*'+'PRIVATE KEY-----')],
   ['wachtwoord in databaselink',new RegExp('(postgres(ql)?|mysql|mongodb(\\+srv)?):'+'//[^\\s:/@"\']+:[^\\s@"\']{3,}@')],
   ['GitHub-token',new RegExp('gh[pousr]_'+'[A-Za-z0-9]{30,}|github_pat_'+'[A-Za-z0-9_]{30,}')],
@@ -25,6 +26,24 @@ const GEHEIM=[
 ];
 const BINAIR=/\.(png|jpe?g|gif|ico|webp|woff2?|ttf|otf|pdf|docx|mp4|mp3|zip)$/i;
 
+// Externe code in een pagina: <script src>, <link href> (stylesheet, preload, modulepreload), <iframe src>,
+// en in script .src=, setAttribute('src'|'href', …) en import(…). Geeft [{u: adres, stuk: tag of opdracht}].
+// Gewone links (<a href>) en data-src tellen niet. Een adres zonder schema (//host) telt als extern.
+function externeBronnen(t){
+  const uit=[], ext=/^(https?:)?\/\//i, waarde=a=>(a||'').replace(/^["']|["']$/g,'');
+  for(const m of t.matchAll(/<(script|link|iframe)\b[^>]*>/gi)){
+    const tag=m[0], naam=m[1].toLowerCase(), attr=naam==='link'?'href':'src';
+    if(naam==='link'&&!/\brel\s*=\s*["']?[^"'>]*\b(stylesheet|preload|modulepreload|import)\b/i.test(tag)) continue;
+    const a=tag.match(new RegExp(`(?:^|\\s)${attr}\\s*=\\s*("[^"]*"|'[^']*'|[^\\s>]+)`,'i'));
+    if(a&&ext.test(waarde(a[1]))) uit.push({u:waarde(a[1]),stuk:tag});
+  }
+  const stukVan=i=>{const van=Math.max(t.lastIndexOf(';',i),t.lastIndexOf('\n',i)), nl=t.indexOf('\n',i), ac=t.indexOf('appendChild',i);
+    return t.slice(van,ac>=0&&(nl<0||ac<nl)?ac:(nl>=0?nl:i+300));};
+  for(const m of t.matchAll(/(?:\.(?:src|href)\s*=\s*|setAttribute\(\s*["'](?:src|href)["']\s*,\s*|\bimport\(\s*)["'`]((?:https?:)?\/\/[^"'`]+)["'`]/g))
+    uit.push({u:m[1],stuk:stukVan(m.index)});
+  return uit;
+}
+
 // Kern zonder bestandssysteem (testbaar): bestanden = paden in git, lees(pad) = inhoud, C = qa.config.json → beveiliging.
 function controleer(bestanden,lees,C={}){
   const fouten=[],waarsch=[];
@@ -32,7 +51,8 @@ function controleer(bestanden,lees,C={}){
   for(const f of bestanden) if(verboden.some(r=>r.test(f))&&!(C.toegestaneBestanden||[]).includes(f)) fouten.push(`verboden bestand in git: ${f}`);
   for(const f of bestanden.filter(f=>!BINAIR.test(f))){
     const t=lees(f)||'';
-    for(const [naam,re] of GEHEIM) if(re.test(t)) fouten.push(`${naam} in ${f}`);
+    // Een JWT telt alleen als geheim als hij geen openbare anon-sleutel is (Supabase legacy anon key mag in de app).
+    for(const [naam,re,echt] of GEHEIM) if(echt?[...t.matchAll(re)].some(echt):re.test(t)) fouten.push(`${naam} in ${f}`);
   }
   if(C.sleutel&&C.sleutel.bestand){
     const t=lees(C.sleutel.bestand);
@@ -42,12 +62,9 @@ function controleer(bestanden,lees,C={}){
   const toegestaan=C.externeScripts||[];
   for(const f of C.appBestanden||[]){
     const t=lees(f); if(t==null){fouten.push(`${f} ontbreekt (beveiliging.appBestanden)`);continue;}
-    for(const m of t.matchAll(/(?:\bsrc\s*=\s*|\.src\s*=\s*)["'](https?:\/\/[^"']+|\/\/[^"']+)["']/g)){
-      const u=m[1];
-      if(!toegestaan.includes(u)){fouten.push(`${f}: extern script van een niet-toegestaan adres: ${u} (na afweging in beveiliging.externeScripts, met integrity)`);continue;}
-      // Integrity in dezelfde tag (<script …>) of dezelfde opdracht (sc.src=…; … appendChild).
-      const van=Math.max(t.lastIndexOf('<',m.index),t.lastIndexOf('\n',m.index)), eind=[t.indexOf('>',m.index),t.indexOf('appendChild',m.index)].filter(i=>i>=0);
-      if(!/integrity/.test(t.slice(van,eind.length?Math.min(...eind):m.index+300))) waarsch.push(`${f}: ${u} zonder integrity (SRI)`);
+    for(const {u,stuk} of externeBronnen(t)){
+      if(!toegestaan.includes(u)){fouten.push(`${f}: externe bron van een niet-toegestaan adres: ${u} (na afweging in beveiliging.externeScripts, met integrity)`);continue;}
+      if(!/integrity/.test(stuk)) waarsch.push(`${f}: ${u} zonder integrity (SRI)`);
     }
     for(const m of t.matchAll(/src\s*=\s*["']([^"':]+\.js)["'][^\n]{0,80}?integrity\s*=\s*["']sha(256|384|512)-([^"']+)["']/g)){
       const [,src,bits,want]=m, inh=lees(src,true);
@@ -59,14 +76,16 @@ function controleer(bestanden,lees,C={}){
     if(!/^permissions:/m.test(lees(f)||'')) fouten.push(`${f}: geen "permissions:" (rechten zo laag mogelijk, bijv. "permissions: {}" of "contents: read")`);
   return {fouten,waarsch};
 }
-module.exports={controleer,VERBODEN,GEHEIM};
+module.exports={controleer,externeBronnen,VERBODEN,GEHEIM};
 
 if(require.main===module){
   const qa=require('./qa');
   if(!qa.heeftConfig()){console.error('Beveiliging: geen qa.config.json in '+qa.root());process.exit(2);}
   const C=qa.cfg().beveiliging;
   if(!C){console.error('Beveiliging: qa.config.json heeft geen sectie "beveiliging". Zie voorbeeld.qa.config.json van de skill qa-center.');process.exit(1);}
-  const bestanden=qa.git('ls-files').split('\n').filter(Boolean);
+  // -z en quotePath uit: namen met é of ö komen anders met aanhalingstekens terug en ontsnappen aan de controle.
+  const ls=require('child_process').spawnSync('git',['-c','core.quotePath=false','ls-files','-z'],{cwd:qa.root(),encoding:'utf8'});
+  const bestanden=ls.stdout.split('\0').filter(Boolean);
   const lees=(f,ruw)=>{try{return fs.readFileSync(path.join(qa.root(),f),ruw?undefined:'utf8');}catch(e){return null;}};
   const {fouten,waarsch}=controleer(bestanden,lees,C);
   for(const w of waarsch) console.log('  let op: '+w);
