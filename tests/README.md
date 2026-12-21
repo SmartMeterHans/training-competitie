@@ -13,7 +13,6 @@ De app (`index.html`) heeft geen build-stap. Deze tests draaien lokaal; er gaan 
 | `e2e-speeldag.js` | Chromium-test: inloggen, uitslag invoeren, speeldag starten/afronden/heropenen | Playwright + `setup-db.sh` |
 | `e2e-datum.js` | Datum en speelvorm per wedstrijd: invoeren in kaart en speelschema, standaard = eerst ingevoerde datum in dezelfde ronde, startlijst per datum, wissen | Playwright + `setup-db.sh` |
 | `e2e-poules.js` | Poules: poule kiezen per team, schema per poule met vrije teams, stand en finales per poule, poule vast na uitslagen | Playwright + `setup-db.sh` |
-| `beveiliging.js` | Zonder browser: geen geheimen of verboden bestanden (Excel, CSV, exports) in git, publishable key in `config.js`, externe scripts alleen van toegestane adressen (met integrity), workflowrechten; toont de bewuste keuzes. Instellingen in `qa.config.json` (`beveiliging`), herbruikbaar in andere apps | Node + git |
 | `e2e-beveiliging.js` | Script (XSS) in elk veld dat een captain mag schrijven: database weigert het, app voert het nergens uit | Playwright + `setup-db.sh` |
 | `e2e-excelimport.js` | Excel-import in de browser: SheetJS uit `vendor/` laadt met integrity, voorbeeld getoond, achternamen verkort | Playwright + `setup-db.sh` |
 | `e2e-competitieronde.js` | Nieuwe competitieronde: archief, wissen, behouden, oudere archieven, uitslag die nog onderweg is, tweede apparaat (wachtscherm), servercontrole op verouderde config, uitslagen uit een andere ronde of van een oude app (script 6) | Playwright + `setup-db.sh` |

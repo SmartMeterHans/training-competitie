@@ -24,7 +24,8 @@ function root(){
 }
 const gitDir=()=>_gitDir||(_gitDir=path.resolve(root(),git('rev-parse --git-dir')||'.git'));
 // De opdracht om deze runner te starten, voor meldingen (volledig pad: klopt als plugin en als kopie).
-const opdracht=()=>'node '+JSON.stringify(__filename);
+// Aanhalingstekens zelf zetten, niet met JSON.stringify: dat maakt van elke \ op Windows \\ (C:\\Users\\…).
+const opdracht=()=>'node "'+__filename+'"';
 const heeftConfig=()=>fs.existsSync(path.join(root(),'qa.config.json'));
 const cfg=()=>_cfg||(_cfg=JSON.parse(fs.readFileSync(path.join(root(),'qa.config.json'),'utf8')));
 const laatstePad=()=>path.join(gitDir(),'qa-laatste.json');
@@ -114,10 +115,20 @@ function controleerKopie(){
   }
   return {info,fout};
 }
+// Beveiliging is verplicht voor elke app (regel van Hans, 21-12-2026): een sectie "beveiliging", een blok "beveiliging"
+// en een regel die dat blok kiest. Ontbreekt iets, dan slagen auto en publiceren niet en meldt de hook het bij main.
+// Geeft een lege tekst als alles er is.
+function beveiligingOntbreekt(c=cfg()){
+  const m=[];
+  if(!c.beveiliging) m.push('sectie "beveiliging"');
+  if(!(c.blokken||{}).beveiliging) m.push('blok "beveiliging"');
+  if(!(c.regels||[]).some(r=>r.blok==='beveiliging')) m.push('regel die blok "beveiliging" kiest');
+  return m.length?`qa.config.json mist ${m.join(', ')}. Verplicht voor elke app; zie voorbeeld.qa.config.json van de skill qa-center.`:'';
+}
 // Laatste resultaat van een blok: {ok, fouten, inhoud, tijd} of null.
 function laatste(naam){try{return JSON.parse(fs.readFileSync(laatstePad(),'utf8'))[naam]||null;}catch(e){return null;}}
 
-module.exports={KOPIE,opdracht,root,heeftConfig,cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste};
+module.exports={KOPIE,opdracht,root,heeftConfig,cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste,beveiligingOntbreekt};
 
 if(require.main===module){
   if(!heeftConfig()){console.error(`QA: geen qa.config.json in ${root()}. Draai vanuit de app-map, of zet QA_PROJECT. Aansluiten: zie skill qa-center.`);process.exit(2);}
@@ -140,7 +151,9 @@ if(require.main===module){
     for(const r of k.redenen) console.log('  Reden: '+r);
     for(const l of k.letOp) console.log('  Let op: '+l);
     const gedaan=new Set();let ok=true;for(const b of k.blokken) ok=draai(b,{stil,gedaan})&&ok;
+    const mist=beveiligingOntbreekt();if(mist){console.error('QA: '+mist);ok=false;}
     process.exit(ok?0:1);
   }
+  if(wat==='publiceren'){const mist=beveiligingOntbreekt();if(mist){console.error('QA: niet publiceren: '+mist);process.exit(1);}}
   process.exit(draai(wat,{stil})?0:1);
 }

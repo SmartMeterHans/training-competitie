@@ -40,7 +40,7 @@
       "wanneer": "Alleen bij de laatste stap naar main (node qa/qa.js auto vóór de merge), niet bij tussentijdse commits. Gevonden lekken eerst dichten, dan pas naar main.",
       "ook": ["testdb"],
       "controles": [
-        { "naam": "Beveiliging zonder browser (geheimen, bestanden, sleutel, externe scripts, workflows)", "cmd": "node tests/beveiliging.js" },
+        { "naam": "Beveiliging zonder browser (geheimen, bestanden, sleutel, externe scripts, workflows)", "cmd": "node \"{qa}/beveiliging.js\"" },
         { "naam": "E2E beveiliging (XSS)", "cmd": "node tests/e2e-beveiliging.js" },
         { "naam": "E2E Excel-import (SheetJS uit vendor/ met integrity)", "cmd": "node tests/e2e-excelimport.js" }
       ],
@@ -65,8 +65,7 @@
     }
   },
   "beveiliging": {
-    "verbodenBestanden": ["\\.(xlsx|xlsm|xls|csv|eml|docx|env|pem|key|dump)$", "(^|/)(export|backup|reservekopie)[^/]*\\.(json|sql)$"],
-    "sleutelBestand": "config.js",
+    "sleutel": { "bestand": "config.js", "patroon": "sb_publishable_[A-Za-z0-9_-]{10,}", "omschrijving": "Supabase publishable key" },
     "appBestanden": ["index.html"],
     "externeScripts": [],
     "bewusteKeuzes": [

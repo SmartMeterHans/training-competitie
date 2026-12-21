@@ -1,6 +1,6 @@
 // Test van het QA-Center zelf: hook (welke git-acties, raakt het de hoofdtak) en blokkeuze uit regels.
 // Generiek: gebruikt een eigen testconfiguratie, niet die van de app. Gebruik: node <qa>/test.js
-const assert=require('assert');const {gitActies,naarHoofdtak}=require('./hook');const {kiesBlokken}=require('./qa');
+const assert=require('assert');const fs=require('fs');const {gitActies,naarHoofdtak}=require('./hook');const {kiesBlokken}=require('./qa');
 const bron=(cmd,branch,tak='main')=>gitActies(cmd,"/p","/p").map(a=>naarHoofdtak(a,()=>branch,tak)).find(Boolean)||null;
 const naarMain=(cmd,branch)=>!!bron(cmd,branch);
 const wel=[['git merge --ff-only origin/claude/x && git push origin main','main'],['git merge --ff-only fix-startlijst','main'],
@@ -55,6 +55,30 @@ assert.strictEqual(anders('Set-Location /werk/kit; git commit -m x'),0,'Set-Loca
 assert.strictEqual(anders('Set-Location -Path /werk/kit; git commit -m x'),0,'Set-Location -Path');
 assert.strictEqual(anders('sl $env:TEMP; git commit -m x'),0,'PowerShell-variabele: onbekende map');
 assert.strictEqual(anders('git.exe commit -m x'),1,'git.exe');
+// Beveiliging (toolbox 1.4.0): verplicht in qa.config.json; controle op verboden bestanden, geheimen, sleutel, scripts, workflows.
+const {controleer}=require('./beveiliging');
+const goed={beveiliging:{},blokken:{beveiliging:{}},regels:[{paden:['index.html'],blok:'beveiliging'}]};
+assert.strictEqual(qa.beveiligingOntbreekt(goed),'','alles aanwezig');
+assert.match(qa.beveiligingOntbreekt({blokken:{},regels:[]}),/sectie "beveiliging", blok "beveiliging", regel/,'alles ontbreekt');
+const sh=crypto=>require('crypto').createHash('sha384').update('x()').digest('base64');
+const B={'index.html':`<script src="https://cdn.x/a.js"></script><script src="vendor/v.js" integrity="sha384-${sh()}"></script>`,
+  'vendor/v.js':'x()','config.js':'key:"sb_publishable_abcdefghijkl"','.github/workflows/a.yml':'on: push\njobs: {}',
+  'geheim.txt':'k='+'sb_'+'secret_abcdefghijklmn','data/namen.csv':'a,b','b.js':'"postgres'+'://u:wachtwoord@h/db"'};
+const lees=(f,ruw)=>f in B?(ruw?Buffer.from(B[f]):B[f]):null;
+const r1=controleer(Object.keys(B),lees,{appBestanden:['index.html'],sleutel:{bestand:'config.js',patroon:'sb_publishable_'}});
+const heeft=(r,re)=>r.fouten.some(f=>re.test(f));
+assert.ok(heeft(r1,/verboden bestand in git: data\/namen.csv/),'csv');
+assert.ok(heeft(r1,/Supabase secret key in geheim.txt/),'secret');
+assert.ok(heeft(r1,/wachtwoord in databaselink in b.js/),'databaselink');
+assert.ok(heeft(r1,/niet-toegestaan adres: https:\/\/cdn.x\/a.js/),'extern script');
+assert.ok(heeft(r1,/a.yml: geen "permissions:"/),'workflow');
+assert.ok(!heeft(r1,/integrity van vendor/)&&!heeft(r1,/config.js/),'goede integrity en sleutel: geen fout');
+const r2=controleer(['index.html','vendor/v.js'],(f,ruw)=>f==='vendor/v.js'?(ruw?Buffer.from('y()'):'y()'):lees(f,ruw),{appBestanden:['index.html'],externeScripts:['https://cdn.x/a.js']});
+assert.ok(heeft(r2,/integrity van vendor\/v.js past niet/),'verkeerde integrity');
+assert.ok(r2.waarsch.some(w=>/a.js zonder integrity/.test(w))&&!heeft(r2,/niet-toegestaan/),'toegestaan zonder SRI: waarschuwing');
+assert.ok(heeft(controleer(['config.js'],()=>'JOUW_SLEUTEL',{sleutel:{bestand:'config.js',patroon:'sb_publishable_'}}),/config.js:/),'placeholder');
+assert.deepStrictEqual(controleer(['a.csv'],()=>'',{toegestaneBestanden:['a.csv']}).fouten,[],'bewust toegestaan bestand');
+assert.deepStrictEqual(controleer(['beveiliging.js'],f=>fs.readFileSync(__dirname+'/beveiliging.js','utf8'),{}).fouten,[],'vindt zichzelf niet');
 // live-check (toolbox 1.0.3): achter een proxy opnieuw starten met NODE_USE_ENV_PROXY; netwerkfout ≠ "wijkt af".
 const {moetOpnieuw,vergelijkLive}=require('./live-check');
 assert.ok(moetOpnieuw({HTTPS_PROXY:'http://p:1'})&&moetOpnieuw({https_proxy:'http://p:1'}),'proxy: opnieuw starten');
