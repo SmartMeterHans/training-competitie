@@ -6,3 +6,14 @@ qa/.laatste.json
 __pycache__/
 # Gebruikers- en beheerdersinfo (AppInfo, handleidingen): alleen op de laptop, openbare repo (besluit Hans 18-12-2026)
 docs/
+# Uitvoer van tools/seizoen en tools/opstelling: bevat namen
+/docs.json
+/oefen.sql
+/opstellingen.sql
+/eruit.sql
+/lineups.sql
+/lineups.json
+/opstellingen.json
+/rosters.json
+/plan.json
+/captains.json

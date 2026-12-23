@@ -150,9 +150,10 @@ select (select version from tc_private.competitions where id = '<id>') as versie
 ```
 
 ```bash
-node tools/seizoen/maak-sql.js oefen <bron-id> <nieuw-id> > oefen.sql
-node tools/seizoen/maak-sql.js opstellingen docs.json <id> <versie> > opstellingen.sql
-node tools/seizoen/maak-sql.js teams-eruit docs.json <id> <versie> "Heren 3" --poule "Dames 1=B" > eruit.sql
+M=/tmp/seizoen; mkdir -p $M   # buiten de repository: de bestanden bevatten namen
+node tools/seizoen/maak-sql.js oefen <bron-id> <nieuw-id> > $M/oefen.sql
+node tools/seizoen/maak-sql.js opstellingen $M/docs.json <id> <versie> > $M/opstellingen.sql
+node tools/seizoen/maak-sql.js teams-eruit $M/docs.json <id> <versie> "Heren 3" --poule "Dames 1=B" > $M/eruit.sql
 ```
 
 De Word-versie van dit draaiboek maken: `bash tools/seizoen/word.sh <uitvoer.docx>`. Pas altijd de tekst hier aan, nooit het Word-bestand.

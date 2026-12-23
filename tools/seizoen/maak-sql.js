@@ -14,7 +14,9 @@ const {normCfg,planVan,POULES}=pick(['normCfg','planVan','buildPlan','rondsystee
 const stop=m=>{throw new Error(m);};
 const idOk=id=>/^[a-z0-9-]{2,24}$/.test(id||'')?id:stop('Ongeldige competitie-id: '+id);
 const versieOk=v=>/^\d+$/.test(String(v))?Number(v):stop('Ongeldige versie: '+v);
-const quote=d=>{const s=JSON.stringify(d);if(s.includes('$J$'))stop('Onverwachte tekst in de gegevens.');return `$J$${s}$J$::jsonb`;};
+const quote=d=>{const s=JSON.stringify(d);if(/\$[Jx]\$/.test(s))stop('Onverwachte tekst ($J$ of $x$) in de gegevens.');return `$J$${s}$J$::jsonb`;};
+// Speeldag zonder start en end: anders is een ronde in de nieuwe opzet al gestart of vergrendeld.
+const verseDag=s=>({label:(s||{}).label||'',date:(s||{}).date||''});
 const ingevuld=d=>Object.values(d||{}).some(v=>v!==''&&v!=null);
 // Rondes waarin team t speelt (vrije rondes niet, finaleronde wel).
 const rondesVan=(P,t)=>{const r=new Set(P.matches.filter(m=>!m.fase&&(m.L===t||m.R===t)).map(m=>m.s));if(P.matches.some(m=>m.fase))r.add(P.fs);return [...r].sort((a,b)=>a-b);};
@@ -45,9 +47,14 @@ function oefen(bron,nieuw){
   return `do $x$
 begin
   if not exists (select 1 from tc_private.cdocs where comp_id = '${bron}' and path = 'config/main') then raise exception 'bron ${bron} bestaat niet'; end if;
-  insert into tc_private.competitions (id, sort) select '${nieuw}', coalesce(max(sort), 0) + 1 from tc_private.competitions;
+  -- kijkcode van de bron gaat mee, zodat namen niet alsnog openbaar worden
+  insert into tc_private.competitions (id, view_hash, sort)
+    select '${nieuw}', view_hash, (select max(sort) + 1 from tc_private.competitions) from tc_private.competitions where id = '${bron}';
   insert into tc_private.cdocs (comp_id, path, data)
-    select '${nieuw}', path, case when path = 'config/main' then data || '{"oefen": true, "name": "Oefencompetitie"}'::jsonb else data end
+    select '${nieuw}', path, case when path = 'config/main' then (data - 'closing') || '{"oefen": true, "name": "Oefencompetitie", "playoff": {}}'::jsonb
+        || case when jsonb_typeof(data->'sessions') = 'array' then jsonb_build_object('sessions',
+             (select coalesce(jsonb_agg(s - 'start' - 'end' order by n), '[]'::jsonb) from jsonb_array_elements(data->'sessions') with ordinality x(s, n))) else '{}'::jsonb end
+      else data end
     from tc_private.cdocs where comp_id = '${bron}' and (path = 'config/main' or path like 'rosters/%' or path like 'lineups/%');
 end $x$;
 `;}
@@ -74,21 +81,26 @@ function teamsEruit(docs,id,versie,weg,poules={}){
   if(Object.entries(docs).some(([p,d])=>p.startsWith('results/')&&ingevuld(d))) stop('Er staan al uitslagen: teams verwijderen kan niet meer.');
   const oud=normCfg(docs['config/main']),namen=oud.teams.map(t=>t.name),oudP=planVan(oud),meld=[];
   if(!weg.length) stop('Noem minstens één team.');
-  for(const n of [...weg,...Object.keys(poules)]) if(!namen.includes(n)) stop(`Team "${n}" bestaat niet. Teams: ${namen.join(', ')}`);
+  for(const n of [...weg,...Object.keys(poules)]) {
+    const aantal=namen.filter(x=>x===n).length;
+    if(!aantal) stop(`Team "${n}" bestaat niet. Teams: ${namen.join(', ')}`);
+    if(aantal>1) stop(`Teamnaam "${n}" komt ${aantal} keer voor: geef de teams eerst verschillende namen in Instellingen.`);
+  }
   for(const p of Object.values(poules)) if(!POULES.includes(p)) stop('Onbekende poule: '+p);
   const blijft=namen.map((n,i)=>i+1).filter(t=>!weg.includes(namen[t-1]));
   if(blijft.length<2) stop('Er blijven minder dan 2 teams over.');
   if(oud.sched.some(x=>x.date)) meld.push('let op: ingevulde speeldata vervallen, want de wedstrijden veranderen');
   const teams=blijft.map(t=>Object.assign({},oud.teams[t-1],poules[namen[t-1]]?{poule:poules[namen[t-1]]}:{}));
   // Rondes houden hun naam en datum; de finaledag houdt die van de oude finaledag.
-  const basis=Object.assign({},oud,{teams,sched:[],sessions:[],playoff:{}}),P=planVan(normCfg(basis));
-  const sessions=Array.from({length:P.nSess},(_,i)=>(P.matches.some(m=>m.fase)&&i+1===P.fs&&oudP.matches.some(m=>m.fase)?oud.sessions[oudP.fs-1]:i<oudP.R?oud.sessions[i]:null)||{});
+  const basis=Object.assign({},oud,{teams,sched:[],sessions:[],playoff:{},closing:undefined}),P=planVan(normCfg(basis));
+  const sessions=Array.from({length:P.nSess},(_,i)=>(P.matches.some(m=>m.fase)&&i+1===P.fs&&oudP.matches.some(m=>m.fase)?oud.sessions[oudP.fs-1]:i<oudP.R?oud.sessions[i]:null)).map(verseDag);
   const cfg=normCfg(Object.assign({},basis,{sessions})),nieuw={'config/main':cfg};
   blijft.forEach((o,i)=>{const t=i+1;
     nieuw['rosters/t'+t]=docs['rosters/t'+o]||{players:[]};
     const van=Object.keys(docs).filter(p=>new RegExp(`^lineups/t${o}r\\d+$`).test(p)&&ingevuld(docs[p].assign)).sort((a,b)=>a.split('r')[1]-b.split('r')[1]);
     if(new Set(van.map(p=>JSON.stringify(Object.entries(docs[p].assign).sort()))).size>1) meld.push(`let op: ${namen[o-1]} had per ronde een andere opstelling; laat de captain die nakijken`);
-    if(van.length) for(const r of rondesVan(P,t)) nieuw[`lineups/t${t}r${r}`]=docs[van.includes(`lineups/t${o}r${r}`)?`lineups/t${o}r${r}`:van[0]];
+    // De finaleronde kan een ander nummer krijgen: neem dan de opstelling van de oude finaleronde.
+    if(van.length) for(const r of rondesVan(P,t)){const p=`lineups/t${o}r${r===P.fs?oudP.fs:r}`;nieuw[`lineups/t${t}r${r}`]=docs[van.includes(p)?p:van[0]];}
   });
   for(const m of P.matches) meld.push(`${m.m}. ${cfg.sessions[m.s-1].label}${m.p?' poule '+m.p:''}: ${m.fase?m.fase:teams[m.L-1].name+' - '+teams[m.R-1].name}`);
   return {sql:schrijfSql(id,versie,nieuw,true),meld};
