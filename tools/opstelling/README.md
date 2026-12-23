@@ -18,7 +18,8 @@ Deze scripts bevatten geen namen. De invoer- en uitvoerbestanden wel: zet ze noo
 5. Wedstrijdoverzicht: `python3 tools/opstelling/maak_overzicht.py <map> <map>/Wedstrijdoverzicht.docx ["13 maart 2027"]` (python-docx), daarna `soffice --headless --convert-to pdf`. Speelschema, uitleg en de opstelling per team uit de app. Met `captains.json` in `<map>` (team, captain, speeldag, email, telefoon) komen de contactgegevens erin; dat bestand nooit in de repository zetten.
 
 ## 2. Teruggestuurde bestanden inlezen
-`UIT=<map>/lineups.json python3 tools/opstelling/lees_excel.py <bestanden.xlsx>`
+`VAN=<map>/opstellingen.json UIT=<map>/lineups.json python3 tools/opstelling/lees_excel.py <bestanden.xlsx>`
+- `VAN` is de `opstellingen.json` van het moment dat de Excels zijn gemaakt (bewaar die). Alleen rondes die de captain in de Excel wijzigde komen mee, zodat een latere wijziging in de app niet wordt teruggedraaid.
 - Verslag per team en ronde: OK of NIET GOED (met de aantallen per duo), en de opmerkingen van de captain.
 - Alleen rondes met precies 2 spelers in elk duo komen in `lineups.json` en `lineups.sql`.
 

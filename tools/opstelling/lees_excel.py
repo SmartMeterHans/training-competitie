@@ -2,7 +2,11 @@
 # Gebruik: python3 tools/opstelling/lees_excel.py <bestand.xlsx> [...]  ->  lineups.json (of $UIT) + verslag per team en ronde.
 import sys,json,os
 from openpyxl import load_workbook
+# Met VAN=<opstellingen.json van het maken van de Excels> komen alleen rondes mee die de captain in de Excel heeft gewijzigd;
+# zo zet een teruggestuurd bestand geen oude opstelling terug over een latere wijziging in de app.
 LET={1:'A',2:'B',3:'C'}
+VAN=json.load(open(os.environ['VAN'],encoding='utf-8')) if os.environ.get('VAN') else None
+if VAN is None: print('LET OP: zonder VAN=<opstellingen.json> komen ook ongewijzigde rondes mee; die kunnen nieuwere wijzigingen in de app overschrijven.')
 docs={}; fout=0
 for pad in sys.argv[1:]:
     wb=load_workbook(pad,data_only=False); ws=wb['Opstelling']; a=wb['_app']
@@ -26,7 +30,8 @@ for pad in sys.argv[1:]:
         ok=not bad and tel==[2,2,2]
         namen=lambda x:' + '.join(nm for pid,nm in ids if assign.get(pid)==x)
         print(f"  {ws.cell(4,3+j).value}: {'OK' if ok else 'NIET GOED'}  duo1 {namen('A')} | duo2 {namen('B')} | duo3 {namen('C')}"+(f"  ongeldig: {', '.join(bad)}" if bad else '')+('' if ok else f'  (aantallen {tel})'))
-        if ok: docs[f'lineups/t{t}r{s}']={'assign':assign}
+        if ok and VAN is not None and VAN.get(f't{t}r{s}')==assign: print('    ongewijzigd, wordt niet ingevoerd')
+        elif ok: docs[f'lineups/t{t}r{s}']={'assign':assign}
         elif assign or bad: fout+=1
     opm=ws.cell(r0+len(ids)+7,1).value
     if opm: print(f"  Opmerking captain: {opm}")

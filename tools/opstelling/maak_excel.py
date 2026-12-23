@@ -9,8 +9,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.utils import get_column_letter as L
 if len(sys.argv) not in (4,5): sys.exit('Gebruik: python3 tools/opstelling/maak_excel.py <plan.json> <rosters.json> <uitmap> [opstellingen.json]')
-plan=json.load(open(sys.argv[1])); ros=json.load(open(sys.argv[2])); UIT=sys.argv[3]; os.makedirs(UIT,exist_ok=True)
-OPS=json.load(open(sys.argv[4])) if len(sys.argv)==5 else {}
+plan=json.load(open(sys.argv[1],encoding='utf-8')); ros=json.load(open(sys.argv[2],encoding='utf-8')); UIT=sys.argv[3]; os.makedirs(UIT,exist_ok=True)
+OPS=json.load(open(sys.argv[4],encoding='utf-8')) if len(sys.argv)==5 else {}
 DUO={'A':1,'B':2,'C':3}
 HOLES='Alle wedstrijden gaan over 9 holes, ook de finales.'
 F=lambda **k:Font(name='Arial',**k)

@@ -9,11 +9,11 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 if len(sys.argv) not in (3,4): sys.exit('Gebruik: python3 tools/opstelling/maak_overzicht.py <map> <uit.docx> [finaledag]')
 MAP,UIT=sys.argv[1:3]; FINALEDAG=sys.argv[3] if len(sys.argv)==4 else ''
-plan,ros,ops=(json.load(open(os.path.join(MAP,f+'.json'))) for f in ('plan','rosters','opstellingen'))
-cpad=os.path.join(MAP,'captains.json'); captains=json.load(open(cpad)) if os.path.exists(cpad) else []
+plan,ros,ops=(json.load(open(os.path.join(MAP,f+'.json'),encoding='utf-8')) for f in ('plan','rosters','opstellingen'))
+cpad=os.path.join(MAP,'captains.json'); captains=json.load(open(cpad,encoding='utf-8')) if os.path.exists(cpad) else []
 onbekend={c['team'] for c in captains}^{t['name'] for t in plan['teams']}
 if captains and onbekend: sys.exit('captains.json en plan.json hebben andere teams: '+', '.join(sorted(onbekend)))
-poules=sorted({t['poule'] for t in plan['teams'] if t['poule']}) or ['']
+poules=sorted({t['poule'] for t in plan['teams']},key=lambda p:(p=='',p))  # '' = zonder poule, achteraan
 GETAL={1:'één',2:'twee',3:'drie',4:'vier'}
 d=Document(); s=d.sections[0]; s.page_width,s.page_height=Cm(21),Cm(29.7)
 s.left_margin=s.right_margin=Cm(2); s.top_margin=s.bottom_margin=Cm(1.8)
@@ -40,11 +40,11 @@ d.add_heading('Wedstrijden',1)
 finales=[w for w in plan['wedstrijden'] if w['finale']]
 troost=any('Troost' in w['naam'] for w in finales)
 per=' per poule' if poules!=[''] else ''
-d.add_paragraph((f"Eén competitie in {GETAL[len(poules)]} poules, ingedeeld op sterkte (gemiddelde handicap van de beste 6 spelers). In elke poule speelt" if per else 'In de competitie speelt')
+d.add_paragraph((f"Eén competitie in {GETAL[len([p for p in poules if p])]} poules, ingedeeld op sterkte (gemiddelde handicap van de beste 6 spelers). In elke poule speelt" if per else 'In de competitie speelt')
     +' ieder team één keer tegen elk ander team'+('; per ronde zijn er teams vrij' if plan['vrij'] else '; geen enkel team is een ronde vrij')+'.'
     +(f" Op één finaledag{f' ({FINALEDAG})' if FINALEDAG else ''} spelen{per} de nummers 1 en 2 de grote finale"+(' en de nummers 3 en 4 de troostfinale' if troost else '')+'.' if finales else ''))
 d.add_paragraph('De teams spreken de datum van hun poulewedstrijden zelf af en vullen die in de app in. Spelen teams normaal op verschillende dagen, dan kiezen ze in overleg een gezamenlijke dag. De nummers zijn dezelfde als in de app.')
-if per and not captains: lijst([f"Poule {p}: "+', '.join(t['name'] for t in plan['teams'] if t['poule']==p)+'.' for p in poules],'List Bullet')
+if per and not captains: lijst([(f'Poule {p}: ' if p else 'Zonder poule: ')+', '.join(t['name'] for t in plan['teams'] if t['poule']==p)+'.' for p in poules],'List Bullet')
 if captains:
     d.add_heading('Contactgegevens captains',2)
     d.add_paragraph('Neem contact op met de captain van de tegenstander om een datum en teetimes af te spreken.').paragraph_format.space_after=Pt(4)
@@ -83,7 +83,7 @@ def team_rijen(tm):
         uit.append(['','Reserve',', '.join(speler(p) for p in sp if a.get(p[0]) not in ('A','B','C')) or '–'])
     return uit
 for p in poules:
-    if p: d.add_heading(f'Poule {p}',2).paragraph_format.page_break_before=bool(captains) and p!=poules[0]
+    if per: d.add_heading(f'Poule {p}' if p else 'Zonder poule',2).paragraph_format.page_break_before=bool(captains) and p!=poules[0]
     rijen=[r for tm in plan['teams'] if tm['poule']==p for r in team_rijen(tm)]
     tabel(['Team','','Spelers (handicap)'],rijen,[4,2.5,10.5],lambda i:i<0 or rijen[i][1].startswith('Duo'))
 d.core_properties.title=f"Wedstrijdoverzicht {plan['name']}"; d.core_properties.author=''
