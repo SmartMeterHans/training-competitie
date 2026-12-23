@@ -33,6 +33,7 @@
         { "naam": "E2E datum per wedstrijd", "cmd": "node tests/e2e-datum.js" },
         { "naam": "E2E poules", "cmd": "node tests/e2e-poules.js" },
         { "naam": "E2E rechten Instellingen", "cmd": "node tests/e2e-instellingen.js" },
+        { "naam": "Wijzigingenlog (script 12)", "cmd": "node tests/wijzigingen.js" },
         { "naam": "Seizoen: importvoorbeeld en SQL voor een volgende competitie", "cmd": "node tests/seizoen.js" }
       ],
       "skills": ["/simplify (na de wijziging, vóór de commit)", "/code-review op de branch (medium; high bij database of telling)"]
