@@ -122,8 +122,8 @@ function controleerKopie(){
 // dat beveiliging.js draait. Ontbreekt iets, dan slaagt auto niet, faalt publiceren en meldt de hook het bij main.
 // Sinds toolbox 1.5.0 horen daar ook bij: rechtentest per rol (rechten.js), backend-controle (backend.js) en, als de
 // app qa/LESSEN.md heeft, lessen.testVanaf (een les telt pas met een test). Die nieuwe eis geldt pas als alle apps
-// zijn aangesloten (besluit Hans 21-12-2026): zolang EIS_1_5 false is, is het alleen een waarschuwing.
-const EIS_1_5=false;
+// zijn aangesloten (besluit Hans 21-12-2026). Sinds toolbox 1.5.1 (23-12-2026, alle apps aangesloten) verplicht.
+const EIS_1_5=true;
 function eisen(c=cfg(),{lessenBestaat}={}){
   const basis=[], nieuw=[], b=(c.blokken||{}).beveiliging, cmds=b?(b.controles||[]).map(k=>k.cmd||'').join('\n'):'';
   if(!c.beveiliging) basis.push('sectie "beveiliging"');
