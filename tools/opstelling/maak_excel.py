@@ -12,6 +12,7 @@ if len(sys.argv) not in (4,5): sys.exit('Gebruik: python3 tools/opstelling/maak_
 plan=json.load(open(sys.argv[1])); ros=json.load(open(sys.argv[2])); UIT=sys.argv[3]; os.makedirs(UIT,exist_ok=True)
 OPS=json.load(open(sys.argv[4])) if len(sys.argv)==5 else {}
 DUO={'A':1,'B':2,'C':3}
+HOLES='Alle wedstrijden gaan over 9 holes, ook de finales.'
 F=lambda **k:Font(name='Arial',**k)
 GRIJS=PatternFill('solid',fgColor='D9D9D9'); GEEL=PatternFill('solid',fgColor='FFF2CC'); KOP=PatternFill('solid',fgColor='1F4E79')
 dun=Side(style='thin',color='A6A6A6'); RAND=Border(left=dun,right=dun,top=dun,bottom=dun)
@@ -22,6 +23,7 @@ def team_excel(tm,pad):
     ws['A1']=f"Opstelling {tm['name']}"+(f" · Poule {tm['poule']}" if tm['poule'] else '')+f" · {plan['name']}"; ws['A1'].font=F(bold=True,size=14)
     ws['A2']="Vul per ronde bij elke speler het duo in: 1, 2 of 3. Leeg = speelt niet. Per duo precies 2 spelers. Alleen de gele cellen wijzigen. Zie blad Uitleg."
     ws['A2'].font=F(italic=True,size=10)
+    ws['A3']=HOLES; ws['A3'].font=F(bold=True,size=12,color='C00000'); ws.row_dimensions[3].height=22; ws['A3'].alignment=Alignment(vertical='center')
     ws['A4'],ws['B4']='Speler','Hcp'
     for j,s in enumerate(sess):
         c=3+j; r=tm['ronde'].get(str(s))
@@ -66,7 +68,7 @@ def team_excel(tm,pad):
     ws.print_options.gridLines=False; ws.page_setup.orientation='landscape'; ws.page_setup.fitToWidth=1; ws.sheet_properties.pageSetUpPr.fitToPage=True
     # Uitleg
     u=wb.create_sheet('Uitleg')
-    regels=[('Zo vul je het in',True),
+    regels=[(HOLES,True),('',False),('Zo vul je het in',True),
      ('1. Elke kolom is een ronde. Kies in de gele cel bij elke speler 1, 2 of 3: het duo waarin hij of zij speelt.',False),
      ('2. Laat de cel leeg als de speler die ronde niet speelt.',False),
      ('3. Per ronde precies 6 spelers: 2 in duo 1, 2 in duo 2, 2 in duo 3. De regel Controle onderaan wordt dan groen (OK).',False),
