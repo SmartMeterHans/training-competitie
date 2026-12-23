@@ -1,14 +1,17 @@
 {
   "kit": "hans-kit",
   "onderdeel": "QA-Center",
-  "versie": "1.4.0",
-  "commit": "63fd0f5",
+  "versie": "1.5.0",
+  "commit": "a4a6d61",
   "bestanden": {
-    "qa/qa.js": "45e032cb8c8d96a0543679bc4011f06dc3fa6157c2d148a66de14224cdb2def5",
-    "qa/hook.js": "75879e8363ab6246f43b3300fadc22055125eef0153842678b1a029504366c8f",
-    "qa/test.js": "56c321137d1212e47941f1fbece50c7f9ff29820d79a181fc44f4afe63e861a7",
-    "qa/live-check.js": "bff17fa92aa3836ad37ed40e71abc3023b46c337db2fb7b5d8d2cf0cbe4c8c19",
+    "qa/qa.js": "293d24bfe9b92d71ee94a59770667ded9fb3ea21083120e99cde1d124c697013",
+    "qa/hook.js": "65a4c4eb15315bb520c51a51de50d801f6e617916e249b80c06f45af837311b7",
+    "qa/test.js": "287cb648dea123c2aaacba4c26605eb04901a01707ba33772778115f4ca33ce2",
+    "qa/live-check.js": "7a6e342c857f2ae7b964bfce30c7b813a255944ee473d1184144ad231dd35eaa",
     "qa/beveiliging.js": "a73fac5d62196fa288989194110e66059adbe41287f5fd83906afee4abcc6d00",
+    "qa/rechten.js": "f7dfcf434cd8601aaaba85085cbcb6f3188e12bbb6be45b640a06ae9ae6797a5",
+    "qa/backend.js": "38a5abb3652ee2f49d7ce3da644d9182ed9b0e3ef3e45115211d93154c340189",
+    "qa/lessen.js": "b86cd5c9b818b85e81fe94102b7ee522ee410757be30c28f7c3bd60bc7707c66",
     "qa/docxhulp.py": "b0389aa2e3c65c615a38a2a1c9bafb7216d9a5a3a20fb42c6c6c043dfe7e62f6"
   }
 }

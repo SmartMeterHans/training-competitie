@@ -59,6 +59,7 @@ function ontbrekend(ref){
   const qa=Q(), boom=qa.inhoudVan(ref), {blokken,letOp}=qa.kiesBlokken(qa.gewijzigd(ref,{ophalen:false,stil:true}));   // geen netwerk in de hook
   const mis=blokken.filter(b=>{const l=qa.laatste(b);return !(l&&l.ok&&l.inhoud===boom);});
   const mist=qa.beveiligingOntbreekt();if(mist){mis.push('beveiliging (niet ingesteld)');letOp.push(mist);}
+  const w=qa.nieuweEisWaarschuwing();if(w) letOp.push(w);
   return {mis,letOp,blokken};
 }
 
