@@ -32,7 +32,8 @@
         { "naam": "E2E nieuwe competitieronde", "cmd": "node tests/e2e-competitieronde.js" },
         { "naam": "E2E datum per wedstrijd", "cmd": "node tests/e2e-datum.js" },
         { "naam": "E2E poules", "cmd": "node tests/e2e-poules.js" },
-        { "naam": "E2E rechten Instellingen", "cmd": "node tests/e2e-instellingen.js" }
+        { "naam": "E2E rechten Instellingen", "cmd": "node tests/e2e-instellingen.js" },
+        { "naam": "Seizoen: importvoorbeeld en SQL voor een volgende competitie", "cmd": "node tests/seizoen.js" }
       ],
       "skills": ["/simplify (na de wijziging, vóór de commit)", "/code-review op de branch (medium; high bij database of telling)"]
     },
@@ -150,7 +151,7 @@
   },
   "lessen": { "testVanaf": 22 },
   "regels": [
-    { "paden": ["index.html", "supabase/", "tests/", "kit/", "qa/", "config.js", "qa.config.json", ".github/workflows/", ".claude/", "vendor/"], "behalve": [".md"], "blok": "volledig", "reden": "app-code, database of tests gewijzigd" },
+    { "paden": ["index.html", "supabase/", "tests/", "kit/", "qa/", "config.js", "qa.config.json", ".github/workflows/", ".claude/", "vendor/", "tools/seizoen/"], "behalve": [".md"], "blok": "volledig", "reden": "app-code, database of tests gewijzigd" },
     { "paden": ["index.html", "supabase/", "tests/", "kit/", "qa/", "config.js", "qa.config.json", ".github/workflows/", "tools/", ".gitignore", ".gitattributes", "vendor/"], "behalve": [".md"], "blok": "beveiliging", "reden": "laatste stap naar main: beveiligingscontrole" },
     { "paden": ["supabase/"], "let_op": "Nieuw database-script: Hans voert het uit in de Supabase SQL Editor vóórdat de app naar main gaat." },
     { "paden": ["index.html"], "let_op": "Schermen of functies gewijzigd? Dan ook blok handleiding (node qa/qa.js handleiding)." }
