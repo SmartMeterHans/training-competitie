@@ -2,7 +2,7 @@
   "kit": "hans-kit",
   "onderdeel": "QA-Center",
   "versie": "1.6.0",
-  "commit": "1d701b9",
+  "commit": "c0fb2d7",
   "bestanden": {
     "qa/qa.js": "6e63dac8c715146956b5a558f162455fee37350f07cdfeccf7ccb16294566cc3",
     "qa/hook.js": "65a4c4eb15315bb520c51a51de50d801f6e617916e249b80c06f45af837311b7",
