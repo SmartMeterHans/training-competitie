@@ -69,6 +69,7 @@ assert.strictEqual(qa.beveiligingOntbreekt({...goed,lessen:{testVanaf:5}},{verpl
 const oud14={beveiliging:{},blokken:{beveiliging:{controles:[{cmd:'node "{qa}/beveiliging.js"'}]}}};
 assert.strictEqual(qa.beveiligingOntbreekt(oud14,{verplicht:false,lessenBestaat:false}),'','oude app zonder nieuwe eis: geen weigering');
 if(!qa.EIS_1_5) assert.match(qa.nieuweEisWaarschuwing(oud14,{lessenBestaat:false}),/Let op: .*sectie "rechten".*verplicht zodra/,'wel een waarschuwing');
+if(qa.EIS_1_5) assert.match(qa.beveiligingOntbreekt(oud14,{lessenBestaat:false}),/sectie "rechten"/,'1.5.1: oude app zonder nieuwe eis wordt geweigerd');
 assert.strictEqual(qa.nieuweEisWaarschuwing(goed,{lessenBestaat:false}),'','aangesloten app: geen waarschuwing');
 // auto kiest beveiliging altijd bij wijzigingen, ook zonder regel (een los .xlsx in de hoofdmap); zonder wijzigingen niet.
 assert.deepStrictEqual(kiesBlokken(['spelers.xlsx'],{...C,blokken:goed.blokken}).blokken,['snel','beveiliging']);
