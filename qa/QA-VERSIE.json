@@ -1,12 +1,12 @@
 {
   "kit": "hans-kit",
   "onderdeel": "QA-Center",
-  "versie": "1.6.0",
-  "commit": "adc01ae",
+  "versie": "1.6.1",
+  "commit": "e05d87d",
   "bestanden": {
-    "qa/qa.js": "6e63dac8c715146956b5a558f162455fee37350f07cdfeccf7ccb16294566cc3",
+    "qa/qa.js": "7efa1d86abc86e38f4553377ae58192fcf4aa85b1407b67517caf8b504958d79",
     "qa/hook.js": "65a4c4eb15315bb520c51a51de50d801f6e617916e249b80c06f45af837311b7",
-    "qa/test.js": "fb523b3e5a7689ce65418fd0505e602d45f0ea86306dafe58667a3ec8ebbbf1b",
+    "qa/test.js": "aa1bf959e75a821e7a575ce01109042d13419b7b2d3790dc279bbf260ec5ee38",
     "qa/live-check.js": "7a6e342c857f2ae7b964bfce30c7b813a255944ee473d1184144ad231dd35eaa",
     "qa/beveiliging.js": "a73fac5d62196fa288989194110e66059adbe41287f5fd83906afee4abcc6d00",
     "qa/rechten.js": "f7dfcf434cd8601aaaba85085cbcb6f3188e12bbb6be45b640a06ae9ae6797a5",

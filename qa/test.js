@@ -67,7 +67,7 @@ assert.match(qa.beveiligingOntbreekt(goed,{verplicht:true,lessenBestaat:true}),/
 assert.strictEqual(qa.beveiligingOntbreekt({...goed,lessen:{testVanaf:5}},{verplicht:true,lessenBestaat:true}),'','testVanaf ingesteld');
 // Eis van 1.5.0 pas verplicht als alle apps zijn aangesloten (EIS_1_5); tot dan alleen een waarschuwing.
 const oud14={beveiliging:{},blokken:{beveiliging:{controles:[{cmd:'node "{qa}/beveiliging.js"'}]}}};
-assert.strictEqual(qa.beveiligingOntbreekt(oud14,{verplicht:false,lessenBestaat:false}),'','oude app zonder nieuwe eis: geen weigering');
+assert.strictEqual(qa.beveiligingOntbreekt(oud14,{verplicht:false,verplicht16:false,lessenBestaat:false}),'','oude app zonder nieuwe eis: geen weigering');
 if(!qa.EIS_1_5) assert.match(qa.nieuweEisWaarschuwing(oud14,{lessenBestaat:false}),/Let op: .*sectie "rechten".*verplicht zodra/,'wel een waarschuwing');
 if(qa.EIS_1_5) assert.match(qa.beveiligingOntbreekt(oud14,{lessenBestaat:false}),/sectie "rechten"/,'1.5.1: oude app zonder nieuwe eis wordt geweigerd');
 assert.strictEqual(qa.nieuweEisWaarschuwing(goed,{lessenBestaat:false}),'','aangesloten app: geen waarschuwing');
@@ -75,6 +75,7 @@ assert.strictEqual(qa.nieuweEisWaarschuwing(goed,{lessenBestaat:false}),'','aang
 const zonderInvoer={...goed,invoer:undefined,blokken:{beveiliging:{controles:goed.blokken.beveiliging.controles.slice(0,3)}}};
 assert.match(qa.beveiligingOntbreekt(zonderInvoer,{...V5,verplicht16:true}),/sectie "invoer".*invoertest\.js/,'1.6: invoer en invoertest verplicht');
 if(!qa.EIS_1_6) assert.match(qa.nieuweEisWaarschuwing(zonderInvoer,{lessenBestaat:false}),/Let op: .*sectie "invoer"/,'1.6: eerst een waarschuwing');
+if(qa.EIS_1_6) assert.match(qa.beveiligingOntbreekt(zonderInvoer,{lessenBestaat:false}),/sectie "invoer"/,'1.6.1: app zonder invoercontrole wordt geweigerd');
 { // Invoertest: gevallen uit het schema, instelling en vergelijking.
   const IT=require('./invoertest');
   const S={doelen:{uitslag:{velden:{score:{soort:'getal',geheel:true,min:1,max:60,verplicht:true,voorbeeld:36},datum:{soort:'datum',max:'31-12-2027',voorbeeld:'23-12-2026'}}}},

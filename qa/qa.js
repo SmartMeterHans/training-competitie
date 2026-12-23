@@ -125,7 +125,7 @@ function controleerKopie(){
 // zijn aangesloten (besluit Hans 21-12-2026). Sinds toolbox 1.5.1 (23-12-2026, alle apps aangesloten) verplicht.
 // Toolbox 1.6.0: invoertest (regel Hans 23-12-2026, elke app: wat elk veld en importbestand mag, nooit scripts).
 // Zelfde aanpak: eerst een waarschuwing (EIS_1_6 false), verplicht zodra alle apps zijn aangesloten.
-const EIS_1_5=true, EIS_1_6=false;
+const EIS_1_5=true, EIS_1_6=true;
 function eisen(c=cfg(),{lessenBestaat}={}){
   const basis=[], nieuw=[], b=(c.blokken||{}).beveiliging, cmds=b?(b.controles||[]).map(k=>k.cmd||'').join('\n'):'';
   if(!c.beveiliging) basis.push('sectie "beveiliging"');
