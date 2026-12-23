@@ -57,7 +57,7 @@ assert.strictEqual(anders('sl $env:TEMP; git commit -m x'),0,'PowerShell-variabe
 assert.strictEqual(anders('git.exe commit -m x'),1,'git.exe');
 // Beveiliging (toolbox 1.4.0): verplicht in qa.config.json; controle op verboden bestanden, geheimen, sleutel, scripts, workflows.
 const {controleer}=require('./beveiliging');
-const goed={beveiliging:{},rechten:{geen:'x'},backend:{soort:'geen',reden:'x'},blokken:{beveiliging:{controles:['beveiliging','rechten','backend'].map(n=>({naam:n,cmd:`node "{qa}/${n}.js"`}))}}};
+const goed={beveiliging:{},rechten:{geen:'x'},backend:{soort:'geen',reden:'x'},invoer:{geen:'x'},blokken:{beveiliging:{controles:['beveiliging','rechten','backend','invoertest'].map(n=>({naam:n,cmd:`node "{qa}/${n}.js"`}))}}};
 const V5={verplicht:true,lessenBestaat:false};
 assert.strictEqual(qa.beveiligingOntbreekt(goed,V5),'','alles aanwezig');
 assert.match(qa.beveiligingOntbreekt({blokken:{}},V5),/sectie "beveiliging", blok "beveiliging", sectie "rechten".*sectie "backend"/,'alles ontbreekt');
@@ -71,6 +71,29 @@ assert.strictEqual(qa.beveiligingOntbreekt(oud14,{verplicht:false,lessenBestaat:
 if(!qa.EIS_1_5) assert.match(qa.nieuweEisWaarschuwing(oud14,{lessenBestaat:false}),/Let op: .*sectie "rechten".*verplicht zodra/,'wel een waarschuwing');
 if(qa.EIS_1_5) assert.match(qa.beveiligingOntbreekt(oud14,{lessenBestaat:false}),/sectie "rechten"/,'1.5.1: oude app zonder nieuwe eis wordt geweigerd');
 assert.strictEqual(qa.nieuweEisWaarschuwing(goed,{lessenBestaat:false}),'','aangesloten app: geen waarschuwing');
+// Eis van 1.6.0 (invoertest): eerst waarschuwing, verplicht met verplicht16.
+const zonderInvoer={...goed,invoer:undefined,blokken:{beveiliging:{controles:goed.blokken.beveiliging.controles.slice(0,3)}}};
+assert.match(qa.beveiligingOntbreekt(zonderInvoer,{...V5,verplicht16:true}),/sectie "invoer".*invoertest\.js/,'1.6: invoer en invoertest verplicht');
+if(!qa.EIS_1_6) assert.match(qa.nieuweEisWaarschuwing(zonderInvoer,{lessenBestaat:false}),/Let op: .*sectie "invoer"/,'1.6: eerst een waarschuwing');
+{ // Invoertest: gevallen uit het schema, instelling en vergelijking.
+  const IT=require('./invoertest');
+  const S={doelen:{uitslag:{velden:{score:{soort:'getal',geheel:true,min:1,max:60,verplicht:true,voorbeeld:36},datum:{soort:'datum',max:'31-12-2027',voorbeeld:'23-12-2026'}}}},
+    bestanden:{uitslagen:{naamPatroon:'^uitslagen-\\d{4}\\.csv$',voorbeeldNaam:'uitslagen-2026.csv',velden:{score:{soort:'getal',min:1,max:60,voorbeeld:36},naam:{voorbeeld:'Rob H.'}}}}};
+  assert.strictEqual(IT.instellingFout({adapter:'x'},S),'');
+  assert.match(IT.instellingFout(undefined,S),/mist sectie "invoer"/);
+  assert.match(IT.instellingFout({adapter:'x'},{doelen:{a:{velden:{v:{verplicht:true}}}}}),/zonder voorbeeld/);
+  assert.match(IT.instellingFout({adapter:'x'},{bestanden:{a:{velden:{v:{voorbeeld:1}}}}}),/naam of naamPatroon/);
+  assert.match(IT.instellingFout({adapter:'x'},{bestanden:{a:{naamPatroon:'^a$',voorbeeldNaam:'b',velden:{v:{voorbeeld:1}}}}}),/past niet/);
+  const G=IT.gevallen(S), waar=w=>G.filter(g=>g.wat.includes(w));
+  assert.deepStrictEqual(G.filter(g=>g.mag).map(g=>g.wat),['uitslag: goed record','uitslagen: goed bestand'],'precies één goed geval per doel en bestand');
+  for(const w of ['score = 0 ','score = 61','score = 1.5','<script>','=HYPERLINK','onbekend veld _rol','datum = "01-01-2028"','verkeerde bestandsnaam','kolommen in andere volgorde','extra kolom','kolom ontbreekt','dubbele extensie'])
+    assert.ok(waar(w).length&&waar(w).every(g=>!g.mag),'invoertest maakt geval: '+w);
+  assert.deepStrictEqual(IT.vergelijk(G,G.map(g=>({toegestaan:g.mag}))).fouten,[]);
+  assert.ok(!IT.gevallen({doelen:{a:{positioneel:true,velden:{v:{voorbeeld:1}}}}}).some(g=>/onbekend veld/.test(g.wat)),'positioneel: geen geval met extra veld');
+  const lek=IT.vergelijk(G,G.map(g=>({toegestaan:true}))).fouten;
+  assert.ok(lek.length===G.length-2&&/DOORGELATEN/.test(lek[0]),'doorgelaten foute invoer wordt gemeld');
+  assert.match(IT.vergelijk(G,[]).fouten[0],/0 uitkomsten/);
+}
 // auto kiest beveiliging altijd bij wijzigingen, ook zonder regel (een los .xlsx in de hoofdmap); zonder wijzigingen niet.
 assert.deepStrictEqual(kiesBlokken(['spelers.xlsx'],{...C,blokken:goed.blokken}).blokken,['snel','beveiliging']);
 assert.deepStrictEqual(kiesBlokken([],{...C,blokken:goed.blokken}).blokken,['snel']);

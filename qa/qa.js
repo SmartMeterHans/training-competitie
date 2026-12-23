@@ -123,7 +123,9 @@ function controleerKopie(){
 // Sinds toolbox 1.5.0 horen daar ook bij: rechtentest per rol (rechten.js), backend-controle (backend.js) en, als de
 // app qa/LESSEN.md heeft, lessen.testVanaf (een les telt pas met een test). Die nieuwe eis geldt pas als alle apps
 // zijn aangesloten (besluit Hans 21-12-2026). Sinds toolbox 1.5.1 (23-12-2026, alle apps aangesloten) verplicht.
-const EIS_1_5=true;
+// Toolbox 1.6.0: invoertest (regel Hans 23-12-2026, elke app: wat elk veld en importbestand mag, nooit scripts).
+// Zelfde aanpak: eerst een waarschuwing (EIS_1_6 false), verplicht zodra alle apps zijn aangesloten.
+const EIS_1_5=true, EIS_1_6=false;
 function eisen(c=cfg(),{lessenBestaat}={}){
   const basis=[], nieuw=[], b=(c.blokken||{}).beveiliging, cmds=b?(b.controles||[]).map(k=>k.cmd||'').join('\n'):'';
   if(!c.beveiliging) basis.push('sectie "beveiliging"');
@@ -134,19 +136,22 @@ function eisen(c=cfg(),{lessenBestaat}={}){
   if(b) for(const s of ['rechten','backend']) if(!new RegExp(s+'\\.js').test(cmds)) nieuw.push(`controle met ${s}.js in blok "beveiliging"`);
   if(lessenBestaat===undefined){const L=c.lessen||{};lessenBestaat=fs.existsSync(path.join(root(),L.bestand||'qa/LESSEN.md'));}
   if(lessenBestaat&&!Number.isFinite((c.lessen||{}).testVanaf)) nieuw.push('lessen.testVanaf (eerste lesnummer dat een test moet hebben)');
-  return {basis,nieuw};
+  const nieuw16=[];
+  if(!c.invoer) nieuw16.push('sectie "invoer" (schema en adapter, of {"geen": "reden"})');
+  if(b&&!/invoertest\.js/.test(cmds)) nieuw16.push('controle met invoertest.js in blok "beveiliging"');
+  return {basis,nieuw,nieuw16};
 }
 const mistTekst=m=>m.length?`qa.config.json mist ${m.join(', ')}. Verplicht voor elke app; zie voorbeeld.qa.config.json van de skill qa-center.`:'';
 // Geeft een lege tekst als alles er is. verplicht: ook de eis van 1.5.0 (standaard: EIS_1_5).
-function beveiligingOntbreekt(c=cfg(),{verplicht=EIS_1_5,lessenBestaat}={}){
-  const {basis,nieuw}=eisen(c,{lessenBestaat});
-  return mistTekst(verplicht?[...basis,...nieuw]:basis);
+// verplicht16: ook de eis van 1.6.0 (standaard: EIS_1_6).
+function beveiligingOntbreekt(c=cfg(),{verplicht=EIS_1_5,verplicht16=EIS_1_6,lessenBestaat}={}){
+  const {basis,nieuw,nieuw16}=eisen(c,{lessenBestaat});
+  return mistTekst([...basis,...(verplicht?nieuw:[]),...(verplicht16?nieuw16:[])]);
 }
-// Waarschuwing zolang de eis van 1.5.0 nog niet verplicht is.
+// Waarschuwing zolang een nieuwe eis nog niet verplicht is.
 function nieuweEisWaarschuwing(c=cfg(),opts={}){
-  if(EIS_1_5) return '';
-  const {nieuw}=eisen(c,opts);
-  return nieuw.length?`Let op: qa.config.json mist ${nieuw.join(', ')}. Wordt verplicht zodra alle apps zijn aangesloten (toolbox 1.5); zie voorbeeld.qa.config.json.`:'';
+  const {nieuw,nieuw16}=eisen(c,opts), w=[...(EIS_1_5?[]:nieuw),...(EIS_1_6?[]:nieuw16)];
+  return w.length?`Let op: qa.config.json mist ${w.join(', ')}. Wordt verplicht zodra alle apps zijn aangesloten; zie voorbeeld.qa.config.json.`:'';
 }
 // Kies en draai de blokken bij de gewijzigde bestanden. Faalt ook als de beveiliging niet is ingesteld.
 function auto({stil=false}={}){
@@ -194,7 +199,7 @@ function naarMain({stil=false}={}){
 // Laatste resultaat van een blok: {ok, fouten, inhoud, tijd} of null.
 function laatste(naam){try{return JSON.parse(fs.readFileSync(laatstePad(),'utf8'))[naam]||null;}catch(e){return null;}}
 
-module.exports={KOPIE,EIS_1_5,opdracht,root,heeftConfig,cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste,eisen,beveiligingOntbreekt,nieuweEisWaarschuwing,auto,naarMain};
+module.exports={KOPIE,EIS_1_5,EIS_1_6,opdracht,root,heeftConfig,cfg,git,hoofdtak,hoofdtakDelen,controleerKopie,gewijzigd,inhoud,inhoudVan,kiesBlokken,draai,laatste,eisen,beveiligingOntbreekt,nieuweEisWaarschuwing,auto,naarMain};
 
 if(require.main===module){
   if(!heeftConfig()){console.error(`QA: geen qa.config.json in ${root()}. Draai vanuit de app-map, of zet QA_PROJECT. Aansluiten: zie skill qa-center.`);process.exit(2);}
