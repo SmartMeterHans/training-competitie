@@ -13,7 +13,7 @@
 // Gebruik: node "<qa>/invoertest.js"   (exitcode 1 bij een afwijking)
 const fs=require('fs'), path=require('path'), {spawnSync}=require('child_process');
 
-const SCRIPTS=['<script>alert(1)</script>','<img src=x onerror=alert(1)>','javascript:alert(1)','=HYPERLINK("http://x","klik")','@SUM(A1)','-cmd|x','a\u202Eb'];
+const SCRIPTS=['<script>alert(1)</script>','<img src=x onerror=alert(1)>','javascript:alert(1)','java\tscript:alert(1)','=HYPERLINK("http://x","klik")','@SUM(A1)','-cmd|x','-1+1+cmd|x','a\u202Eb'];
 const STANDAARD_MAX=500, STANDAARD_MAX_REGELS=4000;
 function dag(v,plus){
   const d=v==='vandaag'?new Date():(m=>m&&new Date(+m[3],m[2]-1,+m[1]))(/^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(String(v)));
@@ -32,14 +32,14 @@ function fouteWaarden(d){
     if(d.patroon&&!new RegExp(d.patroon).test('§§ !')) add('§§ !','past niet bij het patroon');
   }
   if(s==='getal'||s==='bedrag'){
-    add('abc','geen getal'); add('1e999','oneindig');
+    add('abc','geen getal'); add('1e999','oneindig'); add('0x1F','hex'); add(' 3 6','losse cijfers');
     const stap=s==='bedrag'?0.01:1;
     if(d.min!==undefined) add(d.min-stap,'onder minimum '+d.min);
     if(d.max!==undefined) add(d.max+stap,'boven maximum '+d.max);
     if(s==='getal'&&d.geheel) add((d.min!==undefined?d.min:0)+0.5,'geen heel getal');
   }
   if(s==='datum'){
-    add('31-02-2026','bestaat niet'); add('2026-13-45','geen datum'); add('morgen','tekst');
+    add('31-02-2026','bestaat niet'); add('2026-13-45','geen datum'); add('morgen','tekst'); add('1','los getal');
     if(d.min) add(dag(d.min,-1),'vóór '+d.min); if(d.max) add(dag(d.max,1),'na '+d.max);
   }
   if(s==='telefoon'){add('12345','te kort'); add('061234567890','te lang');}
