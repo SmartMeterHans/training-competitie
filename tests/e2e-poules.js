@@ -31,6 +31,14 @@ check('stand per poule',()=>{assert.match(st,/Poule A · Poulestand/);assert.mat
 await tab(pg,'uitslagen');await click(pg,'[data-sess="4"]');
 const fin=await pg.innerText('main');
 check('finales per poule',()=>{assert.strictEqual(P,8);assert.match(fin,/Grote finale A/i);assert.match(fin,/Grote finale B/i);assert.doesNotMatch(fin,/Nr 1 poule/);});
+// Gelijke grote finale: sudden death via de app moet echt in de database komen (les 24).
+const gf=8;
+for(let d=1;d<=3;d++) put(`results/m${gf}d${d}`,{l:2,r:2});
+await pg.waitForTimeout(3500);
+for(const [kant,wil] of [['R','R'],['L','L'],['L','']]){
+  await click(pg,`[data-sd="${gf}|${kant}"]`,1200);
+  check('sudden death '+(wil||'leeg'),()=>assert.deepStrictEqual(state().docs[`results/m${gf}sd`],{w:wil}));
+}
 await tab(pg,'instellingen');
 assert.ok(await pg.isDisabled('#t-poule0'),'poulekeuze moet vast staan');
 await tab(pg,'startlijst');

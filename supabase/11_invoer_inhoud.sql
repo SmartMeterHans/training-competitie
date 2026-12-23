@@ -8,7 +8,7 @@
 --   * elke naam (sleutel): begint met een letter of cijfer, alleen letters, cijfers, _ en -, hooguit 40 tekens;
 --   * hooguit 8 lagen diep en 500 items per lijst;
 --   * results/m{n}d{k}: alleen l en r, elk leeg of een heel getal van 0 tot en met 9 (gewonnen holes);
---   * results/m{n}sd: alleen w, leeg, l of r (sudden death);
+--   * results/m{n}sd: alleen w, leeg, L of R (sudden death; hoofdletters, zo stuurt en leest de app ze);
 --   * lineups/t{t}r{s}: alleen assign, met per speler A, B, C of X;
 --   * config/main: naam tekst van hooguit 80 tekens, teamnamen tekst van hooguit 40;
 --   * rosters/t{t}: alleen players, met per speler alleen id, name en hcp: een id (letters, cijfers, _ en -), naam tekst van hooguit 40, handicap leeg of -10 tot en met 54.
@@ -73,7 +73,7 @@ returns boolean language sql immutable set search_path = '' as $$
          and (not p_data ? 'r' or tc_private.holes_ok(p_data->'r'))
        when p_path ~ '^results/m[0-9]+sd$' then
          not exists (select 1 from jsonb_object_keys(p_data) k where k <> 'w')
-         and (not p_data ? 'w' or (jsonb_typeof(p_data->'w') = 'string' and p_data->>'w' in ('', 'l', 'r')))
+         and (not p_data ? 'w' or (jsonb_typeof(p_data->'w') = 'string' and p_data->>'w' in ('', 'L', 'R')))
        when p_path ~ '^lineups/' then
          not exists (select 1 from jsonb_object_keys(p_data) k where k <> 'assign')
          and (not p_data ? 'assign' or (jsonb_typeof(p_data->'assign') = 'object'

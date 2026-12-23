@@ -6,28 +6,30 @@ const {sql,lit}=require('./srv');
 const lijst=(comp=COMP)=>JSON.parse(sql(`select coalesce(jsonb_agg(jsonb_build_object('path',path,'old',old,'new',new) order by at desc,id desc),'[]') from tc_private.changes where comp_id=${lit(comp)}`));
 const paden=()=>lijst().map(w=>w.path);
 const leeg=()=>sql('delete from tc_private.changes');
-const ouder=()=>sql("update tc_private.changes set at=at-interval '11 minutes'");
 function check(naam,fn){try{fn();}catch(e){fail(`${naam}: ${e.message}`);}}
 
 reset();leeg();
 check('uitslag met oude en nieuwe waarde',()=>{
-  put('results/m1d1',{l:3,r:1});ouder();put('results/m1d1',{l:3,r:2});
+  put('results/m1d1',{l:3,r:1});put('results/m1d1',{l:3,r:2});
   const [b,a]=lijst();
   assert.deepStrictEqual([a.old,a.new,b.old,b.new],[null,{l:3,r:1},{l:3,r:1},{l:3,r:2}]);
 });
-check('binnen 10 minuten één regel; terug naar de oude waarde: regel weg',()=>{
-  leeg();put('results/m1d1',{l:4,r:2});put('results/m1d1',{l:5,r:2});
-  assert.strictEqual(lijst().length,1);assert.deepStrictEqual(lijst()[0].old,{l:3,r:2});assert.deepStrictEqual(lijst()[0].new,{l:5,r:2});
-  put('results/m1d1',{l:3,r:2});assert.deepStrictEqual(paden(),[]);
+check('twee captains kort na elkaar: beide waarden blijven staan, ook na terugzetten van de score',()=>{
+  leeg();put('results/m1d1',{l:1,r:3});put('results/m1d1',{l:3,r:2});
+  assert.deepStrictEqual(lijst().map(w=>w.new),[{l:3,r:2},{l:1,r:3}]);leeg();
 });
 check('zelfde waarde opnieuw en ongewijzigd terugzetten: geen regel',()=>{
   put('results/m1d1',{l:3,r:2});importDocs(state().docs);assert.deepStrictEqual(paden(),[]);
 });
 check('niet bereikbaar via de API',()=>assert.throws(()=>sql('set role anon; select * from tc_private.changes')));
-check('oefencompetitie: niets bewaard',()=>{
+check('terugzetten met een andere waarde: één regel, van oud naar nieuw',()=>{
+  importDocs({...state().docs,'results/m1d1':{l:5,r:0}});
+  assert.deepStrictEqual(lijst(),[{path:'results/m1d1',old:{l:3,r:2},new:{l:5,r:0}}]);leeg();
+});
+check('oefencompetitie: niets bijgehouden, oudere regels blijven',()=>{
   put('results/m1d2',{l:1,r:0});assert.strictEqual(paden().length,1);
   importDocs({...state().docs,'config/main':{...BASE_CFG,oefen:true}});put('results/m1d3',{l:1,r:0});
-  assert.deepStrictEqual(paden(),[]);
+  assert.deepStrictEqual(paden(),['results/m1d2']);
 });
 check('bijhouden mislukt: invoer gaat door',()=>{
   reset();sql('alter table tc_private.changes rename to changes_weg');

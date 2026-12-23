@@ -21,15 +21,15 @@
       }
     },
     "sudden death": {
-      "omschrijving": "results/m{n}sd, captain: winnaar l of r",
+      "omschrijving": "results/m{n}sd, captain: winnaar L of R",
       "velden": {
         "w": {
           "soort": "keuze",
           "opties": [
-            "l",
-            "r"
+            "L",
+            "R"
           ],
-          "voorbeeld": "l"
+          "voorbeeld": "L"
         }
       }
     },

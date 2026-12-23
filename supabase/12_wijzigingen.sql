@@ -4,8 +4,8 @@
 -- Elke wijziging in een echte competitie (uitslag, opstelling, speeldatum, instelling, speler, archief)
 -- komt met tijdstip, oude en nieuwe waarde in tc_private.changes: een los log dat na afloop weg kan.
 --   * niet voor oefencompetities (config/main met oefen = true);
---   * wijzigingen van hetzelfde document binnen 10 minuten worden één regel (een score tik je in stappen in);
---     staat de oude waarde dan weer terug, dan verdwijnt de regel;
+--   * elke opslag is een eigen regel, die daarna niet meer verandert; samenvatten gebeurt pas bij het lezen.
+--     Alleen binnen één opdracht (terugzetten: eerst wissen, dan opnieuw invoegen) telt het verschil van begin naar eind;
 --   * regels ouder dan 365 dagen worden opgeruimd; met de competitie verdwijnen ook haar regels;
 --   * gaat het bijhouden mis, dan gaat de invoer zelf gewoon door.
 -- WIE iets wijzigde is niet bekend: alle captains delen één invoercode.
@@ -43,14 +43,15 @@ begin
     -- competitie wordt zelf verwijderd: niets bewaren
     if not exists (select 1 from tc_private.competitions where id = c) then return null; end if;
     if exists (select 1 from tc_private.cdocs where comp_id = c and path = 'config/main' and data->>'oefen' = 'true') then
-      delete from tc_private.changes where comp_id = c;
+      -- alleen wat deze opdracht zelf schreef; oudere regels blijven, ook als per ongeluk een oefenexport is teruggezet
+      delete from tc_private.changes where comp_id = c and at = now();
       return null;
     end if;
-    -- laatste regel van dit document; binnen 10 minuten aanvullen (ook bij terugzetten: eerst wissen, dan opnieuw invoegen)
-    select * into r from tc_private.changes where comp_id = c and path = p order by id desc limit 1;
-    if found and r.at > now() - interval '10 minutes' then
+    -- at = now(): in dezelfde transactie al geschreven (terugzetten wist eerst en voegt dan opnieuw in)
+    select * into r from tc_private.changes where comp_id = c and path = p and at = now() order by id desc limit 1;
+    if found then
       if r.old is not distinct from n then delete from tc_private.changes where id = r.id;
-      else update tc_private.changes set new = n, at = now() where id = r.id; end if;
+      else update tc_private.changes set new = n where id = r.id; end if;
     else
       insert into tc_private.changes (comp_id, path, old, new) values (c, p, o, n);
       delete from tc_private.changes where comp_id = c and at < now() - interval '365 days';
