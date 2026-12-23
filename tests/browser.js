@@ -2,7 +2,7 @@
 // Gebruik:
 //   const {open,login,state,fail,done}=require('./browser');
 //   const t=await open(); await login(t.pg); ... ; await done(t,'E2E ... geslaagd.');
-const {chromium}=require('playwright');const path=require('path');const {call}=require('./srv');
+const {chromium}=require('playwright');const path=require('path');const {call,plant:plantSrv}=require('./srv');
 const ROOT=path.join(__dirname,'..');
 const COMP='test', CODE='invoer-test-1', ADMIN='beheer-geheim';
 
@@ -49,4 +49,5 @@ async function done(t,okMsg){
   if(!process.exitCode) console.log(okMsg);
   await t.browser.close();
 }
-module.exports={reset,BASE_CFG,open,login,click,tab,state,put,importDocs,fail,done,call,COMP,CODE,ADMIN};
+const plant=(docs,comp=COMP)=>plantSrv(docs,comp);
+module.exports={plant,reset,BASE_CFG,open,login,click,tab,state,put,importDocs,fail,done,call,COMP,CODE,ADMIN};

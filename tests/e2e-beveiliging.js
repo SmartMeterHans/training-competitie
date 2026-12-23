@@ -9,15 +9,21 @@ const P=tag=>`<img src=data:x onerror="(window.__hit=window.__hit||[]).push('${t
   const cfg=state().docs['config/main'];
   cfg.sched=Array.from({length:8},(_,i)=>({date:P('sched'+i),dateAt:P('dateAt'),vorm:P('vorm')}));
   cfg.sessions=[{label:'R1',date:P('sessdate'),start:P('start'),end:P('end')}];
-  put('config/main',cfg);
+  const r10=put('config/main',cfg); if(!r10.error) fail('database nam captain-config met script aan');
+  // script 10 apart (zonder HTML, zodat script 11 niet al weigert): ongeldige datum en speelvorm vallen weg
+  const cfg2=Object.assign({},state().docs['config/main'],{sched:Array.from({length:8},()=>({date:'geen-datum',vorm:'golf'}))});put('config/main',cfg2);
+  if(JSON.stringify(state().docs['config/main'].sched||[]).match(/geen-datum|"golf"/)) fail('database nam ongeldige captain-waarden over (script 10)');
   const db=state().docs['config/main'];
   if(JSON.stringify([db.sched,db.sessions]).includes('<img')) fail('database nam ongeldige captain-waarden over (script 10)');
   // Toch in de database (bijv. oud script of import): de app moet het onschadelijk tonen.
-  const {importDocs}=require('./browser');const st=state();
+  const {importDocs,plant}=require('./browser');const st=state();
   const docs=Object.assign({},st.docs,{'config/main':Object.assign({},st.docs['config/main'],{sched:cfg.sched,sessions:cfg.sessions})});
   for(let m=1;m<=8;m++)for(let d=1;d<=3;d++) docs[`results/m${m}d${d}`]={l:P('l'),r:P('r'),pl:P('pl'),done:true};
   for(let t=1;t<=4;t++){const as={};for(const p of st.docs['rosters/t'+t].players) as[p.id]=P('assign');docs[`lineups/t${t}r1`]={assign:as};}
-  importDocs(docs);
+  // Script 11 weigert dit via de API (eigen controle), dus rechtstreeks in de tabel zetten.
+  const viaApi=importDocs(docs); if(!viaApi.error) fail('database (script 11) nam HTML met script aan via tc_import');
+  plant(docs);
+  if(!JSON.stringify(state().docs).includes('onerror')) fail('testgegevens met script staan niet in de database: weergavetest zou niets testen');
   const t=await open();
   for(const [wie,code,knop] of [['kijker'],['captain',undefined,'Invoer aan'],['beheerder',ADMIN,'Beheer aan']]){
     if(knop) await login(t.pg,code,knop);

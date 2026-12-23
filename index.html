@@ -269,7 +269,7 @@ function anonNames(raws,taken){
   return out;
 }
 const looksFull=n=>{const x=splitName(n);return x.fixed==null;};
-function toHcp(s){const t=String(s).trim();const plus=t.startsWith("+");const v=num(t.replace("+",""));if(v==null||v>54)return null;return plus?-v:v;}
+function toHcp(s){const t=String(s).trim();const plus=t.startsWith("+");const v=num(t.replace("+",""));if(v==null||v>54||(plus&&v>10))return null;return plus?-v:v;}
 // Tekst met teams en spelers lezen. Kopregel: eindigt op ":" of begint met "Team:". Spelerregel: naam, daarna eventueel handicap.
 // Kopregel (teamnaam): eindigt op ":" of begint met "Team:", of een regel zonder handicap na een lege regel
 // (of bovenaan) met daaronder spelers. Staat er nergens een handicap, dan is elke regel een teamnaam.
@@ -317,7 +317,8 @@ function previewHtml(teams,opts){
   const warn=[];
   if(opts.teams){ if(teams.length<2) warn.push("Minimaal 2 teams."); if(teams.length>MAXT) warn.push(`Maximaal ${MAXT} teams (nu ${teams.length}).`); }
   teams.forEach(t=>{ if(t.players.length>MAXP) warn.push(`${t.name}: maximaal ${MAXP} spelers, de rest wordt niet overgenomen.`);
-    const nh=t.players.filter(p=>p.hcp==null).length; if(nh) warn.push(`${t.name}: ${nh} speler(s) zonder handicap.`);});
+    const nh=t.players.filter(p=>p.hcp==null).length; if(nh) warn.push(`${t.name}: ${nh} speler(s) zonder handicap.`);
+    if(String(t.name).length>40||t.players.some(p=>String(p.name||p.raw||"").length>40)) warn.push(`${t.name}: namen maximaal 40 tekens, anders weigert de database het opslaan.`);});
   let h=`<div class="gridp">`+teams.map(t=>`<div class="pv"><b>${esc(t.name)}</b>${t.players.length?"":"<div class='cap'>geen spelers</div>"}${t.players.slice(0,MAXP).map(p=>`<div>${esc(p.name)} <span class="cap">${p.hcp==null?"hcp ?":"hcp "+esc(nl(p.hcp))}</span></div>`).join("")}</div>`).join("")+`</div>`;
   if(warn.length) h+=`<p class="note warn">${warn.map(esc).join("<br>")}</p>`;
   return h+`<p class="note" style="margin:6px 0 0">Zo komen de namen in de app. Volledige namen worden niet opgeslagen.</p>`;
@@ -367,7 +368,7 @@ function save(path,data,delay){
     chains[key]=(chains[key]||Promise.resolve()).then(()=>putDoc(c,code,path,data,round)).then(()=>pending.delete(key)).catch(err=>{
       pending.delete(key);
       if(err&&err.code==="toegang_geweigerd"){canWrite=false;render();toast("Opslaan geweigerd: je invoercode is niet (meer) geldig.");}
-      else if(err&&err.code==="ongeldige_gegevens") toast("Opslaan geweigerd: ongeldige gegevens.");
+      else if(err&&err.code==="ongeldige_gegevens") toast(codeErr(err));
       else if(err&&(err.code==="verouderd"||err.code==="alleen_beheer")) toast(codeErr(err));
       else toast("Opslaan mislukt. Controleer je internetverbinding en probeer het opnieuw.");
       poll();
@@ -716,7 +717,7 @@ async function newRound(){
   delete c.closing; c.round=n+1; c.playoff={}; c.sessions=c.sessions.map(x=>({label:x.label,date:"",start:"",end:""}));
   docs["config/main"]=c;
   try{await rpc("tc_import",{p_comp:compId,p_code:authCode(),p_docs:docs});ui.busy=false;ui.closingSelf=false;ui.newRound=false;ui.sess=null;version=-1;await poll();toast(`Competitieronde ${n+1} gestart. Ronde ${n} is bewaard bij Stand.`);}
-  catch(err){ui.busy=false;if(S.cfg){delete S.cfg.closing;save("config/main",S.cfg,0);}ui.closingSelf=false;render();toast(err&&err.code==="ongeldige_gegevens"?"Mislukt: de database moet eerst worden bijgewerkt (archief).":codeErr(err));}
+  catch(err){ui.busy=false;if(S.cfg){delete S.cfg.closing;save("config/main",S.cfg,0);}ui.closingSelf=false;render();toast(codeErr(err));}
 }
 function vStartlijst(){
   // Per speeldatum (eigen datum van de wedstrijd, zie wedDatum); wedstrijden zonder datum onderaan.
@@ -745,7 +746,7 @@ function vInstellingen(){
   // Alles behalve speeldatum en speelvorm per wedstrijd alleen met de beheercode (database: script 9).
   const c=cfg(), dis=!isAdmin?"disabled":"", N=NT(), locked=anyResults(), finLocked=finalResults();
   let h=banner()+(canWrite&&!isAdmin?`<p class="note">Instellingen en spelers wijzigt alleen de beheerder. Jij kunt hier de speeldatum en speelvorm per wedstrijd invullen (ook in de wedstrijdkaart bij Uitslagen). Klopt er iets niet, meld het dan bij de wedstrijdleiding.</p>`:"")+`<h2>Competitie</h2><section class="card"><div class="form"><div class="row">
-    <label class="f">Naam<input type="text" id="c-name" data-cfg="name" value="${esc(c.name)}" ${dis}></label>
+    <label class="f">Naam<input type="text" id="c-name" maxlength="80" data-cfg="name" value="${esc(c.name)}" ${dis}></label>
     <label class="f">Baan of lus<input type="text" id="c-baan" data-cfg="baan" value="${esc(c.baan)}" placeholder="Bijv. lus A, holes 1-9" ${dis}></label>
     <label class="f">Interval tussen duo's (min)<input type="number" id="c-int" min="5" max="20" data-cfg="interval" value="${esc(c.interval)}" ${dis}></label>
     <label class="f">Finales<select id="c-fin" data-cfg="finals" ${dis} ${finLocked?"disabled":""}>${Object.entries(FINALS).filter(([k])=>k==="geen"||(k==="groot"&&N>=2)||(k==="beide"&&N>=4)).map(([k,l])=>`<option value="${k}" ${c.finals===k?"selected":""}>${l}</option>`).join("")}</select></label></div>
@@ -754,7 +755,7 @@ function vInstellingen(){
   c.sessions.forEach((s,i)=>{h+=`<tr><td>${i+1}${PLAN.fs===i+1?" (finales)":""}</td><td><input type="text" id="se-l${i}" data-sess-l="${i}" value="${esc(s.label)}" ${dis}></td><td><input type="date" id="se-d${i}" data-sess-d="${i}" value="${esc(s.date)}" ${dis}></td><td>${{open:'<span class="cap">niet gestart</span>',bezig:'<span class="status crit">bezig</span>',klaar:'<span class="status pos">afgerond</span>'}[sessStatus(i+1)]}</td></tr>`;});
   h+=`</tbody></table></section>`;
   h+=`<h2>Teams en opstellingsregel</h2><section class="card"><div class="form">`;
-  c.teams.forEach((tm,i)=>{h+=`<div class="row"><label class="f">Team ${i+1}<input type="text" id="t-name${i}" data-tname="${i}" value="${esc(tm.name)}" ${dis}></label>
+  c.teams.forEach((tm,i)=>{h+=`<div class="row"><label class="f">Team ${i+1}<input type="text" id="t-name${i}" maxlength="40" data-tname="${i}" value="${esc(tm.name)}" ${dis}></label>
     <label class="f">Opstellingsregel<select id="t-rule${i}" data-trule="${i}" ${dis}>${Object.entries(RULES).map(([k,l])=>`<option value="${k}" ${tm.rule===k?"selected":""}>${l}</option>`).join("")}</select></label>
     <label class="f">Poule<select id="t-poule${i}" data-tpoule="${i}" ${dis} ${locked?"disabled":""}><option value="">–</option>${POULES.map(p=>`<option ${tm.poule===p?"selected":""}>${p}</option>`).join("")}</select></label></div>`;});
   h+=`<p class="note" style="margin:0">Vrij: koppels en volgorde vrij, je kiest zelf wie duo 1, 2 en 3 is. Laagste twee niet in duo 3: regel uit de 18-holes competitie. Automatisch: spelers op handicap, 1+2, 3+4, 5+6. Poule: laat leeg als iedereen tegen iedereen speelt; met poules speelt elk team alleen in de eigen poule. Een andere poule kiezen maakt het speelschema opnieuw (tijden en datums), dus alleen zolang er nog geen uitslagen zijn.</p>
@@ -769,7 +770,7 @@ function vInstellingen(){
     h+=`<section class="card" style="margin-bottom:14px"><div class="card-h"><div class="teams">${esc(tname(t))}</div><span class="lbl">${r.length} van ${MAXP}</span></div>
       <div class="rost head"><span>Naam</span><span>Hcp</span><span></span></div>`;
     r.forEach(p=>{const cd=ui.confirmDel===p.id;
-      h+=`<div class="rost"><input type="text" id="p-n-${p.id}" aria-label="Naam" data-pl="${t}|${p.id}|name" value="${esc(p.name)}" ${dis}>
+      h+=`<div class="rost"><input type="text" id="p-n-${p.id}" maxlength="40" aria-label="Naam" data-pl="${t}|${p.id}|name" value="${esc(p.name)}" ${dis}>
         <input type="text" inputmode="decimal" id="p-h-${p.id}" aria-label="Playing handicap" data-pl="${t}|${p.id}|hcp" value="${p.hcp===""||p.hcp==null?"":esc(nl(p.hcp))}" ${dis}>
         ${cd?`<span><button class="btn danger" data-delok="${t}|${p.id}">Verwijder</button> <button class="linkbtn" data-delno="1">annuleer</button></span>`:`<button class="linkbtn" data-del="${p.id}" ${dis} aria-label="Verwijder ${esc(p.name)}">verwijder</button>`}</div>`;});
     if(open){h+=`<div class="form"><label class="f">Spelers plakken: één speler per regel, naam en handicap (bijv. Rob Hendriks 2,1)<textarea id="paste-${t}" data-paste="${t}" rows="6" spellcheck="false" autocomplete="off">${esc(ui.paste.text)}</textarea></label><div id="paste-prev">${pastePreview()}</div>
@@ -1119,7 +1120,7 @@ async function runImport(){
 }
 function codeErr(err){const c=err&&err.code;return ({invoercode_te_kort:"De invoercode moet minstens 8 tekens hebben.",kijkcode_te_kort:"De kijkcode moet minstens 6 tekens hebben (of leeg laten).",
   codes_gelijk:"Invoercode en kijkcode moeten verschillen.",zelfde_als_beheercode:"Gebruik voor de competitie een andere code dan de beheercode.",toegang_geweigerd:"Geweigerd: de beheercode klopt niet (meer).",
-  ongeldige_gegevens:"De gegevens zijn ongeldig.",te_veel_competities:"Maximaal 50 competities.",onbekende_competitie:"Deze competitie bestaat niet meer.",
+  ongeldige_gegevens:"Geweigerd: ongeldige gegevens. Namen maximaal 40 tekens (competitie 80), handicap +10 t/m 54, en geen tekst die met = + - of @ begint.",te_veel_competities:"Maximaal 50 competities.",onbekende_competitie:"Deze competitie bestaat niet meer.",
   alleen_beheer:"Niet opgeslagen: dit kan alleen de beheerder wijzigen.",verouderd:"Niet opgeslagen: er is intussen een nieuwe competitieronde gestart. Het scherm is bijgewerkt."})[c]||"Opslaan mislukt. Controleer je internetverbinding.";}
 function ncError(){
   const name=ui.nc.name.trim(), n=parseTeams(ui.nc.text,true).length, edit=ui.nc.edit.trim(), view=ui.nc.view.trim();

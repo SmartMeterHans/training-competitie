@@ -39,4 +39,15 @@ assert.deepStrictEqual(lib.anonNames(['Jan Kok','Jan Kramer']),['Jan Ko.','Jan K
 const t=lib.parseTeams('Heren 1\nHeren 2\nHeren 3',true); assert.deepStrictEqual(t.map(x=>x.name),['Heren 1','Heren 2','Heren 3']);
 const t2=lib.parseTeams('Heren 1:\nRob Hendriks 2,1\nPiet Jansen\t18,3\n\nHeren 2:\nKees Bakker +1,2 (c)',true);
 assert.strictEqual(t2.length,2); assert.strictEqual(t2[0].players[1].hcp,18.3); assert.strictEqual(t2[1].players[0].hcp,-1.2);
+
+// 4. Invoer gelijk aan wat de app echt schrijft (code-review 23-12: sudden death schreef L/R, schema had l/r)
+{ const fs=require('fs'),path=require('path'),root=path.join(__dirname,'..');
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'), inv=JSON.parse(fs.readFileSync(path.join(root,'invoer.json'),'utf8'));
+  const app=[...new Set([...html.matchAll(/data-sd="\$\{mt\.m\}\|([A-Za-z]+)"/g)].map(m=>m[1]))].sort();
+  assert.deepStrictEqual(inv.doelen['sudden death'].velden.w.opties.slice().sort(),app,'sudden death: invoer.json gelijk aan de knoppen in de app');
+  const sql=fs.readFileSync(path.join(root,'supabase','11_invoer_inhoud.sql'),'utf8');
+  for(const w of app) assert(sql.includes(`'${w}'`),`script 11 accepteert sudden-death-winnaar ${w}`);
+  // handicap: de app accepteert wat de database accepteert (-10 t/m 54)
+  assert.strictEqual(lib.toHcp('+10'),-10); assert.strictEqual(lib.toHcp('+11'),null); assert.strictEqual(lib.toHcp('54'),54); assert.strictEqual(lib.toHcp('55'),null);
+}
 console.log('Alle unit-tests geslaagd.');

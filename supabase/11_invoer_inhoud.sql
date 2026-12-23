@@ -24,12 +24,14 @@ returns boolean language sql immutable set search_path = '' as $$
   select length(p) <= 4000
      and p !~* '<[a-z!/?]'
      and p !~* '(java|vb)script[[:space:]]*:|data[[:space:]]*:[[:space:]]*text/html'
-     and btrim(p) !~ '^[=@]'
-     and btrim(p) !~ '^[+-][A-Za-z(]'
+     -- ook met spaties, tabs of regeleinden ervoor is = @ + - een formule
+     and regexp_replace(p, '^[[:space:][:cntrl:]]+', '') !~ '^[=@]'
+     and regexp_replace(p, '^[[:space:][:cntrl:]]+', '') !~ '^[+-][A-Za-z(]'
      -- browsers negeren tabs en regeleinden in een adres: java<tab>script: is ook een script
      and regexp_replace(p, '[[:space:][:cntrl:]]+', '', 'g') !~* '(java|vb)script:|data:text/html'
      -- + of - met een cijfer mag, maar niet met rekentekens erachter (-1+1+cmd|...)
-     and not (btrim(p) ~ '^[+-]' and substr(btrim(p), 2) ~ '[+*/^&|!=]')
+     and not (regexp_replace(p, '^[[:space:][:cntrl:]]+', '') ~ '^[+-]'
+              and substr(regexp_replace(p, '^[[:space:][:cntrl:]]+', ''), 2) ~ '[+*/^&|!=]')
      and p !~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]';
 $$;
 revoke all on function tc_private.tekst_ok(text) from public;
@@ -74,7 +76,7 @@ returns boolean language sql immutable set search_path = '' as $$
          and (not p_data ? 'r' or tc_private.holes_ok(p_data->'r'))
        when p_path ~ '^results/m[0-9]+sd$' then
          not exists (select 1 from jsonb_object_keys(p_data) k where k <> 'w')
-         and (not p_data ? 'w' or (jsonb_typeof(p_data->'w') = 'string' and p_data->>'w' in ('', 'l', 'r')))
+         and (not p_data ? 'w' or (jsonb_typeof(p_data->'w') = 'string' and p_data->>'w' in ('', 'L', 'R')))
        when p_path ~ '^lineups/' then
          not exists (select 1 from jsonb_object_keys(p_data) k where k <> 'assign')
          and (not p_data ? 'assign' or (jsonb_typeof(p_data->'assign') = 'object'
@@ -108,3 +110,14 @@ $$;
 revoke all on function tc_private.valid_doc(text, jsonb) from public;
 
 notify pgrst, 'reload schema';
+
+-- Controle na het uitvoeren: bestaande documenten die niet aan de nieuwe regels voldoen.
+-- Die blijven staan, maar een captain kan de config dan niet meer opslaan en een nieuwe ronde lukt niet: eerst aanpassen.
+do $chk$
+declare n int; lijst text;
+begin
+  select count(*), string_agg(comp_id || ':' || path, ', ') into n, lijst
+    from (select comp_id, path from tc_private.cdocs where not tc_private.valid_doc(path, data) limit 20) x;
+  if n > 0 then raise warning 'Script 11: % bestaande document(en) voldoen niet aan de nieuwe regels: %', n, lijst;
+  else raise notice 'Script 11: alle bestaande documenten voldoen aan de nieuwe regels.'; end if;
+end $chk$;
