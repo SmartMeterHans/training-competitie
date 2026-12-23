@@ -1,4 +1,6 @@
 # Maakt per team een Excel-bestand met het opstellingsvoorstel (regel 'vrij': duo 1, 2 of 3 per speler per ronde).
+# Met opstellingen.json erbij staat de opstelling uit de app in het bestand; zonder (of voor een ronde zonder opstelling)
+# een voorstel op handicap: 1+2, 3+4, 5+6.
 # Verborgen blad _app bevat competitie, teamnummer, speler-id's en rondenummers voor het latere inlezen.
 import json,sys,os
 from openpyxl import Workbook
@@ -6,8 +8,10 @@ from openpyxl.styles import Font,PatternFill,Alignment,Border,Side,Protection
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.utils import get_column_letter as L
-if len(sys.argv)!=4: sys.exit('Gebruik: python3 tools/opstelling/maak_excel.py <plan.json> <rosters.json> <uitmap>')
+if len(sys.argv) not in (4,5): sys.exit('Gebruik: python3 tools/opstelling/maak_excel.py <plan.json> <rosters.json> <uitmap> [opstellingen.json]')
 plan=json.load(open(sys.argv[1])); ros=json.load(open(sys.argv[2])); UIT=sys.argv[3]; os.makedirs(UIT,exist_ok=True)
+OPS=json.load(open(sys.argv[4])) if len(sys.argv)==5 else {}
+DUO={'A':1,'B':2,'C':3}
 F=lambda **k:Font(name='Arial',**k)
 GRIJS=PatternFill('solid',fgColor='D9D9D9'); GEEL=PatternFill('solid',fgColor='FFF2CC'); KOP=PatternFill('solid',fgColor='1F4E79')
 dun=Side(style='thin',color='A6A6A6'); RAND=Border(left=dun,right=dun,top=dun,bottom=dun)
@@ -28,7 +32,8 @@ def team_excel(tm,pad):
         for r in (4,5):
             x=ws.cell(r,c); x.font=F(bold=(r==4),color='FFFFFF',size=10 if r==5 else 11); x.fill=KOP; x.alignment=Alignment(wrap_text=True,horizontal='center',vertical='center'); x.border=RAND
     ws.row_dimensions[5].height=42
-    voorstel={p[0]:str(i//2+1) for i,p in enumerate(sp[:6])}
+    op_hcp={p[0]:i//2+1 for i,p in enumerate(sp[:6])}
+    in_app={s:{pid:DUO[x] for pid,x in OPS.get(f"t{tm['t']}r{s}",{}).items() if x in DUO} for s in sess}
     dv=DataValidation(type='list',formula1='"1,2,3"',allow_blank=True,showErrorMessage=True,errorTitle='Ongeldig',error='Kies 1, 2 of 3, of laat leeg (speelt niet).')
     ws.add_data_validation(dv)
     r0=6
@@ -39,7 +44,7 @@ def team_excel(tm,pad):
             x=ws.cell(r,3+j); x.border=RAND; x.alignment=Alignment(horizontal='center')
             if tm['ronde'].get(str(s),{}).get('vrij'): x.value='–'; x.fill=GRIJS; x.font=F(color='808080')
             else:
-                x.value=int(voorstel[pid]) if pid in voorstel else None; x.fill=GEEL; x.font=F(color='0000FF'); x.protection=Protection(locked=False); dv.add(x)
+                x.value=(in_app[s] or op_hcp).get(pid); x.fill=GEEL; x.font=F(color='0000FF'); x.protection=Protection(locked=False); dv.add(x)
     rl=r0+n-1; rc=rl+2
     for k in (1,2,3): ws.cell(rc+k-1,1,f'Aantal in duo {k}').font=F(italic=True)
     ws.cell(rc+3,1,'Controle').font=F(bold=True)
@@ -66,9 +71,9 @@ def team_excel(tm,pad):
      ('2. Laat de cel leeg als de speler die ronde niet speelt.',False),
      ('3. Per ronde precies 6 spelers: 2 in duo 1, 2 in duo 2, 2 in duo 3. De regel Controle onderaan wordt dan groen (OK).',False),
      ('4. Duo 1 speelt tegen duo 1 van de tegenstander, enzovoort. Advies: laagste handicaps in duo 1.',False),
-     ('5. Grijze kolom = jullie team is die ronde vrij. Finales: alleen invullen als jullie de finale halen (of alvast als voorstel).',False),
+     ('5. '+('Grijze kolom = jullie team is die ronde vrij. ' if any(x.get('vrij') for x in tm['ronde'].values()) else '')+'Finales: alleen invullen als jullie de finale halen (of alvast als voorstel).',False),
      ('6. Wijzig namen, handicaps en kopteksten niet; ontbreekt een speler of klopt iets niet, zet het bij Opmerkingen captain.',False),
-     ('7. Sla het bestand op en stuur het terug naar de organisator. Die zet de opstelling daarna definitief in de app.',False),
+     ('7. Wijzigingen zet je zelf in de app (Opstelling), of je stuurt dit bestand terug naar de organisator, die ze dan in de app zet.',False),
      ('',False),('Voorbeeld van één ronde (Ronde 2):',True)]
     for i,(t,b) in enumerate(regels,1): u.cell(i,1,t).font=F(bold=b)
     vb=[('Speler','Ronde 2'),('Speler A (hcp 6,8)',1),('Speler B (hcp 9,1)',1),('Speler C (hcp 9,5)',2),('Speler D (hcp 10,0)',2),('Speler E (hcp 10,0)',3),('Speler F (hcp 12,3)',3),('Speler G (hcp 15,9)','leeg = speelt niet')]
