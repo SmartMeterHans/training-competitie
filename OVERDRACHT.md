@@ -4,10 +4,12 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 
 ## Wintercompetitie 2026-2027 (stand 23 december 2026)
 - **App:** https://sandurgolf.github.io/winter/?c=c17cf21 (competitie "Wintercompetitie", id `c17cf21`). De invoercode heeft Hans; nooit in de repo of in een chat.
-- **Indeling:** 10 teams in twee poules op sterkte (gemiddelde handicap van de beste 6 spelers):
-  - Poule A: Heren 1, Heren 2, Heren 3, Heren 4, Dames 1 (zondagteams).
-  - Poule B: Heren 50+ S.2, Heren 65+ S.1, Heren 65+ S.2, Heren 65+ S.3, Dames S.1 (vrijdag- en donderdagteams).
-  - 5 rondes, 20 poulewedstrijden; per ronde is in elke poule één team vrij. Daarna één finaledag met per poule grote finale en troostfinale (4 wedstrijden).
+- **Indeling (sinds 23 december, 17:12):** 8 teams in twee poules op sterkte; Dames 1 en Heren 65+ S.1 hebben zich teruggetrokken.
+  - Poule A: Heren 1, Heren 2, Heren 3, Heren 4.
+  - Poule B: Heren 50+ S.2, Heren 65+ S.2, Heren 65+ S.3, Dames S.1.
+  - 3 rondes, 12 poulewedstrijden, niemand vrij. Daarna één finaledag met per poule grote finale en troostfinale (4 wedstrijden).
+  - Doorgevoerd met SQL (versie 11, 32 opstellingen); de versie met 10 teams staat als versie 10 in `tc_private.backups`.
+  - Het wedstrijdoverzicht en de Excels van 17-18 december en de mail van 23 december over de poulekeuze zijn daarmee vervallen; de captains moeten het nieuwe schema nog krijgen.
 - **Afspraken met de captains:**
   - Teams plannen zelf datum en teetimes, in overleg met de tegenstander.
   - Speelvorm per wedstrijd: greensome (standaard) of fourball; zonder overeenstemming geldt greensome.
@@ -18,7 +20,7 @@ Stand van zaken en openstaande punten. Opzet, spelregels en werkwijze staan in `
 - **Namen:** zes dubbele verkorte namen zijn op 17 december in de database uniek gemaakt (op aanwijzing van Hans).
 
 ## Volgende stap: woensdag 23 december 2026
-Stand 23 december, 's ochtends (in de database nagekeken): stap 1 is gedaan, de rest nog niet. `c17cf21` is schoon (50 opstellingen, 0 uitslagen, laatste wijziging 20 december). `c093f53` bestaat nog, er is op 22 december nog in geoefend; de nachtelijke reservekopie van 23 december bevat de laatste versie.
+Stand 23 december, 's ochtends (in de database nagekeken): stap 1 is gedaan, de rest nog niet. `c17cf21` was schoon (0 uitslagen); de indeling is 's middags gewijzigd, zie hierboven. `c093f53` bestaat nog, er is op 22 december nog in geoefend; de nachtelijke reservekopie van 23 december bevat de laatste versie.
 1. **Gedaan:** invoercontrole live (script 11 in de database na een reservekopie, app op `main`; PR #6 en #7). De database weigert nu scripts, HTML, formules en onbekende velden bij spelers; de app zet een geweigerde waarde terug.
 2. Wijzigingen in opstellingen die captains nog doorgeven (mail of Excel, zie `tools/opstelling/README.md`): eerst een back-up van `lineups/` van `c17cf21` (staan er al, ingevuld op handicap), dan alleen de goedgekeurde wijzigingen schrijven.
 3. Oefencompetitie `c093f53` (oranje, `cfg.oefen`) verwijderen via Beheer of `tc_admin` delete, alleen na akkoord van Hans. De echte competitie `c17cf21` blijft daar buiten.
