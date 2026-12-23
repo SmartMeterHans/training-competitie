@@ -158,7 +158,7 @@ details.arch .tbl-wrap{margin-top:8px}
 "use strict";
 const RULES={vrij:"Vrij (koppels en volgorde vrij)",laag2:"Laagste twee niet in duo 3",auto:"Automatisch op handicap"};
 const FINALS={beide:"Grote finale en troostfinale",groot:"Alleen grote finale",geen:"Geen finales"};
-const MAXT=10, MAXP=8, MAXDOC=65536;
+const MAXT=10, MAXP=8, MAXDOC=65536, MAXCOMP=80, MAXNAAM=40;   // MAXCOMP en MAXNAAM: tekens in een naam, gelijk aan supabase/11
 // Nieuwe competitieronde: eerst alle apparaten vergrendelen (cfg.closing), LOCKWAIT ms wachten (verversen elke 3 s,
 // plus opslagvertraging en netwerk), dan archiveren. Een achtergebleven vergrendeling vervalt na LOCKMAX ms.
 const LOCKWAIT=5000, LOCKMAX=120000;
@@ -269,7 +269,7 @@ function anonNames(raws,taken){
   return out;
 }
 const looksFull=n=>{const x=splitName(n);return x.fixed==null;};
-function toHcp(s){const t=String(s).trim();const plus=t.startsWith("+");const v=num(t.replace("+",""));if(v==null||v>54)return null;return plus?-v:v;}
+function toHcp(s){const t=String(s).trim();const plus=t.startsWith("+");const v=num(t.replace("+",""));if(v==null)return null;const h=plus?-v:v;return h<-10||h>54?null:h;}
 // Tekst met teams en spelers lezen. Kopregel: eindigt op ":" of begint met "Team:". Spelerregel: naam, daarna eventueel handicap.
 // Kopregel (teamnaam): eindigt op ":" of begint met "Team:", of een regel zonder handicap na een lege regel
 // (of bovenaan) met daaronder spelers. Staat er nergens een handicap, dan is elke regel een teamnaam.
@@ -367,7 +367,8 @@ function save(path,data,delay){
     chains[key]=(chains[key]||Promise.resolve()).then(()=>putDoc(c,code,path,data,round)).then(()=>pending.delete(key)).catch(err=>{
       pending.delete(key);
       if(err&&err.code==="toegang_geweigerd"){canWrite=false;render();toast("Opslaan geweigerd: je invoercode is niet (meer) geldig.");}
-      else if(err&&err.code==="ongeldige_gegevens") toast("Opslaan geweigerd: ongeldige gegevens.");
+      // De geweigerde waarde niet laten staan: die ging anders met elke volgende opslag mee. version=-1 haalt alles opnieuw op.
+      else if(err&&err.code==="ongeldige_gegevens"){version=-1;toast("Niet opgeslagen: ongeldige gegevens. De vorige waarde is teruggezet.");}
       else if(err&&(err.code==="verouderd"||err.code==="alleen_beheer")) toast(codeErr(err));
       else toast("Opslaan mislukt. Controleer je internetverbinding en probeer het opnieuw.");
       poll();
@@ -745,7 +746,7 @@ function vInstellingen(){
   // Alles behalve speeldatum en speelvorm per wedstrijd alleen met de beheercode (database: script 9).
   const c=cfg(), dis=!isAdmin?"disabled":"", N=NT(), locked=anyResults(), finLocked=finalResults();
   let h=banner()+(canWrite&&!isAdmin?`<p class="note">Instellingen en spelers wijzigt alleen de beheerder. Jij kunt hier de speeldatum en speelvorm per wedstrijd invullen (ook in de wedstrijdkaart bij Uitslagen). Klopt er iets niet, meld het dan bij de wedstrijdleiding.</p>`:"")+`<h2>Competitie</h2><section class="card"><div class="form"><div class="row">
-    <label class="f">Naam<input type="text" id="c-name" data-cfg="name" value="${esc(c.name)}" ${dis}></label>
+    <label class="f">Naam<input type="text" id="c-name" data-cfg="name" maxlength="${MAXCOMP}" value="${esc(c.name)}" ${dis}></label>
     <label class="f">Baan of lus<input type="text" id="c-baan" data-cfg="baan" value="${esc(c.baan)}" placeholder="Bijv. lus A, holes 1-9" ${dis}></label>
     <label class="f">Interval tussen duo's (min)<input type="number" id="c-int" min="5" max="20" data-cfg="interval" value="${esc(c.interval)}" ${dis}></label>
     <label class="f">Finales<select id="c-fin" data-cfg="finals" ${dis} ${finLocked?"disabled":""}>${Object.entries(FINALS).filter(([k])=>k==="geen"||(k==="groot"&&N>=2)||(k==="beide"&&N>=4)).map(([k,l])=>`<option value="${k}" ${c.finals===k?"selected":""}>${l}</option>`).join("")}</select></label></div>
@@ -754,7 +755,7 @@ function vInstellingen(){
   c.sessions.forEach((s,i)=>{h+=`<tr><td>${i+1}${PLAN.fs===i+1?" (finales)":""}</td><td><input type="text" id="se-l${i}" data-sess-l="${i}" value="${esc(s.label)}" ${dis}></td><td><input type="date" id="se-d${i}" data-sess-d="${i}" value="${esc(s.date)}" ${dis}></td><td>${{open:'<span class="cap">niet gestart</span>',bezig:'<span class="status crit">bezig</span>',klaar:'<span class="status pos">afgerond</span>'}[sessStatus(i+1)]}</td></tr>`;});
   h+=`</tbody></table></section>`;
   h+=`<h2>Teams en opstellingsregel</h2><section class="card"><div class="form">`;
-  c.teams.forEach((tm,i)=>{h+=`<div class="row"><label class="f">Team ${i+1}<input type="text" id="t-name${i}" data-tname="${i}" value="${esc(tm.name)}" ${dis}></label>
+  c.teams.forEach((tm,i)=>{h+=`<div class="row"><label class="f">Team ${i+1}<input type="text" id="t-name${i}" data-tname="${i}" maxlength="${MAXNAAM}" value="${esc(tm.name)}" ${dis}></label>
     <label class="f">Opstellingsregel<select id="t-rule${i}" data-trule="${i}" ${dis}>${Object.entries(RULES).map(([k,l])=>`<option value="${k}" ${tm.rule===k?"selected":""}>${l}</option>`).join("")}</select></label>
     <label class="f">Poule<select id="t-poule${i}" data-tpoule="${i}" ${dis} ${locked?"disabled":""}><option value="">–</option>${POULES.map(p=>`<option ${tm.poule===p?"selected":""}>${p}</option>`).join("")}</select></label></div>`;});
   h+=`<p class="note" style="margin:0">Vrij: koppels en volgorde vrij, je kiest zelf wie duo 1, 2 en 3 is. Laagste twee niet in duo 3: regel uit de 18-holes competitie. Automatisch: spelers op handicap, 1+2, 3+4, 5+6. Poule: laat leeg als iedereen tegen iedereen speelt; met poules speelt elk team alleen in de eigen poule. Een andere poule kiezen maakt het speelschema opnieuw (tijden en datums), dus alleen zolang er nog geen uitslagen zijn.</p>
@@ -769,7 +770,7 @@ function vInstellingen(){
     h+=`<section class="card" style="margin-bottom:14px"><div class="card-h"><div class="teams">${esc(tname(t))}</div><span class="lbl">${r.length} van ${MAXP}</span></div>
       <div class="rost head"><span>Naam</span><span>Hcp</span><span></span></div>`;
     r.forEach(p=>{const cd=ui.confirmDel===p.id;
-      h+=`<div class="rost"><input type="text" id="p-n-${p.id}" aria-label="Naam" data-pl="${t}|${p.id}|name" value="${esc(p.name)}" ${dis}>
+      h+=`<div class="rost"><input type="text" id="p-n-${p.id}" aria-label="Naam" data-pl="${t}|${p.id}|name" maxlength="${MAXNAAM}" value="${esc(p.name)}" ${dis}>
         <input type="text" inputmode="decimal" id="p-h-${p.id}" aria-label="Playing handicap" data-pl="${t}|${p.id}|hcp" value="${p.hcp===""||p.hcp==null?"":esc(nl(p.hcp))}" ${dis}>
         ${cd?`<span><button class="btn danger" data-delok="${t}|${p.id}">Verwijder</button> <button class="linkbtn" data-delno="1">annuleer</button></span>`:`<button class="linkbtn" data-del="${p.id}" ${dis} aria-label="Verwijder ${esc(p.name)}">verwijder</button>`}</div>`;});
     if(open){h+=`<div class="form"><label class="f">Spelers plakken: één speler per regel, naam en handicap (bijv. Rob Hendriks 2,1)<textarea id="paste-${t}" data-paste="${t}" rows="6" spellcheck="false" autocomplete="off">${esc(ui.paste.text)}</textarea></label><div id="paste-prev">${pastePreview()}</div>
@@ -811,7 +812,7 @@ function vBeheer(){
       h+=`<tr><td><b>${esc(c.name)}</b>${c.id===compId?' <span class="status pos">open</span>':""}<br><span class="cap">${esc(link(c.id))}</span></td><td class="num">${c.teams}</td>
         <td>${c.hasEdit?"ingesteld":'<span class="status neg">ontbreekt</span>'}</td><td>${c.hasView?"ingesteld":'<span class="cap">geen: iedereen met de link kijkt mee</span>'}</td>
         <td style="white-space:nowrap">${c.id===compId?"":`<button class="linkbtn" data-open="${esc(c.id)}">openen</button> · `}<button class="linkbtn" data-copy="${esc(c.id)}">link kopiëren</button> · <button class="linkbtn" data-newround="${esc(c.id)}">nieuwe competitieronde</button> · <button class="linkbtn" data-rename="${esc(c.id)}">naam wijzigen</button> · <button class="linkbtn" data-codes="${esc(c.id)}">codes wijzigen</button> · <button class="linkbtn" data-delc="${esc(c.id)}">verwijderen</button></td></tr>`;
-      if(ui.renFor===c.id) h+=`<tr><td colspan="5"><div class="form" style="padding:4px 0"><label class="f">Nieuwe naam<input type="text" data-rn="1" value="${esc(ui.rn)}" autocomplete="off"></label>
+      if(ui.renFor===c.id) h+=`<tr><td colspan="5"><div class="form" style="padding:4px 0"><label class="f">Nieuwe naam<input type="text" data-rn="1" maxlength="${MAXCOMP}" value="${esc(ui.rn)}" autocomplete="off"></label>
         <div class="actions" style="padding:0"><button class="btn succes" data-rnsave="${esc(c.id)}">Naam opslaan</button><button class="btn ghost" data-rnno="1">Annuleren</button></div></div></td></tr>`;
       if(ui.codesFor===c.id) h+=`<tr><td colspan="5"><div class="form" style="padding:4px 0"><div class="row">
         <label class="f">Nieuwe invoercode (minstens 8 tekens)<input type="text" data-cc="edit" value="${esc(ui.cc.edit)}" autocomplete="off" spellcheck="false"></label>
@@ -829,7 +830,7 @@ function vBeheer(){
     <div class="actions" style="padding:0"><label class="btn" for="imp-sheet" style="display:inline-block">Bestand kiezen…</label><input type="file" id="imp-sheet" accept=".xlsx,.xls,.csv,.txt,text/csv" hidden></div>
     <div id="imp-prev" style="display:grid;gap:10px">${impPreview()}</div></div></section>`;
   h+=`<h2>Nieuwe competitie</h2><section class="card"><div class="form">
-    <label class="f">Naam van de competitie<input type="text" data-nc="name" value="${esc(ui.nc.name)}" placeholder="Bijv. Wintercompetitie Heren 2026-2027" autocomplete="off"></label>
+    <label class="f">Naam van de competitie<input type="text" data-nc="name" maxlength="${MAXCOMP}" value="${esc(ui.nc.name)}" placeholder="Bijv. Wintercompetitie Heren 2026-2027" autocomplete="off"></label>
     <label class="f">Teams en spelers<textarea data-nc="text" rows="12" spellcheck="false" autocomplete="off" placeholder="Heren 1:&#10;Rob Hendriks 2,1&#10;Andre Kuipers 7,2 (c)&#10;&#10;Heren 2:&#10;Pascal de Nijs 5,4&#10;…">${esc(ui.nc.text)}</textarea></label>
     <p class="note" style="margin:0">Zet boven elk team een regel met de teamnaam en een dubbele punt, bijvoorbeeld <b>Heren 1:</b>. Daaronder één speler per regel: volledige naam en handicap. Captain: zet <b>(c)</b> achter de naam. Plakken uit Excel (kolommen naam en handicap) werkt ook. De app maakt van elke naam voornaam plus eerste letter van de achternaam; bij dubbele namen komen er extra letters bij.</p>
     <div id="nc-prev">${ncPreview()}</div>
@@ -1071,7 +1072,9 @@ function impPreview(){
 }
 async function runImport(){
   const im=ui.imp; if(!im) return;
-  for(const c of im.comps){ if(!c.existing){
+  for(const c of im.comps){
+    const lang=naamTeLang(c.name,anonTeams(c.teams,[])); if(lang){im.err=`${c.name.slice(0,MAXCOMP)}: ${lang}`;render();return;}
+    if(!c.existing){
     if(c.teams.length<2||c.teams.length>MAXT){im.err=`${c.name}: een competitie heeft 2 tot ${MAXT} teams.`;render();return;}
     if(c.edit.trim().length<8){im.err=`${c.name}: de invoercode moet minstens 8 tekens hebben.`;render();return;}
     const v=c.view.trim(); if(v&&(v.length<6||v===c.edit.trim())){im.err=`${c.name}: kijkcode minstens 6 tekens en anders dan de invoercode.`;render();return;} } }
@@ -1121,10 +1124,18 @@ function codeErr(err){const c=err&&err.code;return ({invoercode_te_kort:"De invo
   codes_gelijk:"Invoercode en kijkcode moeten verschillen.",zelfde_als_beheercode:"Gebruik voor de competitie een andere code dan de beheercode.",toegang_geweigerd:"Geweigerd: de beheercode klopt niet (meer).",
   ongeldige_gegevens:"De gegevens zijn ongeldig.",te_veel_competities:"Maximaal 50 competities.",onbekende_competitie:"Deze competitie bestaat niet meer.",
   alleen_beheer:"Niet opgeslagen: dit kan alleen de beheerder wijzigen.",verouderd:"Niet opgeslagen: er is intussen een nieuwe competitieronde gestart. Het scherm is bijgewerkt."})[c]||"Opslaan mislukt. Controleer je internetverbinding.";}
+// Zijn alle namen kort genoeg voor de database (script 11)? teams = na anonTeams. Geeft een lege tekst als het klopt.
+function naamTeLang(comp,teams){
+  if(comp.length>MAXCOMP) return `De naam van de competitie mag hooguit ${MAXCOMP} tekens hebben.`;
+  for(const t of teams) for(const n of [t.name,...t.players.map(p=>p.name)])
+    if(String(n||"").length>MAXNAAM) return `"${n.slice(0,MAXNAAM)}…" is te lang: een teamnaam of spelersnaam mag hooguit ${MAXNAAM} tekens hebben.`;
+  return "";
+}
 function ncError(){
-  const name=ui.nc.name.trim(), n=parseTeams(ui.nc.text,true).length, edit=ui.nc.edit.trim(), view=ui.nc.view.trim();
+  const name=ui.nc.name.trim(), teams=parseTeams(ui.nc.text,true), n=teams.length, edit=ui.nc.edit.trim(), view=ui.nc.view.trim();
   if(!name) return "Vul een naam voor de competitie in.";
   if(n<2||n>MAXT) return `Een competitie heeft 2 tot ${MAXT} teams; nu gevonden: ${n}.`;
+  const lang=naamTeLang(name,anonTeams(teams,[])); if(lang) return lang;
   if(edit.length<8) return "De invoercode moet minstens 8 tekens hebben.";
   if(view&&view.length<6) return "De kijkcode moet minstens 6 tekens hebben (of leeg laten).";
   if(view&&view===edit) return "Invoercode en kijkcode moeten verschillen.";

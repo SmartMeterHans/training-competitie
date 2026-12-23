@@ -3,15 +3,15 @@
 --
 -- Script 10 controleert de velden die een captain in de instellingen mag wijzigen. Dit script controleert
 -- de inhoud van élk document dat via tc_put of tc_import binnenkomt, van wie dan ook (ook de beheercode):
---   * elke tekst: geen HTML of scripts (<b, </, <!, javascript:), geen formule aan het begin (= @, of + of -
---     met een letter), geen onzichtbare stuurtekens, hooguit 4000 tekens;
+--   * elke tekst: geen HTML of scripts (<b, </, <!, javascript:), geen formule aan het begin (= of @; na + of -
+--     alleen een getal), ook niet na spaties, tabs of regeleinden, geen onzichtbare stuurtekens, hooguit 4000 tekens;
 --   * elke naam (sleutel): begint met een letter of cijfer, alleen letters, cijfers, _ en -, hooguit 40 tekens;
 --   * hooguit 8 lagen diep en 500 items per lijst;
 --   * results/m{n}d{k}: alleen l en r, elk leeg of een heel getal van 0 tot en met 9 (gewonnen holes);
 --   * results/m{n}sd: alleen w, leeg, l of r (sudden death);
 --   * lineups/t{t}r{s}: alleen assign, met per speler A, B, C of X;
 --   * config/main: naam tekst van hooguit 80 tekens, teamnamen tekst van hooguit 40;
---   * rosters/t{t}: per speler een id (letters, cijfers, _ en -), naam tekst van hooguit 40, handicap leeg of -10 tot en met 54.
+--   * rosters/t{t}: alleen players, met per speler alleen id, name en hcp: een id (letters, cijfers, _ en -), naam tekst van hooguit 40, handicap leeg of -10 tot en met 54.
 -- Een document dat niet klopt, wordt geweigerd met de bestaande fout ongeldige_gegevens (via valid_doc).
 -- Wat het mag, staat ook in invoer.json (QA-invoertest, tests/invoer-adapter.js).
 --
@@ -24,12 +24,11 @@ returns boolean language sql immutable set search_path = '' as $$
   select length(p) <= 4000
      and p !~* '<[a-z!/?]'
      and p !~* '(java|vb)script[[:space:]]*:|data[[:space:]]*:[[:space:]]*text/html'
-     and btrim(p) !~ '^[=@]'
-     and btrim(p) !~ '^[+-][A-Za-z(]'
+     and p !~ '^[[:space:]]*[=@]'
+     -- na een + of - aan het begin alleen een getal (-1+1+cmd|... en + SUM(A1) zijn formules)
+     and (p !~ '^[[:space:]]*[+-]' or p ~ '^[[:space:]]*[+-][0-9 .,]*$')
      -- browsers negeren tabs en regeleinden in een adres: java<tab>script: is ook een script
      and regexp_replace(p, '[[:space:][:cntrl:]]+', '', 'g') !~* '(java|vb)script:|data:text/html'
-     -- + of - met een cijfer mag, maar niet met rekentekens erachter (-1+1+cmd|...)
-     and not (btrim(p) ~ '^[+-]' and substr(btrim(p), 2) ~ '[+*/^&|!=]')
      and p !~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]';
 $$;
 revoke all on function tc_private.tekst_ok(text) from public;
@@ -86,9 +85,12 @@ returns boolean language sql immutable set search_path = '' as $$
            select 1 from jsonb_array_elements(p_data->'teams') t
            where t ? 'name' and (jsonb_typeof(t->'name') <> 'string' or length(t->>'name') > 40)))
        when p_path ~ '^rosters/' then
-         jsonb_typeof(p_data->'players') is distinct from 'array' or not exists (
-           select 1 from jsonb_array_elements(p_data->'players') s
-           where (s ? 'name' and (jsonb_typeof(s->'name') <> 'string' or length(s->>'name') > 40))
+         not exists (select 1 from jsonb_object_keys(p_data) k where k <> 'players')
+         and jsonb_typeof(p_data->'players') = 'array' and not exists (
+           select 1 from jsonb_array_elements(case when jsonb_typeof(p_data->'players') = 'array' then p_data->'players' else '[]'::jsonb end) s
+           where jsonb_typeof(s) <> 'object'
+              or exists (select 1 from jsonb_each(case when jsonb_typeof(s) = 'object' then s else '{}'::jsonb end) e where e.key not in ('id', 'name', 'hcp'))
+              or (s ? 'name' and (jsonb_typeof(s->'name') <> 'string' or length(s->>'name') > 40))
               or coalesce(s->>'id', '') !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$'
               or not (jsonb_typeof(s->'hcp') in ('null') or s->'hcp' is null or s->'hcp' = '""'::jsonb
                       or (jsonb_typeof(s->'hcp') = 'number' and (s->>'hcp')::numeric between -10 and 54)))

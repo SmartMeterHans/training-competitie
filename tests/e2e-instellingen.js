@@ -58,6 +58,13 @@ await done(tc,'Captain: Instellingen alleen speeldatum en speelvorm.');
 const ta=await open();const pa=ta.pg;await login(pa,ADMIN,'Beheer aan');await tab(pa,'instellingen');
 await pa.fill('#c-name','Door beheer');await pa.dispatchEvent('#c-name','change');await pa.waitForTimeout(800);
 check('beheerder wijzigt naam',()=>assert.strictEqual(cfgDoc().name,'Door beheer'));
+// Een waarde die de database weigert (script 11) mag niet blijven staan en met de volgende opslag meegaan.
+await pa.fill('#c-baan','=1+1');await pa.dispatchEvent('#c-baan','change');await pa.evaluate(()=>document.activeElement.blur());await pa.waitForTimeout(1500);
+check('geweigerde baan staat niet meer op het scherm',()=>assert.ok(!cfgDoc().baan));
+if(await pa.inputValue('#c-baan')) fail('geweigerde waarde bleef staan');
+await pa.fill('#t-name0','Kapers');await pa.dispatchEvent('#t-name0','change');await pa.waitForTimeout(800);
+check('volgende wijziging wordt wel opgeslagen',()=>assert.strictEqual(cfgDoc().teams[0].name,'Kapers'));
+if(await pa.getAttribute('#t-name0','maxlength')!=='40') fail('teamnaam zonder maximale lengte');
 if(await pa.locator('text=alleen de beheerder').count()) fail('beheerder ziet de captain-uitleg');
 reset();
 await done(ta,'E2E rechten Instellingen geslaagd.');})();

@@ -101,7 +101,6 @@
       }
     },
     "speler": {
-      "positioneel": true,
       "omschrijving": "rosters/t{t} players[i], beheerder (namen verkort, zie Privacy in CLAUDE.md)",
       "velden": {
         "id": {
