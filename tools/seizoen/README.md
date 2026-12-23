@@ -102,12 +102,26 @@ De knop **Laatste team verwijderen** in Instellingen haalt alleen het onderste t
 
 | Wat | Richting | Vorm | Waar |
 |------|-----|---------------|-------|
-| Teams en spelers | in de app | Excel of CSV met de kolommen Competitie, Team, Poule (A t/m D, mag leeg), Voornaam, Tussenvoegsel, Achternaam, Handicap. Eén regel per speler, maximaal 10 teams en 8 spelers per team. Voorbeeld: [voorbeeld-import.csv](voorbeeld-import.csv) | Beheer |
+| Teams en spelers | in de app | Excel of CSV met de kolommen Competitie, Team, Poule (A t/m D, mag leeg), Voornaam, Tussenvoegsel, Achternaam, Handicap. Eén regel per speler, maximaal 10 teams en 8 spelers per team. Zie het voorbeeld hieronder | Beheer |
 | Teams plakken | in de app | `Heren 1:` en daaronder per regel naam en handicap, met `(c)` achter de captain | Beheer, Nieuwe competitie |
 | Opstelling per team | naar en van de captain | Excel met gele cellen (duo 1, 2 of 3 per ronde) en een vak voor opmerkingen | `tools/opstelling/` |
 | Wedstrijdoverzicht | naar de captain | PDF met schema, contactgegevens, uitleg en opstellingen | `tools/opstelling/` |
 | Contactgegevens | intern | `captains.json`: team, captain, speeldag, email, telefoon | `docs\<seizoen>\` |
 | Reservekopie | uit en in de app | Export als JSON. Terugzetten vervangt alles en kan alleen met de beheercode | Instellingen |
+
+Voorbeeld van een importbestand, met verzonnen spelers. Op de laptop staat het als `docs\Voorbeeld import teams.csv`; in de repository mogen geen CSV-bestanden (beveiligingscontrole).
+
+```csv
+Competitie;Team;Poule;Voornaam;Tussenvoegsel;Achternaam;Handicap
+Voorbeeldcompetitie;Heren 1;A;Rob;;Voorbeeld;2,1
+Voorbeeldcompetitie;Heren 1;A;Jan;van der;Test;7,2
+Voorbeeldcompetitie;Heren 2;A;Piet;;Proef;8,4
+Voorbeeldcompetitie;Heren 2;A;Kees;de;Demo;11,9
+Voorbeeldcompetitie;Dames 1;B;Anna;;Voorbeeld;14,3
+Voorbeeldcompetitie;Dames 1;B;Eva;van;Test;18,0
+Voorbeeldcompetitie;Dames 2;B;Lies;;Proef;19,5
+Voorbeeldcompetitie;Dames 2;B;Mia;;Demo;22,7
+```
 
 De app zet volledige namen in de browser om naar "Rob V." en bewaart de volledige namen niet.
 

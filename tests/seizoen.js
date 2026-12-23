@@ -6,7 +6,7 @@ const {oefen,opstellingen,teamsEruit}=require('../tools/seizoen/maak-sql');
 
 // 1. Het importvoorbeeld heeft precies de kolommen die de app herkent.
 {const {parseCsv,rowsToComps}=pick(['parseCsv','rowsToComps','toHcp','POULES'],'const comps0=()=>[];');
-  const r=rowsToComps(parseCsv(fs.readFileSync(path.join(__dirname,'../tools/seizoen/voorbeeld-import.csv'),'utf8')));
+  const r=rowsToComps(parseCsv(fs.readFileSync(path.join(__dirname,'../tools/seizoen/README.md'),'utf8').match(/```csv\n([^`]*)```/)[1]));
   assert(!r.err&&!r.warn.length,r.err||r.warn.join());assert.strictEqual(r.comps.length,1);
   assert.deepStrictEqual(r.comps[0].teams.map(t=>t.name+t.poule),['Heren 1A','Heren 2A','Dames 1B','Dames 2B']);
   assert.deepStrictEqual(r.comps[0].teams[0].players[1],{raw:'Jan van der Test',hcp:7.2});}

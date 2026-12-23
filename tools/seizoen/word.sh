@@ -5,7 +5,7 @@ uit="${1:?Gebruik: bash tools/seizoen/word.sh <uitvoer.docx>}"
 map="$(cd "$(dirname "$0")" && pwd)"
 # Verwijzingen naar bestanden in de repository worden gewone tekst; in Word leiden ze nergens heen.
 { cat "$map/README.md"; echo; cat "$map/mails.md"; } \
-  | sed -E 's/\[([^]]+)\]\((mails\.md|voorbeeld-import\.csv|\.\.\/opstelling\/README\.md)\)/\1/g' \
+  | sed -E 's/\[([^]]+)\]\((mails\.md|\.\.\/opstelling\/README\.md)\)/\1/g' \
   | pandoc -f gfm -t docx -M lang=nl-NL -o "$uit"
 python3 - "$uit" <<'PY'
 import sys
