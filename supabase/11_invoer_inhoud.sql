@@ -26,6 +26,10 @@ returns boolean language sql immutable set search_path = '' as $$
      and p !~* '(java|vb)script[[:space:]]*:|data[[:space:]]*:[[:space:]]*text/html'
      and btrim(p) !~ '^[=@]'
      and btrim(p) !~ '^[+-][A-Za-z(]'
+     -- browsers negeren tabs en regeleinden in een adres: java<tab>script: is ook een script
+     and regexp_replace(p, '[[:space:][:cntrl:]]+', '', 'g') !~* '(java|vb)script:|data:text/html'
+     -- + of - met een cijfer mag, maar niet met rekentekens erachter (-1+1+cmd|...)
+     and not (btrim(p) ~ '^[+-]' and substr(btrim(p), 2) ~ '[+*/^&|!=]')
      and p !~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]';
 $$;
 revoke all on function tc_private.tekst_ok(text) from public;
