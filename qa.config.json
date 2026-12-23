@@ -43,6 +43,7 @@
         { "naam": "Beveiliging zonder browser (geheimen, bestanden, sleutel, externe scripts, workflows)", "cmd": "node \"{qa}/beveiliging.js\"" },
         { "naam": "Rechtentest per rol (testdatabase)", "cmd": "node \"{qa}/rechten.js\"" },
         { "naam": "Achterkant Supabase (RLS, search_path; adviseurs via Claude)", "cmd": "node \"{qa}/backend.js\"" },
+        { "naam": "Invoertest (foute invoer per veld rechtstreeks naar de testdatabase; nooit scripts)", "cmd": "node \"{qa}/invoertest.js\"" },
         { "naam": "E2E beveiliging (XSS)", "cmd": "node tests/e2e-beveiliging.js" },
         { "naam": "E2E Excel-import (SheetJS uit vendor/ met integrity)", "cmd": "node tests/e2e-excelimport.js" }
       ],
@@ -141,6 +142,11 @@
       "anon_security_definer_function_executable: de app werkt zonder inlog; de tc_-functies controleren zelf de code (tc_private.level, is_admin)",
       "authenticated_security_definer_function_executable: idem; de app gebruikt geen Supabase-inlog"
     ]
+  },
+  "invoer": {
+    "_uitleg": "Regel Hans 23-12-2026: alleen toelaten wat in invoer.json staat, nooit scripts. De database is de poort (supabase/10 en 11); de adapter zet elk geval met tc_put in de testdatabase.",
+    "schema": "invoer.json",
+    "adapter": "node tests/invoer-adapter.js"
   },
   "lessen": { "testVanaf": 22 },
   "regels": [

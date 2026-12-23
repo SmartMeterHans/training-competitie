@@ -1,0 +1,129 @@
+{
+  "_uitleg": "Wat elk veld mag (regel Hans 23-12-2026; nooit scripts). De database is de poort: supabase/10 (captain-velden) en 11 (inhoud van elk document: geen scripts, HTML of formules; uitslagen 0 t/m 9; opstelling A, B, C of X; namen en handicap). Dit bestand beschrijft hetzelfde voor de QA-invoertest (tests/invoer-adapter.js, op de testdatabase). Wijzig je een grens, pas dan ook het SQL-script aan.",
+  "doelen": {
+    "uitslag duo": {
+      "omschrijving": "results/m{n}d{k}, captain: gewonnen holes per kant",
+      "velden": {
+        "l": {
+          "soort": "getal",
+          "geheel": true,
+          "min": 0,
+          "max": 9,
+          "voorbeeld": 2
+        },
+        "r": {
+          "soort": "getal",
+          "geheel": true,
+          "min": 0,
+          "max": 9,
+          "voorbeeld": 1
+        }
+      }
+    },
+    "sudden death": {
+      "omschrijving": "results/m{n}sd, captain: winnaar l of r",
+      "velden": {
+        "w": {
+          "soort": "keuze",
+          "opties": [
+            "l",
+            "r"
+          ],
+          "voorbeeld": "l"
+        }
+      }
+    },
+    "opstelling": {
+      "positioneel": true,
+      "omschrijving": "lineups/t{t}r{s}, captain: assign[speler] = duo",
+      "velden": {
+        "speler": {
+          "soort": "tekst",
+          "max": 40,
+          "patroon": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+          "verplicht": true,
+          "voorbeeld": "t1p1"
+        },
+        "duo": {
+          "soort": "keuze",
+          "opties": [
+            "A",
+            "B",
+            "C",
+            "X"
+          ],
+          "verplicht": true,
+          "voorbeeld": "A"
+        }
+      }
+    },
+    "speeldatum": {
+      "positioneel": true,
+      "omschrijving": "config sched[i], captain: datum en speelvorm van een wedstrijd",
+      "velden": {
+        "date": {
+          "soort": "tekst",
+          "max": 10,
+          "patroon": "^\\d{4}-\\d{2}-\\d{2}$",
+          "patroonUitleg": "jjjj-mm-dd",
+          "voorbeeld": "2027-01-10"
+        },
+        "vorm": {
+          "soort": "keuze",
+          "opties": [
+            "greensome",
+            "fourball"
+          ],
+          "voorbeeld": "fourball"
+        }
+      }
+    },
+    "competitienaam": {
+      "positioneel": true,
+      "omschrijving": "config name, beheerder",
+      "velden": {
+        "name": {
+          "soort": "tekst",
+          "max": 80,
+          "voorbeeld": "Testcompetitie 2"
+        }
+      }
+    },
+    "teamnaam": {
+      "positioneel": true,
+      "omschrijving": "config teams[i].name, beheerder",
+      "velden": {
+        "name": {
+          "soort": "tekst",
+          "max": 40,
+          "voorbeeld": "Kapers"
+        }
+      }
+    },
+    "speler": {
+      "positioneel": true,
+      "omschrijving": "rosters/t{t} players[i], beheerder (namen verkort, zie Privacy in CLAUDE.md)",
+      "velden": {
+        "id": {
+          "soort": "tekst",
+          "max": 40,
+          "patroon": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+          "verplicht": true,
+          "voorbeeld": "t1p1"
+        },
+        "name": {
+          "soort": "tekst",
+          "max": 40,
+          "voorbeeld": "Rob H."
+        },
+        "hcp": {
+          "soort": "getal",
+          "min": -10,
+          "max": 54,
+          "voorbeeld": 12.4
+        }
+      }
+    }
+  },
+  "bestanden": {}
+}
